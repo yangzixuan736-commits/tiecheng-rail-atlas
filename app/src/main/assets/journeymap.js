@@ -1,0 +1,42 @@
+let selectedRun='',selectedStop='',selectedLocalStation='',savedMapOrigin=null,returnToRun=false;
+const corridorName=n=>/京沪高铁|京沪高速|京滬高鐵/.test(n);
+function runs(){
+ const data=window.RAIL_SERVICES||{},all=[...(data.services||[]),...(data.datedServices||[])];
+ const day=trip.day||offsetDate(0),current=all.filter(r=>r.date===day);if(current.length)return current;
+ const available=[...new Set(all.map(r=>r.date))].sort(),reference=available.filter(d=>d<day).at(-1)||available[0];
+ return all.filter(r=>r.date===reference);
+}
+function activeRun(){return runs().find(t=>t.code===selectedRun);}
+function runStations(run){const byName=new Map((window.RAIL_SERVICES?.stations||[]).map(s=>[s.name,s]));return run.via.map(n=>byName.get(n)).filter(Boolean);}
+function applyRun(code){selectedRun=code;selectedStop='';selectedLocalStation='';updateMapCard();const r=activeRun();if(r?.path?.length){
+ const x=r.path.map(p=>p[0]),y=r.path.map(p=>p[1]);mapUI.fit([Math.min(...x)*10000,Math.min(...y)*10000,Math.max(...x)*10000,Math.max(...y)*10000]);}
+ updateMapCard();mapUI.draw();}
+function showJinghuOnMap(){selectedRun='';selectedStop='';go('atlas');const id=network.names.indexOf('京沪高铁');chooseRail(id>=0?id:network.names.findIndex(corridorName));}
+function updateMapCard(level){refreshRailSheet(level);}
+function stationInfo(run,s){const stop=run.stops.find(t=>t.name===s);return stop?'停靠　'+[stop.arr&&'到 '+stop.arr,stop.dep&&'发 '+stop.dep].filter(Boolean).join('　'):'通过 · 本车次不办理上下客';}
+function sheetDateLabel(run){const day=trip.day||offsetDate(0);return run.date===day?'所选日期 '+day:(run.date<day?'历史时刻参考 ':'其他日期样本 ')+run.date+' · 所选日期 '+day;}
+function serviceCard(){const r=activeRun();let content='<div class="runTitle"><strong>京沪高铁</strong><button onclick="clearRail()">取消选择</button></div><div class="runChoices"><span>运行实例</span>'+runs().map(t=>'<button class="'+(t===r?'on':'')+'" onclick="applyRun(\''+t.code+'\')">'+esc(t.code)+'</button>').join('')+'</div>';
+ if(!r)return content+'<small>选择车次，查看运行区段和经停站。</small>';
+ const stops=r.stops;return content+'<div class="runSummary"><b>'+esc(stops[0].name)+' → '+esc(stops[stops.length-1].name)+'</b><span>'+esc(sheetDateLabel(r))+' · '+stops.length+' 个停站</span></div><div class="runChoices"><span>● 停靠　○ 通过</span><button onclick="openRunSheet()">经停表及来源 ›</button><button onclick="planRun(true)">比较同向车次</button></div>'+(selectedStop?'<small>'+esc(selectedStop)+'　'+esc(stationInfo(r,selectedStop))+'</small>':'');}
+function clearRail(){searchLeg=null;nearbyOptions=[];nearbyStation=null;selectedRun='';selectedStop='';selectedLocalStation='';picked=-1;updateMapCard(0);mapUI.draw();}
+function openRunSheet(){const r=activeRun();if(!r)return;let d=document.createElement('dialog');d.className='runSheet';d.innerHTML='<div class="row"><h2>'+esc(r.code)+' 经停表</h2><button onclick="this.closest(\'dialog\').close()">关闭</button></div><p class="help">'+esc(sheetDateLabel(r))+' · '+esc(r.source)+'</p>'+r.via.map(n=>{const stop=r.stops.find(s=>s.name===n);return '<div class="stopRow '+(stop?'stopsHere':'')+'"><b>'+(stop?'●':'○')+' '+esc(n)+'</b><span>'+esc(stationInfo(r,n))+'</span></div>';}).join('')+'<p><a href="'+esc(r.url)+'">车次资料 ↗</a></p><p class="footnote"><a href="https://www.openstreetmap.org/relation/356778">京沪高铁轨迹 · OpenStreetMap</a>。图上显示线路走向，站内股道以调度为准。经停资料对应上列日期，当日开行及余票请查 12306。</p><p class="help">代表车型 · 复兴号 CR400AF。车型资料见动车组列车目录；本记录未核实当日担当编组。</p><button class="wide" onclick="openRunModel()">对照车型与实拍</button><button class="wide primary" onclick="planRun()">按此方向规划</button><button class="wide" onclick="planRun(true)">比较同向车次</button>';document.body.appendChild(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
+function openRunModel(){document.querySelector('dialog[open]')?.close();mapBig=false;document.body.style.overflow='';returnToRun=true;openExhibit('CR400AF');}
+function planRun(compare=false){const r=activeRun();if(!r)return;document.querySelector('dialog[open]')?.close();trip={from:r.stops[0].name,to:r.stops[r.stops.length-1].name,train:r.code,day:(trip.day>=offsetDate(0)?trip.day:offsetDate(0)),deadline:''};needsParse=false;question='';invalidateDraft();confirmed=compare;savedMapOrigin='atlas';mapBig=false;document.body.style.overflow='';go('plan');if(compare)document.querySelector('#serviceCompare')?.scrollIntoView({block:'start'});}
+function jumpHub(lon,lat){clearRail();Object.assign(camera,{lon,lat,z:42});mapUI.draw();}
+function drawServiceTrack(ctx,layer){const r=activeRun();if(!r||!r.path?.length)return;const path=new Path2D();r.path.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](x,y));layer(path,'#fff9e8',5.6);layer(path,'#a52d40',3.2);}
+function visibleStations(lo,hi){const rows=[];for(let x=Math.floor(lo[0]);x<=hi[0];x++)for(let y=Math.floor(lo[1]);y<=hi[1];y++)for(const p of railLayers.stations[x+','+y]||[])if(p[1]>=lo[0]&&p[1]<=hi[0]&&p[2]>=lo[1]&&p[2]<=hi[1])rows.push(p);return rows;}
+function mapStops(ctx,project,W,H,lo,hi){const r=activeRun(),marked=[],boxes=[];
+ const general=camera.z>=13?visibleStations(lo,hi):[];const calls=r?runStations(r).map(s=>[s.name,s.lon,s.lat]):[];
+ const calling=new Set(r?r.stops.map(s=>s.name):[]);
+ const candidates=[...calls.sort((a,b)=>Number(calling.has(b[0]))-Number(calling.has(a[0]))).map(p=>[p,true]),...general.map(p=>[p,false])];
+ for(const [[name,lon,lat],special] of candidates){const [x,y]=project(lon,lat);if(x<-6||x>W+6||y<-6||y>H+6)continue;
+ const stop=calling.has(name),focus=special?name===selectedStop:name===selectedLocalStation;
+ if(!special&&marked.some(m=>Math.abs(m.x-x)<(camera.z<60?16:6)&&Math.abs(m.y-y)<(camera.z<60?16:6)))continue;
+ const radius=focus?6:special?(stop?4.4:3):2.3;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=special&&stop?'#9b263e':'#fffdf0';ctx.fill();ctx.strokeStyle=special?'#9b263e':'#43665c';ctx.lineWidth=1.4;ctx.stroke();
+ marked.push({name,x,y,special});
+ if(!focus&&special&&!stop&&camera.z<10)continue;
+ const width=ctx.measureText(name).width,rect=[x+5,y-6,x+width+8,y+6];if(!focus&&boxes.some(b=>rect[0]<b[2]&&rect[2]>b[0]&&rect[1]<b[3]&&rect[3]>b[1]))continue;
+ boxes.push(rect);ctx.lineWidth=3;ctx.strokeStyle='#fffcef';ctx.strokeText(name,x+6,y);ctx.fillStyle=special?'#78263a':'#264c40';ctx.fillText(name,x+6,y);}
+ return marked;
+}
+

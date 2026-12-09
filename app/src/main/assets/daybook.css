@@ -1,0 +1,20 @@
+.diaryCard {margin:12px 0;padding:18px;border-top:4px solid #376352;overflow-wrap:anywhere}
+.diaryTop,.diarySummary {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.diaryTop span {font-size:13px;font-weight:700;color:#466454}
+.diaryTop b {font:700 21px ui-monospace,monospace}
+.diaryWhen {display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin:8px 0 4px}
+.diaryWhen strong {font-size:clamp(26px,7vw,38px);font-variant-numeric:tabular-nums;line-height:1.15}
+.diaryWhen span {font-size:16px;font-weight:650}
+.diaryCard h2 {font-size:clamp(19px,5.5vw,30px)}
+.diaryNumbers {display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;margin-top:16px;padding:12px 0;border-block:1px dashed var(--line)}
+.diaryNumbers small,.diaryNumbers b {display:block}
+.diaryNumbers small {color:var(--muted);font-size:12px}
+.diaryNumbers b {font-size:19px}
+.diaryDetails {border-top:1px solid var(--line);padding:3px 0}
+.diaryDetails form {padding:4px 0 14px}
+.diaryGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.diaryEntry,.diarySummary {background:#f1eaf4;border-radius:9px;padding:12px;margin:10px 0;color:#61416e}
+.diaryEntry {display:grid;gap:4px}
+.diaryEntry span,.diarySummary span {font-size:13px}
+.diaryEntry button {justify-self:start;background:#e7d7eb;color:#452d50}
+.diaryRemove {margin-top:8px}

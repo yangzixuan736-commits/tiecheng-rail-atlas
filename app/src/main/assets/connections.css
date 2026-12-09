@@ -1,0 +1,30 @@
+.connPanel {margin:18px 0}
+.connPanel .row {align-items:baseline}
+.connection {margin:12px 0;border-left:4px solid #9e622f}
+.connection h3,.connStop strong,.connGap b {overflow-wrap:anywhere}
+.connStop {display:grid;gap:3px;padding:12px 10px;border-left:2px solid #648777;margin:8px 0 8px 5px}
+.connStop strong {font-size:16px}
+.connStop span,.connGap span {font-size:13px;font-variant-numeric:tabular-nums}
+.connStop button {justify-self:start;font-size:12px;min-height:32px;margin-top:4px}
+.connGap {display:grid;gap:3px;background:#eee6d8;border:1px solid #d5c3a9;color:#614b29;border-radius:8px;padding:7px 10px}
+.connConflict {background:#f4e4de;border-color:#d4b0a3;color:#853a29}
+.connDialog {width:min(94vw,500px);max-height:84vh;overflow:auto;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}
+.connDialog::backdrop {background:#172e28a8}
+.connDialog:not(:modal)[open] {position:fixed;inset:8vh auto auto 50%;transform:translateX(-50%);z-index:50}
+.connDialog>label,.connDialog>.actions,.connDialog>.shareActions {margin:12px 0}
+.connEditorRows {padding-left:27px}
+.connEditorRows li {margin:8px 0;padding:5px 0;border-bottom:1px solid var(--line)}
+.connEditorRows strong {font-size:14px;overflow-wrap:anywhere}
+.connEditorRows button {min-height:32px;margin:4px 6px 3px 0;padding:3px 9px;font-size:12px}
+.sharePaper {margin:14px 0;border:1px solid #b6c6b4;border-radius:12px;overflow:hidden;background:#fcfbf5}
+.sharePaper h3 {padding:11px 16px;background:#24483e;color:#fffef5}
+.sharePaper div {padding:12px 16px;border-bottom:1px dashed #c4d0c1;overflow-wrap:anywhere}
+.sharePaper div:last-child {border:0}
+.sharePaper p:nth-child(2) {font-size:19px;font-weight:700;margin:3px 0}
+.connSeat {display:flex;align-items:center;gap:8px}
+.connSeat input {width:18px;height:18px;margin:0}
+.shareActions,.diaryTools {display:flex;gap:6px;flex-wrap:wrap}
+.shareActions button,.diaryTools button {flex:auto}
+.shareImage img {max-width:100%;height:auto}
+.diaryTools {margin:10px 0}
+.diaryArrival {font-size:14px;font-variant-numeric:tabular-nums}
