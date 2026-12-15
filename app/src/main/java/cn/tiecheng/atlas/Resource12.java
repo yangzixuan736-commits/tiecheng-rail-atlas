@@ -12,7 +12,7 @@ import java.util.ArrayList;
 /** User-selected, inert JSON; only short numeric status events enter evaluateJavascript. */
 final class Resource12 {
     static final int FILE=767;
-    private static final int LIMIT=22000000, PIECE=96*1024;
+    private static final int LIMIT=32*1024*1024, PIECE=96*1024;
     private final Activity app;
     private final WebView web;
     private volatile boolean closed;

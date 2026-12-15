@@ -165,6 +165,7 @@ public class DepartureReminder extends BroadcastReceiver {
                     String station=row.getString("from");
                     if(!station.endsWith("站")) station+="站";
                     String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+(arrival?" 计划到达":" 发车");
+                    if(arrival)text+=" · 下车前检查行李架、座椅袋、证件、耳机和充电器";
                     if(sale)text=station+" · "+row.getString("dep")+" 起售，请打开 12306 核对并购票";
                     if(waiting)text=station+" · "+train+" · "+row.getString("dep")+" 截止，请在 12306 核实兑现结果和备用票";
                     if(scene)text=row.getString("from")+" · 预计 "+row.getString("dep")+" 附近经过，按计划估算";

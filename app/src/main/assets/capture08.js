@@ -81,7 +81,7 @@ async function identify08(mode,jpeg){
   return result;
 }
 function visionField08(v,n=36){return typeof v==='string'?v.trim().slice(0,n):'';}
-function openVision08(mode='ticket',auditId){
+function openVision08(mode='ticket',auditId,incoming15=false){
   const ticket=mode==='ticket';
   const d=toolDialog08(ticket?'车票导入':'拍照识车',`<p class="help">${ticket?'每次导入一段。选图后请遮住姓名、证件、订单号、二维码等个人信息。':'请选清晰的车头、车身编号或涂装照片，避开人脸。'}</p>
     <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -156,6 +156,7 @@ function openVision08(mode='ticket',auditId){
     }catch{if(rev===revision)status.textContent='未读取到图片，请选择 8 MB 以内的 JPG、PNG 或 WebP。';}
   }
   file.onchange=()=>{const image=file.files[0];file.value='';if(image)pick(()=>read08(image));};
+  if(ticket&&incoming15)pick(()=>native08('takeShared15'));
   choose.onclick=()=>window.RailAndroid?.chooseImage?pick(()=>native08('chooseImage')):file.click();
   if(take){
     camera.onchange=()=>{const image=camera.files[0];camera.value='';if(image)pick(()=>read08(image));};

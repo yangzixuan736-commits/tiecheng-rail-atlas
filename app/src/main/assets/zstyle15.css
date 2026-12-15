@@ -1,0 +1,160 @@
+/* 纵横山河 · passenger surfaces */
+body[data-theme=blue]{--surface:#0c1c31;--surface2:#132d46;--line:#213c55;--accent:#60e6f9;--muted:#a7bdd3;--ink:#f2f9ff}
+body[data-page=plan] main{--mast:clamp(212px,55vw,303px)}
+body[data-theme=blue][data-page=plan] main{background:radial-gradient(ellipse at 100% 460px,#0c233d,transparent 680px),#050f20}
+body[data-page=plan] main>header{gap:6px}
+.headerTools button,.headerTools button.lookupButton{min-height:40px;min-width:40px;position:relative}
+.headerTools .badge15:before{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#ffad6b;box-shadow:0 0 0 2px #101e2b}
+body[data-page=plan] .departureTitle{isolation:isolate;gap:7px}
+body[data-page=plan] .departureTitle h1{letter-spacing:2px;font-size:clamp(27px,7.8vw,44px);font-weight:850;line-height:1.2;text-shadow:0 2px 18px #01132b8f}
+body[data-page=plan] .radio11{font:600 10px/1.5 system-ui,sans-serif;letter-spacing:1.6px;color:#acf5ff}
+body[data-page=plan] .radio11 i{background:#65f9f9;border-radius:4px;box-shadow:0 0 10px #50ffff}
+body[data-page=plan] .switch12{border-radius:40px;min-height:40px;top:calc(var(--mast) - 78px)}
+.departForm{position:relative}
+body[data-theme=blue] .field.departForm,body[data-theme=blue] .todayTicket{
+ background:radial-gradient(ellipse at top left,#2158757d,transparent 67%),linear-gradient(140deg,#0b2239ef,#09192bf0);
+ border:1px solid #37728e;box-shadow:inset 0 1px #84f4ff21,0 18px 38px #03091733;border-radius:23px}
+.cap15{position:absolute;pointer-events:none;top:-1px;left:10%;width:32%;height:2px;border-radius:20px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 3px 13px #5af6ff33}
+.departForm .railPulse15{position:relative;height:2px;background:linear-gradient(90deg,var(--accent),var(--line) 40%,var(--line) 75%,var(--warning));margin:9px 6px -9px}
+body[data-page=plan] .departForm #dateStrip{border-top-color:transparent}
+.railPulse15 i,.railPulse15 b{position:absolute;width:9px;height:9px;border-radius:50%;top:-3px;background:var(--surface);border:2px solid var(--accent)}
+.railPulse15 b{right:0;border-color:var(--warning)}
+.railPulse15 span{position:absolute;top:-1px;height:4px;width:12%;border-radius:4px;background:linear-gradient(90deg,transparent,var(--accent));box-shadow:4px 0 10px #6ef2ff69}
+.offline15{width:100%;font-size:13px;padding:12px 8px;color:var(--warning);margin-bottom:13px}
+body[data-theme=blue] .homeScreen .departForm .stations{border-bottom:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still09) .railPulse15 span{animation:railTrain15 6s ease-in-out infinite}
+ @keyframes railTrain15{0%{transform:translateX(0);opacity:0}15%,75%{opacity:1}85%,100%{transform:translateX(730%);opacity:0}}
+}
+body[data-theme=blue] .departForm .searchTrains{background:linear-gradient(108deg,#6df5e7,#46c9fa 64%,#68adff);border-radius:15px;box-shadow:0 8px 26px #198cf62b}
+body[data-theme=blue] .departForm .swapStations{border-color:#4783a4;background:#173d55;box-shadow:0 0 18px #05c2ff29}
+body[data-theme=blue] .homeAside .kimiPanel{background:linear-gradient(120deg,#202448,#0f213f 62%,#142e41);border-radius:19px}
+.homeScreen .homeAside{gap:13px}
+.homeAside>.mainShort15{margin:0;padding:3px 0}
+.mainShort15 button,.profile15 .shortcuts08 button{font-weight:560}
+.miniHub15,.myBar15,.mutebar15,.tripMore15,.looks15{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.miniHub15 button,.myBar15 button,.tripMore15 button,.looks15 button{padding:9px 1px;min-height:42px;background:var(--surface);color:var(--ink);font-size:13px;border:1px solid var(--line);border-radius:13px}
+.miniHub15 button{background:transparent;color:var(--muted);font-weight:520}
+.railWorld15{border-radius:21px;overflow:hidden;background:linear-gradient(110deg,#0d243a,#0c2544 60%,#0c3450);border:1px solid #2e5975;position:relative;isolation:isolate}
+.railWorld15:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#9de9fd26 .85px,transparent 1px) 0 0/13px 13px;mask-image:linear-gradient(90deg,transparent,#000)}
+.railWorld15 button.openWorld15{width:100%;position:relative;text-align:left;padding:17px 16px;background:none;color:white;isolation:isolate;border:none}
+.openWorld15 canvas{position:absolute;right:-9%;top:50%;transform:translateY(-50%);width:61%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.openWorld15 .worldText15{line-height:1.4}
+.worldText15 small{color:#7ce5fe;font:650 10px/1.4 system-ui;letter-spacing:1.6px}
+.worldText15 h2{font-size:19px;margin:4px 0 12px;color:#fff}
+.worldText15 .icon{width:15px;height:15px}
+.worldText15 div{color:#add2e6;font-size:12px;font-weight:500;text-shadow:0 1px 6px #061421}
+.worldText15 b{color:white;font:700 22px/1.4 system-ui}
+.worldText15 i{display:inline-block;margin:0 8px;height:15px;width:1px;background:#6195be79}
+.worldText15 p{margin:6px 0 0;font-weight:400;color:#b8d6e9;font-size:12px}
+.mutebar15{border-top:1px solid #72d7ff25}
+.mutebar15 button{padding:12px 0;background:none;color:#b9efff;font-size:13px}
+.profile15{display:grid;gap:15px;padding:12px 0}
+.profile15>*{min-width:0}
+.mine15 button.openWorld15{padding:22px 18px}
+.mine15 canvas{width:68%}
+.myTitle15,.railhead15,.railpair15,.along15,.next15,.rideLive15{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.myTitle15 h2{font-size:21px;margin:4px 0}
+.myTitle15 button{color:var(--accent);font-size:13px;display:flex;align-items:center;gap:6px}
+.tripMore15 button{font-size:13px;color:var(--accent);display:flex;align-items:center;gap:2px;justify-content:center}
+.tripMore15 .icon{width:16px;height:16px}
+.tripMore15{margin:3px 0 10px}
+#gps13.tool08{width:min(530px,calc(100% - 16px));padding:13px;max-height:96dvh}
+.cockpit15 .console15{display:grid;gap:11px}
+.cockpit15 .speed15{background:radial-gradient(ellipse at 50% 22%,#134362 0%,#0a2038 49%,#07182a 86%);padding:8px 12px 13px;overflow:hidden}
+.cockpit15 .speed15 .reading15{position:relative;margin:0 auto 3px;width:min(100%,253px);line-height:1.2}
+.reading15 svg{display:block;width:100%;height:auto}
+.reading15>div{position:absolute;top:27%;left:0;right:0;display:grid;text-align:center;justify-items:center;gap:0}
+.speed15 .reading15 strong{font:750 57px/1.16 system-ui;letter-spacing:-1px;color:#ebfdff;text-shadow:0 0 23px #65e9ef60}
+.speed15 .reading15 span{color:#6ff7ff;letter-spacing:1.5px;font-size:13px}
+.speed15 .reading15 small{position:absolute;bottom:6%;left:0;right:0;text-align:center;color:#b3ecfa}
+.power15{transition:stroke-dasharray .45s ease;filter:drop-shadow(0 2px 3px #3de0ff6b)}
+.speed15 .nums13 b{color:white;font-size:13px;text-align:center}
+.speed15 .nums13 small{font-size:11px}
+.speed15 .nums13 div{padding:6px 1px;gap:2px;border:1px solid #3b8aa63b}
+.cockpit15 .plan13gps{padding:0;min-width:0}
+.coach15,.notrip15{border-radius:17px;border:1px solid var(--line);padding:14px;color:var(--ink);background:var(--surface)}
+.railhead15 b{font-size:18px;color:var(--accent)}
+.railhead15 small,.along15 span{font-size:12px}
+.railpair15{margin-top:6px}
+.railpair15 strong{font-size:20px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+.railpair15 i{font-style:normal;color:var(--muted)}
+.railpath15{height:4px;border-radius:6px;background:var(--line);margin:10px 0 4px}
+.railpath15 i{display:block;height:100%;background:linear-gradient(90deg,#519bfd,var(--accent));position:relative;border-radius:10px}
+.railpath15 i:after{content:"";position:absolute;right:-4px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px #39f3ffba}
+.next15{padding:11px 0;border-block:1px solid var(--line);margin:10px 0}
+.next15 div{display:grid;gap:3px}
+.next15 b{font-size:23px;color:var(--accent)}
+.next15 div:last-child{text-align:right}
+.bag15,.near15 .next15 b{color:var(--warning)}
+.bag15{margin:10px 0;font-size:14px}
+.rideTools15{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.rideTools15 button{padding:8px 2px;font-size:13px;min-height:43px;color:var(--ink)}
+.rideLive15{width:calc(100% - 26px);margin:10px auto;padding:8px 14px;text-align:left;color:var(--accent);background:#30dbed16;border:1px solid #7aeaff45}
+.rideLive15 span{flex:1}
+.rideLive15 small{display:block;font-size:12px;color:var(--muted)}
+.check15 label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+.check15 label input{width:20px;height:20px;margin:0}
+.check15 label input:checked+span{text-decoration:line-through;color:var(--muted)}
+#ticket15 img.souvenir15{display:block;width:min(100%,335px);height:auto;border-radius:16px;justify-self:center;margin:0 auto;box-shadow:0 10px 26px #03091364}
+#ticket15 label{display:flex;gap:8px;align-items:center}
+#ticket15 input{width:auto;margin:0}
+#ticket15 [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.medals15{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.medals15 button{display:flex;align-items:center;flex-direction:column;gap:4px;min-width:0;font-size:13px;text-align:center;border:1px solid var(--line);padding:12px 1px}
+#medals15 .medals15 small{font-size:11px;line-height:1.35}
+.medallion15{width:57px;aspect-ratio:1;display:grid;place-items:center;margin:0 auto 5px;border-radius:50%;background:conic-gradient(var(--metal),#77513a,#fdffff,var(--metal),#91552e,#fff,var(--metal));box-shadow:0 3px 8px #02031357;filter:grayscale(1);opacity:.47}
+.medallion15>div{width:85%;height:85%;display:grid;place-items:center;border-radius:100%;background:linear-gradient(142deg,#3b5968,#061733);border:2px solid #071e35;outline:1px solid var(--metal)}
+.medallion15 .icon{width:55%;height:55%;color:var(--metal)}
+.medallion15.unlocked15{filter:none;opacity:1;box-shadow:0 0 18px color-mix(in srgb,var(--metal) 20%,transparent)}
+.score15{padding:15px;border-radius:18px;color:white;background:linear-gradient(120deg,#163250,#362657)}
+#medals15 .score15 small{font:650 11px/1.5 system-ui;letter-spacing:1px;color:#89e7f3}
+.score15 progress{width:100%;height:10px;accent-color:#65f0ed}
+.choose15,.choose15 span{display:grid;gap:6px}
+.choose15 button{display:flex;align-items:center;text-align:left;gap:15px;font-size:15px;padding:14px;border:1px solid var(--line)}
+.choose15 i{font-size:19px;font-style:normal;color:var(--accent)}
+.choose15 span{flex:1}
+.recents15 button{margin:4px 4px 0 0;padding:8px;font-size:13px}
+.recents15 small{display:block}
+body[data-theme=black] .railWorld15{background:#000;border-color:#264656}
+@media(min-width:700px) and (orientation:landscape){
+ #gps13.tool08{width:min(1020px,98vw);max-height:98vh;padding:9px 16px}
+ #gps13 .toolHeader08{margin:0 auto 6px;padding:0;min-height:40px}
+ .console15{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}
+ .console15>*{min-width:0}
+ .cockpit15 .speed15 .reading15{width:min(94%,240px,45vh)}
+ .speed15 .reading15 strong{font-size:clamp(33px,10vh,53px)}
+ .speed15 .reading15 span{font-size:11px}
+ #gps13 .speed15{padding-block:4px}
+ #gps13 .rideTools15 button{min-height:36px}
+ #gps13 .rideTools15{margin-top:5px}
+ #gps13 .mod12.cockpit15{gap:5px}
+ #gps13 .mod12.cockpit15>.grid08{margin-top:2px}
+ #gps13 .mod12.cockpit15>.grid08 button{min-height:36px;padding:7px}
+ #gps13 .coach15 .railhead15 b{font-size:16px}
+ #gps13 .coach15 .next15 b{font-size:20px}
+ #gps13 .coach15 .railpair15 strong{font-size:18px}
+ #gps13 .coach15 .railpair15{margin-top:0}
+ #gps13 .nums13 div{padding:4px 0}
+ #gps13 .coach15{padding:10px 15px}
+ #gps13 .next15{margin:8px 0;padding:7px 0}
+}
+@media(max-width:355px){
+ .headerTools button,.headerTools button.lookupButton{min-width:38px;min-height:38px}
+ .railWorld15 button.openWorld15{padding:14px 11px}
+ .worldText15 b{font-size:19px}.worldText15 i{margin:0 4px}
+ .tripMore15 button{font-size:12px}
+ .tripMore15 button .icon{display:none}
+ .rideTools15{grid-template-columns:repeat(2,1fr)}
+ .medals15{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .medals15 button{font-size:14px}
+ .openWorld15 canvas{right:-14%}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still09) .unlocked15{animation:unlock15 .72s ease-out both}
+ body:not(.still09) .souvenir15,body:not(.still09) .profile15 .diaryCard:first-of-type{animation:paper15 .32s cubic-bezier(.1,.62,.2,1) both}
+ body[data-theme=blue]:not(.still09) .departForm .searchTrains{animation:glow15 5s ease-in-out infinite}
+ @keyframes glow15{50%{box-shadow:0 8px 30px #198cf65c}}
+ @keyframes unlock15{0%{transform:perspective(200px) rotateY(-125deg) scale(.75)}75%{transform:perspective(200px) rotateY(10deg) scale(1.07)}}
+ @keyframes paper15{from{opacity:.3;transform:translateY(12px) rotateX(6deg)}}
+}

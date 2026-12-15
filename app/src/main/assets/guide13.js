@@ -42,6 +42,47 @@ window.guide13=(()=>{
  昆明:['kunming','1、2 层均有候车区域，地下一层有到达和换乘大厅。','可在 1 层问讯处或 2 层服务中心咨询。','站内设自助寄存柜，位置可询问服务中心。'],
  天津南:['tianjin-south','1 层有售票处、候车区和铁路站台，2 层以商业服务为主。']
  };
+ // Public landmarks only. The rendezvous point is chosen by the passenger,
+ // never inferred from a train number or an unverified platform assignment.
+ window.openMeet15=(name,code='',arrDay='',arr='')=>{
+   const n=String(name||'').trim().replace(/站$/,'').slice(0,32);
+   if(!n){msg('请先选择接送车站');return;}
+   const train=/^[A-Z]?\d{1,5}$/.test(code)?code:'',day=/^\d{4}-\d\d-\d\d$/.test(arrDay)?arrDay:'',time=/^([01]\d|2[0-3]):[0-5]\d$/.test(arr)?arr:'';
+   const guide=Object.hasOwn(pages,n)?pages[n]:null,pic=window.STATION_PHOTOS?.[n];
+   const d=toolDialog08('接送会合卡',`<section class="re14">
+     <div class="rselect"><button data-pick aria-pressed="true">接站</button><button data-send aria-pressed="false">送站</button></div>
+     <article class="gstation14">
+     ${pic?.img?.startsWith('data:image/')?`<img alt="${esc(n)}站资料照" src="${esc(pic.img)}">`:''}
+     <div><h3>${esc(n)}站</h3><b data-when></b>
+     ${pic?.img?`<small>${esc(pic.credit)}　${sourceLink(pic.url,'图片来源')} ${sourceLink(pic.licenseUrl,'许可')}</small>`:''}
+     <p>${guide?guide[1]:'请核对车票上的完整站名和所在城市。本站暂缺站内指引，以现场大屏、广播和工作人员指引为准。'}</p>
+     ${guide?`<small>${sourceLink('https://www.travelchinaguide.com/china-trains/'+guide[0]+'-station.htm','楼层与换乘参考')} · 静态资料</small>`:''}
+     <button class="wide" data-hub>查看公交、地铁与接驳</button></div></article>
+     <label>接送方式<select aria-label="接送方式"><option>步行会合</option><option>地铁换乘</option><option>私家车接送</option><option>网约车或出租车</option><option>需要无障碍通道</option></select></label>
+     <p data-tip></p>
+     <label>约定位置<input maxlength="64" placeholder="填写现场确认的广场、楼层和门牌"></label>
+     <p role="alert"></p><div class="shareImage"><article class="gstation14"><div data-card></div></article></div>
+     <button class="primary wide" data-copy>复制给家人</button>
+     <small>复制前请核对日期与会合点。只复制卡片文字，不含定位、车厢或座位号，填写内容不在本机留存。</small></section>`,'meet15');
+   const q=s=>d.querySelector(s),input=q('input'),select=q('select');
+   let pickup=true,text='';
+   function render(){
+    const i=select.selectedIndex,point=input.value.trim();
+    const when=pickup?[train,day,time?'计划 '+time+' 到达':''].filter(Boolean).join('　'):'与乘车人核对乘车日期和进站时间';
+    const tips=['请约在无需验票的公共区域，约好出口或入口编号。','请区分铁路出站口和地铁口，约好线路、站厅与闸机内外。','请核对允许停靠的接送区或停车场，约好区域和车位号。','请确认现场指定上车点或落客区，核对楼层和分区。',guide?.[2]||'请提前联系车站或铁路 12306 确认直梯及重点旅客协助。'];
+    q('[data-pick]').setAttribute('aria-pressed',String(pickup));q('[data-send]').setAttribute('aria-pressed',String(!pickup));q('[data-when]').textContent=when;
+    q('[data-tip]').textContent=tips[i];
+    const lines=[(pickup?'接站':'送站')+' · '+n+'站',when,select.value,point?'约在 '+point:'会合位置待确认',pickup?'请出站后告诉我出口编号，以车站当日指引为准。':'请提前留出进站安检时间，以车票上的站名为准。'].filter(Boolean);
+    text=lines.join('\n');q('[data-card]').innerHTML=lines.map((s,j)=>j?'<p>'+esc(s)+'</p>':'<h3>'+esc(s)+'</h3>').join('');
+    q('[role=alert]').textContent='';q('.shareImage textarea')?.remove();
+   }
+   q('[data-copy]').onclick=()=>{
+    try{checkBackupPrivacy(text);}catch{q('[role=alert]').textContent='请移除疑似密钥后再复制。';return;}
+    copyShareText(text,d);
+   };
+   q('[data-pick]').onclick=()=>{pickup=true;render();};q('[data-send]').onclick=()=>{pickup=false;render();};
+   q('[data-hub]').onclick=()=>openStationHub(n);input.oninput=select.onchange=render;render();
+ };
  window.openGuide14=(start='')=>{
    const names=Object.keys(pages),known=new Set(names),all=window.STATION_PHOTOS||{};
    const photos=Object.keys(all).filter(n=>all[n]?.img);
@@ -69,9 +110,10 @@ window.guide13=(()=>{
         <div><h3>${esc(n)}站</h3>
         ${img?`<small>${esc(photo.credit)}　${sourceLink(photo.url,'来源')} ${sourceLink(photo.licenseUrl,'许可')}</small>`:''}
         ${guide?`<details ${i===0&&mode!==2?'open':''}><summary>${known.has(n)&&pages[n][3]?'换乘、协助与寄存':'换乘与旅客协助'}</summary>${guide}</details>`:''}
-        <button class="wide" data-station="${i}">查看站房与接驳 ›</button></div></article>`;
+        <div class="grid08"><button class="wide" data-station="${i}">站房接驳</button><button class="wide" data-meet="${i}">接送会合卡</button></div></div></article>`;
      }).join('');
      list.querySelectorAll('[data-station]').forEach((b,i)=>b.onclick=()=>openStationHub(items[i]));
+     list.querySelectorAll('[data-meet]').forEach((b,i)=>b.onclick=()=>openMeet15(items[i]));
    }
    modes.forEach((b,i)=>b.onclick=()=>{mode=i;page=0;render();});
    more.onclick=()=>{page++;render();};input.oninput=()=>{page=0;render();};render();

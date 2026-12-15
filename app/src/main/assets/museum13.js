@@ -476,9 +476,9 @@ const museum13=(()=>{
  function open(){
    const d=frame('museum13','列车博物馆','TRAIN MUSEUM　 /　 3D',`
     <button class="m13Hero" data-visit="0"><canvas aria-label="CR400AF 车头"></canvas><small>01　 /　 CR400AF</small><strong>车体展厅 ↗</strong></button>
-    <div class="m13Grid">${[['车厢漫游','商务 · 一等 · 二等 · 卧铺'],['漫游车站','南京南 · 北京南 · 上海虹桥'],['铁路科技','轮轨 · 牵引 · 气动'],['车型进化史','蒸汽时代 → CR450'],['同比例对比','按米尺比较代表车型'],['桌面列车','相机与照片合成'],['驾驶室','京沪印象模拟']].map(([title,desc],i)=>`<button data-visit="${i+1}"><small>0${i+2}　／</small><b>${title}</b><span>${desc}</span></button>`).join('')}</div>
+    <div class="m13Grid">${[['车厢漫游','商务 · 一等 · 二等 · 卧铺'],['漫游车站','南京南 · 北京南 · 上海虹桥'],['铁路科技','轮轨 · 牵引 · 气动'],['车型进化史','蒸汽时代 → CR450'],['同比例对比','按米尺比较代表车型'],['桌面列车','相机与照片合成'],['驾驶室','京沪印象模拟'],['动车组图鉴','车型家族 · 编组 · 动态展台']].map(([title,desc],i)=>`<button data-visit="${i+1}"><small>0${i+2}　／</small><b>${title}</b><span>${desc}</span></button>`).join('')}</div>
    `);
-   const list=[()=>openMuseum08('CR400AF'),()=>walk(),()=>walk(0,true),science,history,()=>compare(),desk,openCab12];
+   const list=[()=>openMuseum08('CR400AF'),()=>walk(),()=>walk(0,true),science,history,()=>compare(),desk,openCab12,()=>openFleet15()];
    d.onclick=e=>{const b=e.target.closest('[data-visit]');if(b)list[+b.dataset.visit]();};
    preview(d.querySelector('canvas'),'CR400AF',{single:false,floating:false,zoom:1,pitch:.22});
  }

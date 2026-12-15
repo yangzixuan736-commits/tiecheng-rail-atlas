@@ -28,7 +28,7 @@ window.openPanels13=panels13.open;
 window.goPanel13=i=>[()=>go('trips'),()=>go('trips'),()=>openAtlas12(),()=>openMuseum13(),()=>pref09('tc-panels13',{}).route&&favoriteRoutes.length?selectFavorite(0):go('plan')][i]?.();
 function openRelease13(){
  const repo='yangzixuan736-commits/tiecheng-rail-atlas',url='https://github.com/'+repo+'/releases',api='https://api.github.com/repos/'+repo+'/releases/latest';
- const d=toolDialog08('铁程更新',`<section class="mod12"><article class="tile12"><small>TIECHENG　/　杨子木</small><h2>当前版本 0.14</h2><p>轨迹与重逢 · 全局搜索、候补日历、个人换乘记录、年度回放、车组与涂装收藏，修复票价过期与行程状态恢复。</p><p>从发布页选择和当前安装版相同的渠道。</p></article>
+ const d=toolDialog08('铁程更新',`<section class="mod12"><article class="tile12"><small>TIECHENG　/　杨子木</small><h2>当前版本 0.15</h2><p>纵横山河 · 新增乘车中心、实用规划、分类备份、铁路探索和车队图鉴。</p><p>GitHub 提供开源版，地图与部分资料经过精简。升级前请备份。</p></article>
  <div class="grid08"><button class="primary">检查新版本</button><a href="${url}" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a></div>
  <section class="release13" role="status"></section><h3>校验下载的 APK</h3>
  <small>选取发布页对应文件的 SHA-256，或粘贴可信渠道提供的 64 位摘要。仅在本机读取，不自动安装。网页版仅比对摘要，安卓同时核对包名和签名。</small>
@@ -47,7 +47,7 @@ function openRelease13(){
    }
    const tag=String(r.tag_name||''),v=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(tag);
    if(!v||r.draft||r.prerelease){out.textContent='未获取到正式发布信息，请检查网络或查看发布页。';return;}
-   const newer=+v[1]>0||+v[2]>14||+v[2]===14&&+v[3]>0;
+   const newer=+v[1]>0||+v[2]>15||+v[2]===15&&+v[3]>0;
    out.innerHTML=`<article class="tile12"><h3>${newer?'有新版本':'未发现更高版本'} · ${esc(tag)}</h3><small>${esc(String(r.published_at||'').slice(0,10))}</small><p>${esc(String(r.body||'暂无日志').slice(0,2800))}</p></article>`;
    list.innerHTML='<option value="">手动输入摘要</option>';
    for(const a of r.assets||[])if(/\.apk$/i.test(a.name)&&/^sha256:[a-f0-9]{64}$/i.test(a.digest))list.add(new Option(a.name,a.digest.slice(7)));

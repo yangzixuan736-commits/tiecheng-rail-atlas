@@ -1,4 +1,4 @@
-// Only sample in the visible dashboard. Position never enters AI, trip or backup records.
+// Only sample in the visible dashboard. GPS has a separate, opt-in export.
 const gps13=(()=>{
  const rad=Math.PI/180,num=Number.isFinite,fmt=(v,k=0)=>num(v)?v.toFixed(k):'—';
  function distance(p,q){
@@ -6,7 +6,7 @@ const gps13=(()=>{
   return 12742*Math.asin(Math.min(1,Math.sqrt(h)));
  }
  function sample(points,q,reset=false){
-  if(!q||![q.t,q.lon,q.lat,q.acc].every(num)||Math.abs(q.lat)>90||Math.abs(q.lon)>180||q.acc<0||q.acc>50||Math.abs(Date.now()-q.t)>15000)return false;
+  if(points.length>=18000||!q||![q.t,q.lon,q.lat,q.acc].every(num)||Math.abs(q.lat)>90||Math.abs(q.lon)>180||q.acc<0||q.acc>50||Math.abs(Date.now()-q.t)>15000)return false;
   const p=points.at(-1),dt=p?(q.t-p.t)/1000:0,gap=reset||!p||dt>20;
   if(p&&dt<1)return false;
   const d=gap?0:distance(p,q),speed=d*3600/dt;
@@ -56,11 +56,10 @@ const gps13=(()=>{
   return [['已记录',fmt(p?.km,2)+' km'],['最高速度',fmt(Math.max(...pts.map(q=>q.speed).filter(num)))+' km/h'],['区间均速',p?.seconds?fmt(3600*(p.integrated??p.km)/p.seconds)+' km/h':'—'],['椭球高',fmt(p?.alt)+' m'],['行进方向',num(p?.bearing)?['北','东北','东','东南','南','西南','西','西北'][Math.round(p.bearing/45+8)%8]:'—'],['定位精度',p?'±'+fmt(p.acc)+' m':'—']].map(([k,val])=>`<div><small>${k}</small><b>${val}</b></div>`).join('');
  }
  function open(id){
-  const t=record.find(r=>r.id===id)||currentJourneys().selected?.t,c=t&&daybookDefaults(t),route=t?footprintSegment(t.from,t.to):[];
-  const km=route.reduce((s,[lon,lat],i)=>i?s+distance({lon,lat},{lon:route[i-1][0],lat:route[i-1][1]}):0,0);
-  const d=toolDialog08('列车仪表盘',`<section class="mod12"><article class="dial13"><small>${esc(t?.train||'铁程')}　/　<span role="status">未开启定位</span></small><div><strong>—</strong> km/h</div><section class="nums13"></section></article>
-   <div class="plan13gps"></div><div class="grid08"><button class="primary">开始定位</button><button data-save disabled>保存轨迹</button></div>
-   <small>仅本页前台使用精确位置，退出或锁屏即停。默认不保存，手动保存的路径仅在本机。请勿在敏感地点记录。网页使用浏览器定位，精度取决于设备。</small>
+  const t=record.find(r=>r.id===id)||(id===0?null:currentJourneys().selected?.t),c=t&&daybookDefaults(t),l=t&&ride15.leg(t,c);
+  const d=toolDialog08('乘车中心',`<section class="mod12 cockpit15"><div class="console15">${ride15.gauge()}
+   <div class="plan13gps">${ride15.coach(t,c,l)}</div></div><div class="grid08"><button class="primary">开始定位</button><button data-save disabled>保存轨迹</button></div>
+   <small>旋转手机可横屏查看。只在前台定位，退出或锁屏即停。保存后仅存本机，可在分类备份中单独导出。请勿记录敏感地点。</small>
    <canvas hidden style="width:100%;border-radius:18px"></canvas><small>按连续定位点近似累计，超过 20 秒断点、低精度或异常跳变不计。高度为设备读数，可能偏离海拔。每次最多 18,000 点。</small>
    <h3>本机轨迹</h3><div data-list class="mod12"></div></section>`,'gps13');
   const $=s=>d.querySelector(s),btn=$('.primary'),save=$('[data-save]'),cv=$('canvas'),status=$('[role=status]');
@@ -70,17 +69,11 @@ const gps13=(()=>{
    let p=pts.at(-1),good=live&&p&&!reset&&Date.now()-p.t<20000;
    if(live)status.textContent=good?(native?'GPS 实测':'设备定位')+(p.calc?' · 点间估速':''):p&&!reset?'信号中断':'等待精确定位';
    $('strong').textContent=good?fmt(p.speed):'—';
-   if(dirty){$('.nums13').innerHTML=metrics(p,pts);cv.hidden=!p;if(p)graph(cv,pts);dirty=false;}
-   if(t){
-    const now=journeyMinute(),next=legStops08(t,c).slice(1).find(r=>connectionMinute(t.day,r.arr||r.dep)>now);
-    const dep=connectionMinute(t.day,c.dep),arr=connectionMinute(c.arrDay,c.arr);
-    let remain='';
-    if(route.length>1&&dep!=null&&arr>dep&&now>=dep&&now<arr){
-     if(km>0)remain=' · 假设经京沪高铁匀速，余约 '+fmt(km*(arr-now)/(arr-dep))+' km';
-    }
-    $('.plan13gps').innerHTML='<small>计划时刻估算 · 与定位无关</small><br>'+esc(next?'下一站 '+next.name+' '+(next.arr||next.dep):'目的地 '+t.to+' '+(c.arr||'时间待填'))+remain;
-   }
+   if(dirty){$('.nums13').innerHTML=metrics(p,pts);cv.hidden=!p;if(p)graph(cv,pts.length<=1200?pts:pts.filter((pt,i)=>i%Math.ceil(pts.length/1200)===0||pt.gap||pt===p));dirty=false;}
+   $('.power15').setAttribute('stroke-dasharray',(good?Math.min(100,(p.speed||0)/4.5):0)+' 100');
+   ride15.refresh($('.plan13gps'),t,c,l);
    save.disabled=!p||stored===pts.length||live;
+   btn.disabled=pts.length>=18000;
   }
   function stop(note){
    live=false;reset=true;
@@ -97,6 +90,7 @@ const gps13=(()=>{
   }
   window.fix13=fix;
   btn.onclick=()=>{
+   if(pts.length>=18000)return;
    if(live)return stop('已暂停');
    live=true;started=started||Date.now();btn.textContent='暂停定位';renderGps();
    if(native)RailAndroid.gps13(true);
@@ -105,7 +99,9 @@ const gps13=(()=>{
   };
   const hide=()=>{if(document.hidden&&live)stop('已离开前台');};
   document.addEventListener('visibilitychange',hide);
-  const tick=setInterval(renderGps,2000);
+  const tick=setInterval(()=>{if(document.hidden||!d.open)return;
+    if(live&&Array.from(document.querySelectorAll('dialog[open]')).at(-1)!==d)stop('仪表已暂停');else renderGps();
+  },1000);
   d.addEventListener('close',()=>{clearInterval(tick);document.removeEventListener('visibilitychange',hide);if(window.fix13===fix){stop('已停止');delete window.fix13;}pts=[];},{once:true});
   async function list(){
    const el=$('[data-list]');el.innerHTML='';
@@ -126,6 +122,6 @@ const gps13=(()=>{
   save.onclick=async()=>{if(live)return;save.disabled=true;const n=pts.length;try{await db('put',{id:started,pts});stored=n;list();status.textContent='已保存至本机';}catch{status.textContent='保存失败，请检查存储空间';}renderGps();};
   renderGps();list();
  }
- return {open,sample,distance};
+ return {open,sample,distance,db};
 })();
 window.openGps13=gps13.open;

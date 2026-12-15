@@ -37,12 +37,13 @@ const maps13=(()=>{
    ctx.lineJoin=ctx.lineCap='round';ctx.font='bold 12px system-ui';ctx.textBaseline='middle';
    return {ctx,w,h};
  };
- function draw(c,{paths=[],pins=[],national=false,night=false,world=false,center,scope}={}){
+ function draw(c,{paths=[],pins=[],national=false,night=false,world=false,center,scope,heat=false}={}){
    const {ctx,w,h}=canvas(c);
    const pts=[...paths.flatMap(p=>p[0]),...pins.map(p=>p[0])].filter(Boolean);
    if(!pts.length&&!world&&!night)return;
-   const span=world?1.12:1.25,xx=pts.map(v=>v[0]),yy=pts.map(v=>v[1]);
-   const [a,b,e,f]=scope||(national?[73,17,135,55]:[Math.min(...xx),Math.min(...yy),Math.max(...xx),Math.max(...yy)]);
+   const span=world?1.12:1.25,extent=[180,90,-180,-90];
+   if(!scope&&!national)for(const [x,y] of pts){extent[0]=Math.min(extent[0],x);extent[1]=Math.min(extent[1],y);extent[2]=Math.max(extent[2],x);extent[3]=Math.max(extent[3],y);}
+   const [a,b,e,f]=scope||(national?[73,17,135,55]:extent);
    const z=Math.min((w-(national?14:32))/Math.max(.22,e-a),(h-42)/Math.max(.22,(f-b)*span));
    const x=n=>w/2+(n-(a+e)/2)*z,y=n=>h/2+((f+b)/2-n)*z*span;
    if(world){
@@ -67,15 +68,24 @@ const maps13=(()=>{
      p.filter(Boolean).forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo'](x(lon),y(lat)));ctx.stroke();
    }
    ctx.setLineDash([]);
-   const boxes=[];
+   const boxes=[],hits=[];
+   if(heat)for(const [p,,col,r] of pins){
+     if(!p)continue;
+     const u=x(p[0]),v=y(p[1]),d=4*r;
+     const grad=ctx.createRadialGradient(u,v,0,u,v,d);
+     grad.addColorStop(0,col+'bb');grad.addColorStop(.45,col+'55');grad.addColorStop(1,col+'00');
+     ctx.fillStyle=grad;ctx.fillRect(u-d,v-d,d*2,d*2);
+   }
    for(const [p,label,color=aqua,r=3] of pins){
      if(!p)continue;const u=x(p[0]),v=y(p[1]);if(u<0||u>w||v<0||v>h)continue;
+     hits.push({p,u,v,label});
      ctx.fillStyle=color;ctx.beginPath();ctx.arc(u,v,r,0,7);ctx.fill();
      if(!label)continue;
      const len=ctx.measureText(label).width,l=Math.max(4,Math.min(w-len-4,u-len/2)),t=v<24?v+13:v-12;
      if(boxes.some(([a,b,c])=>Math.abs(b-t)<16&&a+c+5>l&&a<l+len+5))continue;
      ctx.strokeStyle='#041422';ctx.lineWidth=3.3;ctx.strokeText(label,l,t);ctx.fillStyle='#f5fbff';ctx.fillText(label,l,t);boxes.push([l,t,len]);
    }
+   return hits;
  }
  let worldCache;
  function worldImage(){
@@ -117,10 +127,11 @@ const maps13=(()=>{
    d.addEventListener('close',()=>{reset();observer.disconnect();worldCache=null;},{once:true});
    return {d,host,q,input:k=>q('[data-in="'+k+'"]'),button:k=>q('[data-k="'+k+'"]'),reset,clear:fn=>dispose=fn,display:fn=>{paint=fn;redraw()},redraw};
  }
- function view(tab='night'){
+ function view(tab='night',origin=''){
    if(!Object.hasOwn(themes,tab))tab='night';
    const {d,host,q,input,button,reset,clear,display,redraw}=make('探索地图','maps13');
    const s={i:0,route:0,city:rail10.city(trip.from||'北京南'),day:trip.day>=offsetDate(0)?trip.day:offsetDate(0),time:3,from:2010,to:2026,region:0,stats:0};
+   if(origin)s.city=rail10.city(rail10.normalize(origin));
    const scope=cfg(),opts=scope.map(r=>r.name);
    const pick=()=>select('route','铁路线路',opts,s.route);
    const nav=()=>'<div class="m13nav">'+Object.entries(themes).map(([k,title])=>btn(k,title,k===tab?'chosen':'')).join('')+'</div>';
@@ -535,8 +546,8 @@ const maps13=(()=>{
    for(const k of ['schedule11change','fare14expired'])window.addEventListener(k,update);
    d.addEventListener('close',()=>{for(const k of ['schedule11change','fare14expired'])window.removeEventListener(k,update);},{once:true});
  }
- return {view,gap,image,services,direct,estimate,pathCheck,gain,checkPlans,plan};
+ return {view,gap,image,services,direct,estimate,pathCheck,gain,checkPlans,plan,draw};
 })();
-function openMaps13(tab){maps13.view(tab)}
+function openMaps13(tab,origin){maps13.view(tab,origin)}
 function openGap13(id,a,b){maps13.gap(id,a,b)}
 

@@ -24,8 +24,17 @@ function railMapScreen(){
    <button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>搜索线路、车站或车次</strong></button>
    <button class="atlasInfo${Object.values(mapLayers).includes(false)?' filtered':''}" onclick="openMapKey()" aria-label="地图图层、图例与来源"><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>图层</button>
   </div>
-  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button onclick="openAtlas08()" class="planet08">${railIcon('globe')}地球</button><button onclick="openRange09()" class="planet08">出行圈</button><button onclick="openReplay11()" class="planet08">沙盘</button></div>
-  <div class="atlasDock12"><small id="creditSat12"></small><div class="m13entries"><button onclick="openGap13()">补线旅行</button><button onclick="openMaps13()">${railIcon('atlas')}探索地图</button><button onclick="openAtlas12()">线路专题</button></div></div>
+  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button data-act15="speed" aria-pressed="false">设计速度</button><button data-act15="trains" aria-pressed="false">动态列车</button><button onclick="openReplay11()" class="planet08">沙盘</button></div>
+  <div class="mapNotes15"><button data-act15="speedInfo" hidden>设计 km/h</button><button data-act15="play" hidden>计划模拟</button></div>
+  <div class="atlasDock12">
+   <div class="side15">
+    <small id="creditSat12"></small>
+    <button data-act15="focus" aria-label="沉浸全屏" title="沉浸全屏"><svg class="icon" viewBox="0 0 24 24"><path d="M9 4H4v5m0 6v5h5m6 0h5v-5m0-6V4h-5"/></svg></button>
+    <button data-act15="location" aria-label="定位到我的位置" title="我的位置"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button>
+    <button data-act15="camera" aria-label="视角和昼夜" title="视角和昼夜"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 5 22l7-5 7 5z"/><path d="M12 2v15" stroke="#ffb65f"/></svg></button>
+   </div>
+   <div class="m13entries"><button onclick="openGap13()">补线旅行</button><button onclick="openExplore15()">${railIcon('atlas')}探索地图</button><button onclick="openMaps13()">地图专题</button></div>
+  </div>
   <div class="atlasBottom">
    <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>
    <div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div>
@@ -35,6 +44,7 @@ function railMapScreen(){
    <div class="railSheetBody" id="railSheetBody" ${sheetDetent===0?'inert':''}>
     <div id="stationAccess">${stationAccess(selectedLocalStation||selectedStop)}</div>
     <div id="railLabel">${picked<0&&!searchLeg&&!selectedLocalStation&&!nearbyOptions.length?'':railDescription()}</div>
+    <div id="mapActions15">${typeof map15==='object'?map15.actions():''}</div>
     <label class="sheetSearch"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="railQuery" type="search" autocomplete="off" aria-label="搜索线路、车站、车次或区段" placeholder="京沪高铁、车站、车次或两站区段" value="${esc(railTerm)}" oninput="sheetSearchChanged(this.value)"></label>
     <div id="railResults">${results()}</div>
     <div class="quickRail"><button onclick="hubShortcut08(true)">地铁</button><button onclick="showJinghuOnMap()">京沪高铁</button><button onclick="jumpHub(121.32,31.2)">上海虹桥</button><button onclick="jumpHub(113.27,22.99)">广州南</button></div>
@@ -85,6 +95,7 @@ function refreshRailSheet(level){
  const [name,segment]=railSheetTitle();f.querySelector('#sheetName').textContent=name;f.querySelector('#sheetSegment').textContent=segment;
  const hasSelection=picked>=0||activeRun()||selectedLocalStation||nearbyOptions.length||searchLeg;
  f.querySelector('#railLabel').innerHTML=hasSelection?railDescription():'';
+ if(typeof map15==='object')f.querySelector('#mapActions15').innerHTML=map15.actions();
  f.querySelector('#stationAccess').innerHTML=stationAccess(selectedLocalStation||selectedStop);
  f.querySelector('#sheetStops').innerHTML=sheetStationRows();
  f.querySelector('.railSheetBody').scrollTop=0;
@@ -126,11 +137,13 @@ function openMapKey(){
  const d=document.createElement('dialog');d.className='runSheet mapKey';
  d.setAttribute('aria-labelledby','mapLayerTitle');
  d.innerHTML=`<div class="row"><h2 id="mapLayerTitle">地图图层</h2><button class="keyReset" onclick="resetMapLayers()">全部开启</button></div>
+   <div class="preset15"><button onclick="map15.preset('all')">全部</button><button onclick="map15.preset('fast')">仅高铁</button><button onclick="map15.preset('city')">城轨换乘</button><button onclick="map15.preset('ride')">仅足迹</button></div>
    <div class="atlasKeys">${Object.keys(mapLayerNames).map(name=>mapLayerButton(name)).join('')}</div>
+   <button class="wide" onclick="this.closest('dialog').close();map15.settings()">双指视角 · 昼夜 · 动态列车 ›</button>
    <button class="wide" onclick="this.closest('dialog').close();openAtlas12('style')">卫星底图 · 线路配色 · 透明度 ›</button>
    <button class="wide" onclick="this.closest('dialog').close();openMaps13('region')">分省载入高清图层 ›</button>
    <p class="keepSelection"><i></i>已选线路和区段始终高亮</p>
-   <p>放大后依次显示支线、车站和站场轨道。</p>
+   <p>放大后依次显示支线、车站和站场轨道。双指旋转地图，双指上下滑可调倾角。</p>
    <details><summary>数据来源与覆盖范围</summary><p>${fmt(network.count)} 段轨迹，${fmt(network.names.length-1)} 个线路名称。</p><p>轨迹及站点来自 © OpenStreetMap 贡献者，按 ODbL 1.0 授权。使用 HDX 的 CHN、HKG、MAC、TWN 区域快照（2026 年 10–11 月），不同区域包边缘可能重叠。线路名称按原始名称去重，可能含别名和场站线。轨道分类依据名称和地理跨度。省级轮廓来自 Natural Earth（公有领域）。</p><p><a href="https://data.humdata.org/dataset/hotosm_chn_railways">HDX 铁路数据</a> · <a href="https://www.openstreetmap.org/copyright">OSM 许可</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">底图来源</a></p></details>
    <button class="wide primary" onclick="this.closest('dialog').close()">完成</button>`;
  document.body.appendChild(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();

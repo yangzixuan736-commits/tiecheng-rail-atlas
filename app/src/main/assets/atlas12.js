@@ -107,8 +107,8 @@ const atlas12=(()=>{
    const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
    const [x0,y0,x1,y1]=national?[73.3,17.5,135.4,54]:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
    const k=Math.min((w-(national?18:52))/Math.max(.12,x1-x0),(h-48)/Math.max(.15,(y1-y0)*1.25)),x=u=>w/2+(u-(x0+x1)/2)*k,y=v=>h/2+((y0+y1)/2-v)*k*1.25;
-   const photo=sat&&satellite(()=>{if(canvas.isConnected&&canvas.dataset.sat==='yes')map(canvas,lines,names,national,true)});
-   canvas.dataset.sat=sat?'yes':'no';
+   const photo=sat&&(sat==='night'?maps13.image:satellite)(()=>{if(canvas.isConnected&&canvas.dataset.sat===String(sat))map(canvas,lines,names,national,sat)});
+   canvas.dataset.sat=String(sat);
    if(photo){ctx.drawImage(photo,x(69),y(56),70*k,44*k*1.25);ctx.fillStyle='#00122933';ctx.fillRect(0,0,w,h);}
    else{
      ctx.strokeStyle='#77bfff11';ctx.lineWidth=1;ctx.beginPath();
@@ -201,6 +201,7 @@ const atlas12=(()=>{
  }
  const tabs={unridden:'未乘区段',terrain:'3D 地形',satellite:'卫星',history:'变迁',speed:'速度',build:'建设',city:'城轨',abroad:'跨境',style:'自定义'};
  function open(tab='unridden'){
+   let operating=tab==='operating';if(operating)tab='speed';
    if(!Object.hasOwn(tabs,tab))tab='unridden';
    const d=toolDialog08('铁路地图专题','<div class="a12tabs">'+Object.keys(tabs).map(k=>'<button data-tab12="'+k+'">'+tabs[k]+'</button>').join('')+'</div><section class="a12"></section>','atlas12');
    const panel=d.querySelector('.a12'),q=s=>panel.querySelector(s),all=s=>panel.querySelectorAll(s);
@@ -308,19 +309,20 @@ const atlas12=(()=>{
    }
    const cite=r=>sourceLink(r.cite[2],r.cite[1]+' · '+r.cite[0]);
    function speeds(){
-     const items=BUILD_ROUTES10.items.filter(r=>r.cite&&engineering11.designSpeed(r.name));
-     const val=r=>engineering11.designSpeed(r.name);
+     const items=[...(typeof map15==='object'?map15.speedRows(operating):[]),...(operating?[]:BUILD_ROUTES10.items.filter(r=>r.cite&&engineering11.designSpeed(r.name)))];
+     const val=r=>r.speed||engineering11.designSpeed(r.name);
      const ink=n=>n>=350?p12.gold:n>=250?p12.ice:n>=200?p12.purple:p12.blue;
      const selected=items[speedId-1];
      const rows=selected?[selected]:items;
      const legend=[...new Set(items.map(val))].sort((a,b)=>b-a);
-     panel.innerHTML=choices(['全部 · '+items.length+' 条有资料工程',...items.map(r=>r.name+' · '+val(r)+' km/h')],speedId)+area+
-      '<div class="a12legend">'+legend.map(n=>'<span style="color:'+ink(n)+'">━ '+n+'</span>').join('')+'<span>设计 km/h</span></div>'+
+     panel.innerHTML='<button data-mode15>切换至'+(operating?'设计速度':'最高运营速度')+' ›</button>'+choices(['全部 · '+items.length+' 条有资料线路',...items.map(r=>r.name+' · '+val(r)+' km/h')],speedId)+area+
+      '<div class="a12legend">'+legend.map(n=>'<span style="color:'+ink(n)+'">━ '+n+'</span>').join('')+'<span>'+(operating?'最高运营':'设计')+' km/h</span></div>'+
       (selected?'<h3>'+esc(selected.name)+' · '+engineering11.phase(selected)+'</h3>'+hint(esc(selected.note))+cite(selected):'')+
-      hint('按文献中的线路设计速度着色，含在建工程。虚线为建设期项目，不表示实际开行或列车速度。')+
+      hint(operating?'按代表线路公开最高运营速度着色。不同车次与区段可能限速，未接入实时速度。':'按文献中的线路设计速度着色，含在建工程。虚线为建设期项目，不表示实际开行或列车速度。')+
       rows.map(r=>'<button data-speed="'+(items.indexOf(r)+1)+'"><span>'+esc(r.name)+'</span><b>'+val(r)+' km/h ›</b></button>').join('');
      paint=()=>map(q('canvas'),rows.flatMap(r=>r.paths.map(p=>series(pts(p),ink(val(r)),selected?3:2.6,r.stage===1?[5,3]:[]))),selected?tags(pointList(selected),selected.labels.split(' ')):[],!selected);
      q('.choice').onchange=e=>{speedId=+e.target.value;speeds()};
+     q('[data-mode15]').onclick=()=>{operating=!operating;speedId=0;speeds();redraw();};
      all('[data-speed]').forEach(b=>b.onclick=()=>{speedId=+b.dataset.speed;d.scrollTop=0;speeds()});redraw();
    }
    function projects(){
@@ -383,7 +385,7 @@ const atlas12=(()=>{
    function style(sat){
      const temp={...config};if(sat)temp.background='sat';
      panel.innerHTML=area+
-       '<label>全国底图<select class="background">'+[['navy','深空蓝'],['ink','墨黑'],['sat','NASA 蓝色弹珠 · 卫星合成']].map(([v,title])=>'<option value="'+v+'" '+(temp.background===v?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
+       '<label>全国底图<select class="background">'+[['navy','深空蓝'],['ink','墨黑'],['sat','NASA 蓝色弹珠 · 卫星合成'],['night','NASA 黑色弹珠 · 夜间灯光']].map(([v,title])=>'<option value="'+v+'" '+(temp.background===v?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+
        '<div class="a12colors">'+inks.map((n,i)=>'<label>'+['高铁','干线','支线','站场'][i]+'<input type="color" data-ink="'+n+'" value="'+temp[n]+'"></label>').join('')+'</div>'+
        '<label>线路透明度<input aria-label="线路透明度" class="alpha" type="range" min="15" max="100" value="'+temp.alpha+'"></label>'+
        '<label><input type="checkbox" '+(temp.labels?'checked':'')+'> 标注城市及车站</label>'+
@@ -393,12 +395,12 @@ const atlas12=(()=>{
        for(const k of all('[data-ink]'))temp[k.dataset.ink]=k.value;
        temp.background=q('.background').value;temp.labels=q('[type=checkbox]').checked;temp.alpha=+q('.alpha').value;
        paint=()=>{
-         map(q('canvas'),routes.map((r,i)=>series(full(r).map(point),temp[i===3||i===16?'trunk':'speed']+Math.round(temp.alpha*2.55).toString(16).padStart(2,'0'),1.4)),temp.labels?places.slice(0,10).map(([n,...p])=>[n,p]):[],true,temp.background==='sat');
+         map(q('canvas'),routes.map((r,i)=>series(full(r).map(point),temp[i===3||i===16?'trunk':'speed']+Math.round(temp.alpha*2.55).toString(16).padStart(2,'0'),1.4)),temp.labels?places.slice(0,10).map(([n,...p])=>[n,p]):[],true,temp.background==='night'?'night':temp.background==='sat');
        };redraw();
      }
      function save(data){
        apply(data);const ok=write(key,config);
-       if(data.background==='sat')jump(104,35.5,1);
+       if(data.background==='sat'||data.background==='night')jump(104,35.5,1);
        else{closeRailDialog(d);if(page!=='atlas')selectTab('atlas');else mapUI?.draw();}
        for(const button of document.querySelectorAll('[data-map-layer]')){
          const color=railInk[railKinds.indexOf(button.dataset.mapLayer)];if(color)button.style.setProperty('--swatch',color);
@@ -417,7 +419,7 @@ const atlas12=(()=>{
    }
    d.querySelectorAll('[data-tab12]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab12;show()});show();
  }
- return {open,config,satellite,coverage,routes,height,point,apply,anchors,full};
+ return {open,config,satellite,coverage,routes,height,point,apply,anchors,full,bindings,keyFor};
 })();
 function openAtlas12(tab){atlas12.open(tab);}
 

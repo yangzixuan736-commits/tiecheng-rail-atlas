@@ -88,7 +88,14 @@ const rail10=(()=>{
  const stale=at=>!Number.isSafeInteger(at)||at>Date.now()+60000||Date.now()-at>=900000;
  // Keep the absolute query time when routes are cloned for search or comparison.
  // A display label, even one that says "刚刚", is never freshness evidence.
- const expired=l=>stale(l?.at);
+ let revision=0;
+ const expired=l=>{
+   if(stale(l?.at))return true;
+   if(l.revision==null||l.revision===revision)return false;
+   const current=byDay(l.day||l.date).all.get([l.from,l.to,l.code].join('/'));
+   return !current||current.at!==l.at||current.dep!==l.dep||current.arr!==l.arr||
+     current.price.some((v,i)=>v!==l.price?.[i]);
+ };
  const fresh=(l,seat=0)=>expired(l)?null:fare(l,seat);
  let expiryTimer,expires=0;
  function watchExpiry(){
@@ -110,7 +117,7 @@ const rail10=(()=>{
    remember(p);
    live.delete(batchId(p));live.set(batchId(p),p);
    while(live.size>16)live.delete(live.keys().next().value);
-   index.clear();
+   revision++;index.clear();
    watchExpiry();
    try{
      const items=Array.from(live.values());
@@ -119,7 +126,7 @@ const rail10=(()=>{
    }catch{/* In-memory copy still works on a full device. */}
  };
  function clear(){
-   generation++;live.clear();index.clear();archive=[];
+   generation++;revision++;live.clear();index.clear();archive=[];watchExpiry();
    try{localStorage.removeItem(key);localStorage.removeItem(archiveKey);}catch{}
  }
  const index=new Map();
@@ -149,7 +156,7 @@ const rail10=(()=>{
        if(all.has(k))continue;
        const start=serviceMinutes(d),end=serviceMinutes(t);
        const l={day,code:v,trainNo:i,from:a,to:b,dep:d,arr:t,start,end,min:end-start,city:city(b),
-         price:[x,y,z],at:p.at,get asOf(){return stamp(p.at);},url:pairUrl(day,p.a,p.b),verified:true};
+         price:[x,y,z],at:p.at,revision,get asOf(){return stamp(p.at);},url:pairUrl(day,p.a,p.b),verified:true};
        all.set(k,l);
        if(!routes.has(a+'/'+b))routes.set(a+'/'+b,[]);
        routes.get(a+'/'+b).push(l);
@@ -225,7 +232,7 @@ const rail10=(()=>{
      const old=list.get(l.code),keep=old?.dep===l.dep&&old.arr===l.arr;
      list.set(l.code,{code:l.code,date:day,from:a,to:b,dep:l.dep,arr:l.arr,source:'铁路 12306 · 票价查询',url:l.url,
        durationMinutes:l.min,intermediateStops:keep?old.intermediateStops:[],unknownStops:!keep,
-       marginMinutes:deadline==null?null:deadline-l.end,price:l.price,at:l.at,asOf:l.asOf});
+       marginMinutes:deadline==null?null:deadline-l.end,price:l.price,at:l.at,revision:l.revision,asOf:l.asOf});
    }
    return [...list.values()];
  }

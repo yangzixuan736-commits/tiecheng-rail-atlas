@@ -1,4 +1,4 @@
-const camera={lon:104,lat:35.5,z:1},tileCache=new Map(),overviewImage=new Image();
+const camera={lon:104,lat:35.5,z:1,bearing:0,tilt:0},tileCache=new Map(),overviewImage=new Image();
 overviewImage.src=railLayers.overview;
 const railKinds=['','highSpeed','trunks','branches','sidings'];
 const mapLayerNames={
@@ -113,18 +113,18 @@ function ecoMap11(){return document.body?.classList?.contains('eco11')||false;}
 // At regional scales create just three compound paths per tile. Do not
 // allocate station tracks or thousands of point arrays while panning. Exact
 // polylines for tapping and selected line highlighting are decoded lazily.
-function readTile11(t,exact=false,yards=false,coarse=false){
+function readTile11(t,exact=false,yards=false,coarse=false,highlight=-1){
  const s=atob(t[6]);let pos=0;
  function num(){let n=0,k=1,b;do{b=s.charCodeAt(pos++);n+=(b&127)*k;k*=128;}while(b&128);return n;}
  const signed=()=>{const n=num();return n%2?-(n+1)/2:n/2;},groups=new Map(),paths=[];
  while(pos<s.length){
    const id=num(),n=num(),kind=railLayers.kinds[id];
-   if(!exact&&(!kind||!yards&&kind===4)){
+   if(highlight>=0?id!==highlight:!exact&&(!kind||!yards&&kind===4)){
      let remaining=n*2;
      while(remaining&&pos<s.length)if(s.charCodeAt(pos++)<128)remaining--;
      continue;
    }
-   const key=exact?id:kind;
+   const key=exact||highlight>=0?id:kind;
    let shape=groups.get(key);
    if(!shape){shape=new Path2D();groups.set(key,shape);}
    let x=t[0]*10000,y=t[1]*10000,px,py;
@@ -160,7 +160,7 @@ function visiblePaths11(t,yards,eco,scale){
  return out.groups;
 }
 function matches(q){const norm=s=>s.replace(/高速铁路/g,'高铁').replace(/铁路|线$/g,'');return network.names.map((n,i)=>[n,i]).filter(([n,i])=>i&&(!q||n.includes(q)||norm(q)&&norm(n).includes(norm(q)))).sort((a,b)=>a[0].length-b[0].length||a[0].localeCompare(b[0],'zh'));}
-function results(){return groupedSearch();}
+function results(){return (typeof map15==='object'?map15.search(railTerm):'')+groupedSearch();}
 function railDescription(){
  if(nearbyOptions.length)return nearbyCard();if(searchLeg)return legCard();
  if(selectedLocalStation)return '<b>车站 · '+esc(selectedLocalStation)+'</b>　<button class="guideBtn" onclick="clearRail()">关闭</button>';
@@ -171,12 +171,25 @@ function railDescription(){
  return '已选线路　<strong>'+esc(name)+'</strong>'+(which<0?'':'　<button class="guideBtn" onclick="mapBig=false;document.body.style.overflow=\'\';inspectLine('+which+')">车次与车型 ›</button>');
 }
 function chooseRail(i){if(i<1)return;searchLeg=null;nearbyOptions=[];nearbyStation=null;selectedRun='';selectedStop='';selectedLocalStation='';picked=i;const b=network.bounds[i];railTerm='';document.querySelector('#railQuery').value='';document.querySelector('#railResults').innerHTML='';updateMapCard();mapUI.fit(b);mapUI.draw();}
-function mapHome(){searchLeg=null;nearbyOptions=[];nearbyStation=null;selectedRun='';selectedStop='';selectedLocalStation='';Object.assign(camera,{lon:104,lat:35.5,z:1});picked=-1;updateMapCard(0);mapUI.draw();}
+function mapHome(){searchLeg=null;nearbyOptions=[];nearbyStation=null;selectedRun='';selectedStop='';selectedLocalStation='';Object.assign(camera,{lon:104,lat:35.5,z:1,bearing:0,tilt:0});picked=-1;updateMapCard(0);mapUI.draw();}
 function mountMap(canvas){
  const screen=canvas.getContext('2d'),buffer=document.createElement('canvas'),ptr=new Map();let ctx=screen,base=null;let W,H,scale,raf,stale=false,start=null,moved=false,stationsOnScreen=[];
- const project=(x,y)=>[W/2+(x-camera.lon)*scale,H/2-(y-camera.lat)*scale*1.25];
- const world=(x,y)=>[camera.lon+(x-W/2)/scale,camera.lat-(y-H/2)/(scale*1.25)];
- const intersects=tileIndex11.inside;
+ const stage=canvas.parentElement;
+ const extra=typeof map15==='object'?map15.mount(canvas):null;
+ let C=1,S=0,F=1;
+ function orient(){
+  const a=camera.bearing*Math.PI/180;C=Math.cos(a);S=Math.sin(a);F=Math.cos(camera.tilt*Math.PI/180);
+ }
+ const project=(x,y)=>{const u=(x-camera.lon)*scale,v=(camera.lat-y)*scale*1.25;return [W/2+C*u-S*v,H/2+F*(S*u+C*v)];};
+ const vector=(x,y)=>[(C*x+S*y/F)/scale,(S*x-C*y/F)/(scale*1.25)];
+ const world=(x,y)=>{const [u,v]=vector(x-W/2,y-H/2);return [camera.lon+u,camera.lat+v];};
+ function corners(pad){
+   const [x,y]=world(-pad,-pad),[a,b]=world(-pad,H+pad);
+   const u=Math.max(Math.abs(x-camera.lon),Math.abs(a-camera.lon)),v=Math.max(Math.abs(y-camera.lat),Math.abs(b-camera.lat));
+   return [[camera.lon-u,camera.lat-v],[camera.lon+u,camera.lat+v]];
+ }
+ function matrix(pad){ctx.translate(W/2+pad,H/2+pad);ctx.scale(1,F);ctx.rotate(camera.bearing*Math.PI/180);ctx.scale(scale,-scale*1.25);ctx.translate(-camera.lon,-camera.lat);}
+ let selectedId=-1;const highlight=new Map();
  let settle=0,gesturing=false,wheel=false;
  function interacting(){
   gesturing=true;clearTimeout(settle);settle=setTimeout(()=>{gesturing=false;draw();},115);
@@ -186,27 +199,30 @@ function mountMap(canvas){
  function paint(){
   if(stale||!canvas.isConnected||document.hidden)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const eco=ecoMap11(),d=Math.min(window.devicePixelRatio||1,eco?1.25:2,Math.sqrt(3200000/(W*H)));
   if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);}
-  scale=Math.min(W/67,H/48)*camera.z;
-  const lo=world(0,H),hi=world(W,0),b=[lo[0]*1e4,lo[1]*1e4,hi[0]*1e4,hi[1]*1e4];
+  scale=Math.min(W/67,H/48)*camera.z;orient();
+  const [lo,hi]=corners(0),b=[lo[0]*1e4,lo[1]*1e4,hi[0]*1e4,hi[1]*1e4];
   const pad=eco?54:78,ready=Boolean(overviewImage.naturalWidth);
   const cfg=typeof atlas12==='object'?atlas12.config:{labels:true,alpha:90,background:'navy'};
   const satellite=camera.z>=8?null:cfg.background==='night'&&typeof maps13==='object'?maps13.image(draw):cfg.background==='sat'?atlas12.satellite(draw):null;
-  const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('')+railInk.join('')+cfg.background+cfg.alpha+Boolean(satellite);
-  let dx=base?(base.lon-camera.lon)*scale:0,dy=base?(camera.lat-base.lat)*scale*1.25:0;
+  const day=extra?.daylight();
+  const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('')+railInk.join('')+cfg.background+cfg.alpha+Boolean(satellite)+day;
+  let [dx,dy]=base?project(base.lon,base.lat):[W/2,H/2];dx-=W/2;dy-=H/2;
   const factor=scale/(base?.scale||scale);
+  const aligned=base&&base.tilt===camera.tilt&&base.bearing===camera.bearing;
   // During pinch/wheel gestures reuse the previous raster only while it
   // covers the viewport. A final frame always redraws the exact zoom tier.
-  const reuse=gesturing&&base&&base.ready===ready&&base.W===W&&base.H===H&&base.d===d&&base.visibility===visibility&&
+  const reuse=gesturing&&aligned&&base.ready===ready&&base.W===W&&base.H===H&&base.d===d&&base.visibility===visibility&&
     factor>=.86&&factor<=2.6&&Math.abs(dx)+W/2+1<(W/2+pad)*factor&&Math.abs(dy)+H/2+1<(H/2+pad)*factor;
-  if(!reuse&&(!base||base.draft&&!gesturing||base.visibility!==visibility||base.scale!==scale||base.W!==W||base.H!==H||base.d!==d||base.ready!==ready||Math.abs(dx)>pad-2||Math.abs(dy)>pad-2)){
-   base={lon:camera.lon,lat:camera.lat,scale,W,H,d,ready,visibility,draft:gesturing};dx=dy=0;
-   buffer.width=Math.ceil((W+2*pad)*d);buffer.height=Math.ceil((H+2*pad)*d);
-   ctx=buffer.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
+  if(!reuse&&(!aligned||base.draft&&!gesturing||base.visibility!==visibility||base.scale!==scale||base.W!==W||base.H!==H||base.d!==d||base.ready!==ready||Math.abs(dx)>pad-2||Math.abs(dy)>pad-2)){
+   base={lon:camera.lon,lat:camera.lat,bearing:camera.bearing,tilt:camera.tilt,scale,W,H,d,ready,visibility,draft:gesturing};dx=dy=0;
+   const bw=Math.ceil((W+2*pad)*d),bh=Math.ceil((H+2*pad)*d);
+   if(buffer.width!==bw||buffer.height!==bh){buffer.width=bw;buffer.height=bh;}
+   ctx=buffer.getContext('2d');ctx.save();ctx.setTransform(d,0,0,d,0,0);
    const sea=ctx.createRadialGradient(W/2+pad,H/2+pad,0,W/2+pad,H/2+pad,Math.max(W,H)*.72);
-   sea.addColorStop(0,'#102d48');sea.addColorStop(1,'#060f21');
+   sea.addColorStop(0,day?'#245f79':'#102d48');sea.addColorStop(1,day?'#102f4b':'#060f21');
    ctx.fillStyle=cfg.background==='ink'?'#020507':sea;ctx.fillRect(0,0,W+2*pad,H+2*pad);
-   ctx.translate(W/2+pad,H/2+pad);ctx.scale(scale,-scale*1.25);ctx.translate(-camera.lon,-camera.lat);
-   ctx.fillStyle=cfg.background==='ink'?'#0c1619':'#123653';ctx.fill(outline,'evenodd');
+   matrix(pad);
+   ctx.fillStyle=cfg.background==='ink'?'#0c1619':day?'#29677b':'#123653';ctx.fill(outline,'evenodd');
    if(satellite){
     ctx.save();ctx.translate(69,56);ctx.scale(1,-1);
     ctx.globalAlpha=.84;ctx.drawImage(satellite,0,0,70,44);ctx.restore();
@@ -216,7 +232,7 @@ function mountMap(canvas){
     ctx.fillStyle=fade;ctx.fillRect(69,12,70,44);ctx.restore();
    }
    layer(outline,satellite?'#c4d6bd77':'#3d6483',.68);
-   const left=world(-pad,H+pad),right=world(W+pad,-pad);
+   const [left,right]=corners(pad);
    const step=10*2**Math.floor(Math.log2(8/scale)),grid=new Path2D();
    for(let x=Math.ceil(left[0]/step)*step;x<=right[0];x+=step){
     grid.moveTo(x,left[1]);grid.lineTo(x,right[1]);
@@ -226,7 +242,8 @@ function mountMap(canvas){
    }
    if(!gesturing&&!satellite)layer(grid,'#5593ba30',.65);
    ctx.globalAlpha=cfg.alpha/100;
-   if(camera.z<8&&ready){
+   const draft=gesturing&&camera.z<25&&ready;
+   if((camera.z<8||draft)&&ready){
     const image=overviewForLayers();
     if(image){
      ctx.save();ctx.translate(70,56);ctx.scale(1/30,-1/37.5);
@@ -242,7 +259,7 @@ function mountMap(canvas){
      ctx.restore();
     }
    }
-   if(camera.z>=8){
+   if(camera.z>=8&&!draft){
     const area=[left[0]*1e4,left[1]*1e4,right[0]*1e4,right[1]*1e4];
     for(const t of tileIndex11.find(area)){
      for(const [k,path] of visiblePaths11(t,!gesturing&&camera.z>=65&&mapLayers.sidings,eco,gesturing?100:scale)){
@@ -252,10 +269,14 @@ function mountMap(canvas){
      }
     }
    }
+   ctx.restore();
   }
   ctx=screen;ctx.setTransform(d,0,0,d,0,0);const r=scale/base.scale;
   ctx.drawImage(buffer,W/2+dx-(W/2+pad)*r,H/2+dy-(H/2+pad)*r,buffer.width/d*r,buffer.height/d*r);
-  ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,-scale*1.25);ctx.translate(-camera.lon,-camera.lat);
+  const focus=picked>0||activeRun()||searchLeg?.path?.length;
+  if(focus||extra?.speed()){ctx.fillStyle=focus?'#020b2087':'#020b20a3';ctx.fillRect(0,0,W,H);}
+  ctx.save();matrix(0);
+  extra?.paint(layer);
   if(!gesturing){ctx.save();ctx.setTransform(d,0,0,d,0,0);metroOverlay08(ctx,project,lo,hi,W,H);ctx.restore();}
   const selection=picked>0?network.bounds[picked]:null;
   // Keep the footprint visible as an outer band when the selected trip follows the same rails.
@@ -264,7 +285,14 @@ function mountMap(canvas){
   if(!gesturing&&!eco&&(selection||activeRun()||searchLeg)&&typeof preferences09==='object'&&preferences09.glow&&!preferences09.oled){
     ctx.shadowBlur=8*d;ctx.shadowColor=selection?'#ff578e':'#35dbff';
   }
-  if(selection&&!activeRun())for(const t of tileIndex11.find(b)){if(intersects(selection,t)){const p=chunk(t).groups.get(picked);if(p){layer(p,'#2b142d',5.8);layer(p,selectionInk,3.2);}}}
+  if(selectedId!==picked){highlight.clear();selectedId=picked;}
+  if(selection&&!activeRun()){
+   const query=[Math.max(b[0],selection[0]),Math.max(b[1],selection[1]),Math.min(b[2],selection[2]),Math.min(b[3],selection[3])];
+   if(query[0]<=query[2]&&query[1]<=query[3])for(const t of tileIndex11.find(query)){
+    if(!highlight.has(t))highlight.set(t,(tileCache.get(t)?.groups||readTile11(t,false,false,false,picked).groups).get(picked)||null);
+    const path=highlight.get(t);if(path){layer(path,'#491935',6.8);layer(path,selectionInk,3.4);}
+   }
+  }
   drawServiceTrack(ctx,layer);drawSearchLeg(ctx,layer);
   ctx.restore();const taken=[];ctx.font='600 11px system-ui';ctx.textBaseline='middle';
   for(const [name,x,y] of (gesturing||!cfg.labels||camera.z>=13||activeRun()||searchLeg?[]:places)){
@@ -278,6 +306,7 @@ function mountMap(canvas){
   }
   stationsOnScreen=!gesturing&&mapLayers.stations&&(cfg.labels||activeRun())?mapStops(ctx,project,W,H,lo,hi):[];
   if(!gesturing){legMarks(ctx,project);trainMarker08(ctx,project);}
+  extra?.display({ctx,project,W,H,d,scale,gesturing,lo,hi});
   const credit=document.querySelector('#creditSat12');
   if(credit)credit.textContent=satellite?(cfg.background==='night'?'NASA · Black Marble':'NASA · Blue Marble'):['sat','night'].includes(cfg.background)&&camera.z>=8?'已切换矢量细节':'';
   const tier=document.querySelector('#mapLevel');
@@ -290,11 +319,12 @@ function mountMap(canvas){
 
  }
  function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
- function zoom(n,x=W/2,y=H/2){
+ function zoom(n,x=W/2,y=H/2,turn=0,tilt=0){
   if(ptr.size>=2||wheel){
    interacting();
   }
   const a=world(x,y);
+  camera.bearing=(camera.bearing+turn+540)%360-180;camera.tilt=Math.max(0,Math.min(55,camera.tilt+tilt));orient();
   camera.z=Math.min(1400,Math.max(1,camera.z*n));
   scale=Math.min(W/67,H/48)*camera.z;
   const b=world(x,y);
@@ -303,9 +333,21 @@ function mountMap(canvas){
   draw();
  }
  function pick(x,y){const near=(mapLayers.stations?stationsOnScreen:[]).map(m=>[Math.hypot(m.x-x,m.y-y),m]).filter(([d])=>d<10).sort((a,b)=>a[0]-b[0]);if(near.length&&near[0][1].special){selectedStop=near[0][1].name;nearbyOptions=[];nearbyStation=null;updateMapCard();draw();return;}
+  if(extra?.hit(x,y))return;
+  if(document.body.classList.contains('fullMap15'))extra?.exitFocus?.();
   searchLeg=null;const minDist=new Map();
-  const [a,c]=world(x,y),r=11/scale,b=[(a-r)*1e4,(c-r)*1e4,(a+r)*1e4,(c+r)*1e4];let best=r*r,hit=-1;
-  for(const t of tileIndex11.find(b)){for(const [id,pts] of chunk(t).paths){if(!railVisible(railLayers.kinds[id],camera.z))continue;for(let i=2;i<pts.length;i+=2){let x1=pts[i-2]/1e4-a,y1=(pts[i-1]/1e4-c)*1.25,dx=(pts[i]-pts[i-2])/1e4,dy=(pts[i+1]-pts[i-1])/1e4*1.25;let u=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/(dx*dx+dy*dy||1)));let dist=(x1+u*dx)**2+(y1+u*dy)**2;if(dist<=r*r&&dist<(minDist.get(id)??Infinity))minDist.set(id,dist);if(dist<best){best=dist;hit=id;}}}}
+  const [a,c]=world(x,y),r=11/scale/F,b=[(a-r)*1e4,(c-r)*1e4,(a+r)*1e4,(c+r)*1e4];let best=121,hit=-1;
+  for(const t of tileIndex11.find(b)){for(const [id,pts] of chunk(t).paths){
+   if(!railVisible(railLayers.kinds[id],camera.z))continue;
+   for(let i=2;i<pts.length;i+=2){
+    if(Math.min(pts[i-2],pts[i])>b[2]||Math.max(pts[i-2],pts[i])<b[0]||Math.min(pts[i-1],pts[i+1])>b[3]||Math.max(pts[i-1],pts[i+1])<b[1])continue;
+    const [u,v]=project(pts[i-2]/1e4,pts[i-1]/1e4),[w,h]=project(pts[i]/1e4,pts[i+1]/1e4);
+    const dx=w-u,dy=h-v,k=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)));
+    const dist=(u+k*dx-x)**2+(v+k*dy-y)**2;
+    if(dist<=121&&dist<(minDist.get(id)??Infinity))minDist.set(id,dist);
+    if(dist<best){best=dist;hit=id;}
+   }
+  }}
   nearbyOptions=[...minDist].filter(([id])=>id>0).sort((v,u)=>v[1]-u[1]).slice(0,3).map(([id])=>id);
   nearbyStation=near.length?near[0][1]:null;
   if(nearbyOptions.length>=2 || nearbyOptions.length&&nearbyStation){updateMapCard();draw();return;}
@@ -314,15 +356,20 @@ function mountMap(canvas){
  function point(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);const p=point(e);ptr.set(e.pointerId,p);if(ptr.size===1){start=p;moved=false;}else moved=true;};
  canvas.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const p=point(e),old=ptr.get(e.pointerId);ptr.set(e.pointerId,p);
-  if(ptr.size===2){const other=[...ptr].find(([k])=>k!==e.pointerId)[1];zoom(Math.hypot(p[0]-other[0],p[1]-other[1])/Math.max(1,Math.hypot(old[0]-other[0],old[1]-other[1])),(other[0]+p[0])/2,(other[1]+p[1])/2);}
-  else{if(Math.hypot(p[0]-start[0],p[1]-start[1])>3)moved=true;if(moved)interacting();camera.lon=Math.max(69,Math.min(139,camera.lon-(p[0]-old[0])/scale));camera.lat=Math.max(12,Math.min(56,camera.lat+(p[1]-old[1])/scale/1.25));draw();}};
+  if(ptr.size===2){const other=[...ptr].find(([k])=>k!==e.pointerId)[1];
+   const angle=a=>Math.atan2(a[1]-other[1],a[0]-other[0]),delta=angle(p)-angle(old);
+   const turn=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI;
+   const dist=a=>Math.hypot(a[0]-other[0],a[1]-other[1]);
+   if(dist(old)>10&&dist(p)>10)zoom(dist(p)/dist(old),(other[0]+p[0])/2,(other[1]+p[1])/2,turn,(old[1]-p[1])*.19);
+  }
+  else if(ptr.size===1){if(Math.hypot(p[0]-start[0],p[1]-start[1])>3)moved=true;if(moved)interacting();const [u,v]=vector(p[0]-old[0],p[1]-old[1]);camera.lon=Math.max(69,Math.min(139,camera.lon-u));camera.lat=Math.max(12,Math.min(56,camera.lat-v));draw();}};
  canvas.onpointerup=e=>{ptr.delete(e.pointerId);if(!moved)pick(...point(e));};canvas.onpointercancel=e=>ptr.delete(e.pointerId);
  canvas.onwheel=e=>{e.preventDefault();wheel=true;zoom(e.deltaY<0?1.4:1/1.4,...point(e));wheel=false;};
  const clock08=setInterval(()=>{if(!document.hidden&&activeRun())draw();},30000);
  function release(){
    if(document.hidden||stale){
      cancelAnimationFrame(raf);clearTimeout(settle);gesturing=false;
-     tileCache.clear();previewCache11.clear();regionCache11.clear();
+     tileCache.clear();previewCache11.clear();regionCache11.clear();highlight.clear();
      buffer.width=buffer.height=0;base=null;
      nightOverview=null;overviewMask=null;
    }else draw();
@@ -330,6 +377,7 @@ function mountMap(canvas){
  document.addEventListener('visibilitychange',release);
  const detachSheet=mountRailSheet(canvas.closest('.railFrame'));const ob=new ResizeObserver(draw);ob.observe(canvas);overviewImage.onload=draw;paint();
  return {draw,zoom,fit(b){
+  camera.bearing=0;camera.tilt=0;
   if(searchLeg)setRailSheet(1);
   W=canvas.clientWidth;H=canvas.clientHeight;
   if(!W||!H)return;
@@ -347,7 +395,7 @@ function mountMap(canvas){
   camera.lon=(b[0]+b[2])/20000;
   camera.lat=(b[1]+b[3])/20000+(top-bottom)/(2*nominal*camera.z*1.25);
  },dispose(){
-  stale=true;document.removeEventListener('visibilitychange',release);release();
+  stale=true;extra?.dispose();document.removeEventListener('visibilitychange',release);release();
   if(overviewImage.onload===draw)overviewImage.onload=null;
   clearTimeout(settle);clearInterval(clock08);detachSheet();
   ob.disconnect();

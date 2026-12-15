@@ -141,15 +141,24 @@ const planner11=(()=>{
     if(!multi){
       // Some trains are returned by a dated 12306 query before the local GTFS
       // is updated. A matching official journey wins over its planned times.
+      const members=new Map();
+      for(const [key,l] of direct)if(l.originDay===day&&l.arrDay===day)
+        members.set([l.trainNo,l.from,l.to,l.dep,l.arr].join('/'),key);
       for(const l of rail10.dated11(day)){
         if(!startNames.has(l.from)||!endNames.has(l.to))continue;
         const key=[l.code,l.from,l.to].join('/');
         const prev=direct.get(key);
-        if(!prev?.verified)direct.set(key,{...l,arrDay:day,originDay:day});
+        const alias=members.get([l.trainNo,l.from,l.to,l.dep,l.arr].join('/')),planned=direct.get(alias);
+        if(!prev&&planned&&planned.code!==l.code){
+          direct.delete(alias);
+          direct.set(key,{...planned,...l,originCode:planned.code});
+        }else if(!prev?.verified){
+          direct.set(key,{...l,arrDay:day,originDay:day,conflict:!!prev});
+        }
       }
       for(const l of direct.values()){
         if(pause())yield;
-        if(trainCode&&l.code!==trainCode)continue;
+        if(trainCode&&l.code!==trainCode&&l.originCode!==trainCode)continue;
         if(tab==='night'&&((opts.nightType==='D'&&!/^D/.test(l.code))||(opts.nightType==='other'&&/^[GDC]/.test(l.code))))continue;
         if(tab==='split'){
           if(!l.t)continue;
@@ -267,7 +276,8 @@ const planner11=(()=>{
     return out;
   }
   function sourceInfo(l){
-    if(l.verified)return sourceLink(l.url,'12306 已查 · '+(l.asOf||l.day)+(l.price&&rail10.expired(l)&&!l.asOf?.includes('过期')?' · 报价已过期':''));
+    if(l.verified)return sourceLink(l.url,'12306 已查 · '+(l.asOf||l.day)+(l.price&&rail10.expired(l)&&!l.asOf?.includes('过期')?' · 报价已过期':''))+
+      (l.originCode?' · 始发 '+esc(l.originCode)+'，此段 '+esc(l.code):'')+(l.conflict?' · 与本机计划有差异，请重查':'');
     return sourceLink(national10.info.url,'GTFS 计划 · '+national10.info.version)+' · '+(l.conflict?'时刻有变化，请核对':'未向 12306 核实');
   }
   const pref='tc-autoFare11';

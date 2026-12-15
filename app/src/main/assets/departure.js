@@ -66,14 +66,15 @@ function nextDepartureCard(data){
  const {items,selected,today,now}=data||currentJourneys();
  if(!selected)return '';
  const {t,card}=selected;
- const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard()">
+ const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard();desk14.tick()">
    ${items.map(item=>`<option value="${Number(item.t.id)}" ${item===selected?'selected':''}>${item.t.day===today?'':esc(item.t.day.slice(5))+' '}${esc(item.card.dep||'时间待填')} · ${esc(item.t.from)} → ${esc(item.t.to)}</option>`).join('')}</select>`:'';
  return `<div class="todayTicket" data-minute="${now}" data-phase="${selected.phase}" data-today-id="${Number(t.id)}">
    <div class="todayTop"><b>${t.day===today?'今日乘车':'跨日乘车'}</b><span>${esc(t.day)} 出发</span></div>
    ${choices}
-   <div class="todayLead"><div><small>出发站</small><strong>${esc(displayStation(t.from))}</strong></div>
-   <div><small>发车时间</small><strong>${esc(card.dep||'待填写')}</strong></div></div>
-   <p>${esc(t.train||'车次待填')}　→　${esc(displayStation(t.to))}</p>
+   ${typeof ride15==='object'&&selected.phase==='travel'?ride15.compact(t,card):''}
+   <div class="todayLead"><div><small>${selected.phase==='travel'?'到达站':'出发站'}</small><strong>${esc(displayStation(selected.phase==='travel'?t.to:t.from))}</strong></div>
+   <div><small>${selected.phase==='travel'?'计划到达':'发车时间'}</small><strong>${esc((selected.phase==='travel'?card.arr:card.dep)||'待填写')}</strong></div></div>
+   <p>${esc(t.train||'车次待填')}　${selected.phase==='travel'?'从 '+esc(displayStation(t.from))+' 出发':'→　'+esc(displayStation(t.to))}</p>
    ${typeof desk14==='object'?desk14.clock(t,card):''}
    ${journeyClock(t,card,now)}
    ${typeof trips13==='object'?trips13.scene(t,card,now):typeof todayBar09==='function'?todayBar09(t,card):''}

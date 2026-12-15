@@ -168,7 +168,7 @@ const transfer14=(()=>{
      hint,dispose(){window.removeEventListener('transfer14change',sync);}
    };
  }
- return {attach,history,projection,stats};
+ return {attach,history,projection,stats,valid};
 })();
 function openSamples14(){transfer14.history();}
 

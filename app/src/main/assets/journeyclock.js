@@ -86,6 +86,7 @@ function refreshJourneyClocks() {
     const changed=!!ticket&&(ticket.dataset.phase!==data.selected?.phase || ticket.dataset.minute!==String(data.now)) || (ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
     if(changed && !block.contains(document.activeElement)){
       block.innerHTML=nextDepartureCard(data);
+      if(typeof desk14==='object')desk14.tick();
       if(typeof refreshHubTitle==='function')refreshHubTitle();
       document.querySelector('.homeScreen')?.classList.toggle('has-ticket',Boolean(data.selected));
       return;

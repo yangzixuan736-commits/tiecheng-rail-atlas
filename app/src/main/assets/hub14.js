@@ -50,6 +50,6 @@ const desk14=(()=>{
   <div class="grid08"><button onclick="journey12.health()">通知与后台检测</button><button onclick="openData12()">时刻与变化</button></div></section>`,'notice14');
   for(const b of d.querySelectorAll('[data-go]'))b.onclick=()=>{dismiss14();openHomeCard(+b.dataset.go);};
  }
- return {extra,bar,highlights,clock,tick,alerts};
+ return {extra,bar,highlights,clock,tick,alerts,remain};
 })();
 railIcons.bell14='<path d="M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zm5 10q2 2 4 0"/>';

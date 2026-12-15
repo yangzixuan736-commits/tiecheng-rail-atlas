@@ -304,7 +304,7 @@ const reunion14=(()=>{
   render();refresh();
   return d;
  }
- return {open,unit,albumUnit,merge};
+ return {open,unit,albumUnit,merge,current};
 })();
 window.openReunion14=reunion14.open;
 

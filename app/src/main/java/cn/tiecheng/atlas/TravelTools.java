@@ -291,7 +291,7 @@ final class TravelTools {
         byte[] bytes=readBytes(in,limit);
         return "data:"+bounds(bytes).outMimeType+";base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP);
     }
-    private static String preparePreview(InputStream in)throws IOException{
+    static String preparePreview(InputStream in)throws IOException{
         byte[] bytes=readBytes(in,8*1024*1024);
         BitmapFactory.Options o=bounds(bytes);
         int tag=ExifInterface.ORIENTATION_NORMAL;

@@ -1,0 +1,32 @@
+
+/* Use the current palette in every panel, including large type and OLED. */
+.tool08 .p15{font-variant-numeric:tabular-nums}
+.p15 .p15item{border-bottom:1px solid var(--line);font-size:14px;min-height:37px;gap:4px;padding:5px 0}
+.p15 .p15item b{margin-left:auto;text-align:end;max-width:76%}
+.p15 .p15item:last-child{border-bottom:none}
+.p15 .p15result{scroll-margin-top:66px;margin-top:10px}
+.p15 :is(small,p){margin:6px 0}
+.p15 .p15prices,.p15 .p15nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px 0}
+.p15 .p15prices span,.p15 .p15nodes>div{border:1px solid var(--line);border-radius:10px;padding:7px 3px;background:var(--surface2);text-align:center;color:var(--muted);font-size:12px}
+.p15 .p15prices b,.p15 .p15nodes b{display:block;color:var(--ink);font-size:14px}
+.p15 .p15prices .chosen15,.tool08 .p15 [aria-pressed=true]:not(.primary){border-color:var(--accent);color:var(--accent);background:#0bb5dc16}
+.p15 .chosen15 b{color:var(--accent)}
+.p15 .p15nodes small{font-size:12px}
+.p15 label.consent15{display:flex;align-items:flex-start;gap:10px;line-height:1.6;font-size:14px;color:var(--ink);margin:12px 0}
+.tool08 .p15 label.consent15 input{width:20px;height:20px;min-height:20px;flex-shrink:0;accent-color:var(--accent)}
+.p15 .p15form details{border-bottom:1px solid var(--line)}
+.p15 .p15line{margin-left:6px;padding-left:15px;border-left:1px solid var(--line)}
+.p15 .p15line article{position:relative}
+.p15 .p15line article::before{content:"";position:absolute;left:-21px;top:18px;background:var(--accent);height:9px;width:9px;border-radius:50%;box-shadow:0 0 7px var(--accent)}
+.p15 .p15ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px}
+.p15 .p15ops a{font-size:13px;display:flex;align-items:center;justify-content:center;min-height:42px;background:var(--surface2);border-radius:11px;text-decoration:none}
+.p15 .p15dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:10px;gap:4px;text-align:center}
+.p15 .p15dates span{color:var(--muted);font-size:13px}
+.tool08 .p15 .p15dates button{display:block;padding:4px 0;border-radius:8px;min-height:42px}
+.p15 .p15dates small{margin:0;line-height:1.1;font-size:11px;color:inherit}
+@media(max-width:355px){
+ .p15 .p15dates{gap:2px}
+ .p15 .p15item b{max-width:100%}
+}
+body.large09 .p15 .p15dates button{font-size:15px!important}
+

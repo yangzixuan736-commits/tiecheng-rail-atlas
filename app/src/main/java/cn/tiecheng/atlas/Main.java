@@ -18,6 +18,10 @@ public class Main extends Activity {
     private WebView web;
     private BackupFiles backups;
     private TravelTools tools;
+    private Privacy15 privacy15;
+    private Uri shared15;
+    private final AtomicBoolean sharing15=new AtomicBoolean();
+    @Override protected void onStop(){if(privacy15!=null)privacy15.stopped();super.onStop();}
     private final AtomicBoolean asking = new AtomicBoolean();
     private volatile HttpURLConnection request;
     private volatile boolean closed;
@@ -54,6 +58,7 @@ public class Main extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(privacy15!=null&&privacy15.result(request,result))return;
         if(request==Release13.FILE){release13.read(result,data);return;}
         if(request==Resource12.FILE){resources12.result(result,data);return;}
         if(request==Mobile12.FILE){
@@ -80,6 +85,19 @@ public class Main extends Activity {
     private boolean pageReady;
     private String cardToOpen;
     private void acceptCardIntent(Intent i) {
+        if(i!=null&&Intent.ACTION_SEND.equals(i.getAction())){
+            shared15=null;
+            try{
+                if(i.getType()!=null&&i.getType().startsWith("image/")){
+                    Uri u=i.getParcelableExtra(Intent.EXTRA_STREAM);
+                    if(u!=null&&"content".equals(u.getScheme())&&u.getAuthority()!=null
+                       &&!u.getAuthority().startsWith(getPackageName())
+                       &&(i.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)!=0)shared15=u;
+                }
+            }catch(RuntimeException invalid){shared15=null;}
+            i.setAction(null);
+            if(shared15==null)Toast.makeText(this,"请在车票导入页手动选择截图",Toast.LENGTH_SHORT).show();
+        }
         if(i!=null&&Panels13.OPEN.equals(i.getAction()))shortcut13=i.getIntExtra("panel",-1);
         if (i!=null && DepartureReminder.OPEN.equals(i.getAction())) {
             Uri uri=i.getData();
@@ -90,6 +108,7 @@ public class Main extends Activity {
         }
     }
     private void showPendingCard() {
+        if(!closed&&pageReady&&shared15!=null)web.evaluateJavascript("window.offerTicket15&&window.offerTicket15()",null);
         if(!closed && pageReady && shortcut13>=0 && shortcut13<5){
             web.evaluateJavascript("window.goPanel13&&window.goPanel13("+shortcut13+")",null);
             shortcut13=-1;getIntent().setAction(null);
@@ -111,6 +130,7 @@ public class Main extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();if(gps13!=null)gps13.resume();refreshReminderStatus();
+        if(privacy15!=null)privacy15.resumed();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(request,permissions,grants);
@@ -128,6 +148,7 @@ public class Main extends Activity {
         },"rail-expired-files").start();
         acceptCardIntent(getIntent());
         web = new WebView(this);
+        privacy15=new Privacy15(this,web);
         resources12 = new Resource12(this,web);
         gps13=new JourneyGps13(this,web);release13=new Release13(this,web);
         if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -155,6 +176,7 @@ public class Main extends Activity {
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setBlockNetworkLoads(true);
+        web.setWebChromeClient(new WebChromeClient());
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView view,String url) {
@@ -173,6 +195,7 @@ public class Main extends Activity {
         web.loadUrl(START_PAGE);
     }
     @Override protected void onDestroy() {
+        if(privacy15!=null)privacy15.close();shared15=null;
         closed=true;
         if(gps13!=null)gps13.stop();
         if(resources12!=null)resources12.close();
@@ -189,6 +212,34 @@ public class Main extends Activity {
         super.onDestroy();
     }
     public class Bridge {
+        @JavascriptInterface public boolean online15(){
+            try{
+                android.net.ConnectivityManager m=getSystemService(android.net.ConnectivityManager.class);
+                android.net.NetworkCapabilities caps=m.getNetworkCapabilities(m.getActiveNetwork());
+                return caps!=null&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            }catch(RuntimeException unavailable){return true;}
+        }
+        @JavascriptInterface public boolean privacy15(){return privacy15.enabled();}
+        @JavascriptInterface public void lock15(){runOnUiThread(()->{if(!closed)privacy15.configure();});}
+        @JavascriptInterface public void takeShared15(String id){
+            if(id==null||!id.matches("op[0-9]{1,9}"))return;
+            runOnUiThread(()->{
+                if(closed)return;
+                if(shared15==null||!sharing15.compareAndSet(false,true)){
+                    web.evaluateJavascript("window.toolResult08("+JSONObject.quote(id)+",null)",null);return;
+                }
+                final Uri uri=shared15;shared15=null;
+                new Thread(()->{
+                    String result=null;
+                    try(InputStream stream=getContentResolver().openInputStream(uri)){
+                        if(stream!=null)result=TravelTools.preparePreview(stream);
+                    }catch(Exception|OutOfMemoryError ignored){result=null;}
+                    finally{sharing15.set(false);}
+                    final String answer=result==null?"null":JSONObject.quote(result);
+                    runOnUiThread(()->{if(!closed)web.evaluateJavascript("window.toolResult08("+JSONObject.quote(id)+","+answer+")",null);});
+                },"tc-shared-image").start();
+            });
+        }
         @JavascriptInterface public void gps13(boolean on){runOnUiThread(()->{if(!closed){if(on)gps13.start();else gps13.stop();}});}
         @JavascriptInterface public void haptic13(){runOnUiThread(()->{if(!closed)web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);});}
         @JavascriptInterface public void number13(String id,String code,String day){tools.number13(id,code,day);}

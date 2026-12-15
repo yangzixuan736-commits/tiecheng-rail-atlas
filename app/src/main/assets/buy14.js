@@ -10,7 +10,18 @@ const purchase14=(()=>{
  const short=t=>[t.train,t.from+' → '+t.to].filter(Boolean).join('　');
  const label=t=>t.day.slice(5)+'　'+short(t);
  const btn=(kind,id,text,c='')=>`<button class="${c}" data-what="${kind}" data-key="${Number(id)}">${esc(text)}</button>`;
- const read=()=>{const a=pref09(store,[]);return Array.isArray(a)?a.filter(r=>r&&Number.isSafeInteger(r.id)&&r.id>0&&validDay(r.day)&&validDay(r.end)&&clock(r.time)&&clock(r.dep)&&typeof r.train==='string'&&typeof r.from==='string'&&typeof r.to==='string'&&Number.isInteger(r.state)&&r.state>=0&&r.state<4):[];};
+ function valid(r){
+  const station=s=>typeof s==='string'&&s.trim().length&&s.length<=40&&!/[<>\u0000-\u001f]/.test(s);
+  if(!r||!Number.isSafeInteger(r.id)||r.id<1||!validDay(r.day)||!validDay(r.end)||!clock(r.dep)||!clock(r.time)||
+     abs(r.day,r.dep)<=abs(r.end,r.time)||typeof r.train!=='string'||!/^([A-Z]{1,2})?\d{1,6}$/.test(r.train)||
+     !station(r.from)||!station(r.to)||stationName(r.from)===stationName(r.to)||![0,1,2,3].includes(r.state)||
+     ![0,5,15,30,60].includes(r.lead??0)||r.state&&r.lead)return false;
+  if(r.arr&&(!clock(r.arr)||!validDay(r.arrDay)||abs(r.arrDay,r.arr)<=abs(r.day,r.dep)))return false;
+  if(r.arrDay&&!validDay(r.arrDay)||r.arr!=null&&typeof r.arr!=='string')return false;
+  for(const k of ['backup','backupTimes'])if(r[k]!=null&&(typeof r[k]!=='string'||r[k].length>500))return false;
+  return Object.keys(r).every(k=>['id','day','dep','from','to','train','arr','arrDay','end','time','backup','backupTimes','lead','state'].includes(k));
+ }
+ const read=()=>{const a=pref09(store,[]);return Array.isArray(a)?a.filter(valid):[];};
  const live=r=>r.state===0&&abs(r.end,r.time)>Date.now();
  const sort=(a,b)=>Number(!!a.state)-Number(!!b.state)||Number(live(b))-Number(live(a))||abs(a.end,a.time)-abs(b.end,b.time);
  const matching=(r,t)=>t.day===r.day&&t.train?.toUpperCase()===r.train&&stationName(t.from)===stationName(r.from)&&stationName(t.to)===stationName(r.to);
@@ -20,7 +31,11 @@ const purchase14=(()=>{
   return read().filter(r=>live(r)&&[5,15,30,60].includes(r.lead)).map(r=>({id:'w'+r.id,day:r.end,dep:r.time,train:r.train,from:r.from,lead:r.lead}));
  }
  function write(rows){
-  try{localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(rows)));}catch{return false;}
+  try{
+   const previous=JSON.parse(localStorage.getItem(store)||'[]');
+   if(!Array.isArray(previous)||!previous.every(valid)||!rows.every(valid))return false;
+   localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(rows)));
+  }catch{return false;}
   try{reconcileReminders(record);}catch{}
   return true;
  }
@@ -111,6 +126,7 @@ const purchase14=(()=>{
    <p>${r.end.slice(5)}　${r.time} 截止${r.state?'':' · '+note}</p>
    ${r.state<=1?warnings(r):''}
    ${!r.state?`<div class="grid08">${btn('query',r.id,'核对 12306 ↗','primary') }${btn('result',r.id,'记录结果')}</div>${due?'':btn('edit',r.id,'编辑候补')}`:r.state===1?`<p>请核实原票及退改规则，检查相关接驳与提醒。</p>${saved?btn('card',saved.id,'查看已购乘车卡'):btn('save',r.id,'生成已购乘车卡')}`:''}
+   ${r.state<=1&&typeof openWait15==='function'?btn('compare',r.id,'比较备用票与退改费用'):''}
    ${btn('remove',r.id,'移除本机记录','quiet14')}</article>`;
  }
  function confirm(r,kind,after){
@@ -209,6 +225,7 @@ const purchase14=(()=>{
     month=day=target.toISOString().slice(0,10);draw();return;
    }
    if(k==='book'||k==='query')return booking();
+   if(k==='compare'&&r)return openWait15('w'+key);
    if(k==='queue')return d.showWait14(key);
    if(k==='new')return focus&&day===focus.day?form14(focus,true):form14({...initial,day});
    if(k==='link'&&t)return form14(t,true);
@@ -228,7 +245,7 @@ const purchase14=(()=>{
   window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  }
- return {open,alerts,summary,conflict,read,refresh};
+ return {open,alerts,summary,conflict,read,refresh,valid,linked};
 })();
 function dismiss14(){for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse())closeRailDialog(dialog);}
 function openBuy14(id,initial,mode){purchase14.open(id,initial,mode);}

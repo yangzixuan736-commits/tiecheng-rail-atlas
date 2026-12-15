@@ -1,0 +1,5 @@
+.late15links a{display:grid;place-content:center;min-height:45px;color:var(--accent);background:var(--surface2);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:12px}
+.late15 .head12{border-left:3px solid var(--accent)}
+.late15 [data-clear]{color:var(--muted);background:transparent;font-size:13px}
+.late15 .head12 strong{font-variant-numeric:tabular-nums}
+.late15 button{margin-top:6px}

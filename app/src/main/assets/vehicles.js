@@ -20,7 +20,12 @@ function trainSkin(key){
  const m=(x,a)=>p.moveTo(X(x),Y(a)),l=(x,a)=>p.lineTo(X(x),Y(a));
  const b=(x1,a1,x2,a2,x3,a3)=>p.bezierCurveTo(X(x1),Y(a1),X(x2),Y(a2),X(x3),Y(a3));
  const poly=(color,points)=>fill(color,()=>{m(...points[0]);points.slice(1).forEach(t=>l(...t));});
- const rr=(x,a,w,h,r,color)=>{p.fillStyle=color;p.beginPath();p.roundRect(X(x),Y(a),w*2047/12,h*255/Math.PI,r);p.fill();};
+ const rr=(x,a,w,h,r,color)=>{
+  p.fillStyle=color;p.beginPath();
+  if(p.roundRect)p.roundRect(X(x),Y(a),w*2047/12,h*255/Math.PI,r);
+  else p.rect(X(x),Y(a),w*2047/12,h*255/Math.PI);
+  p.fill();
+ };
  p.fillStyle=af?'#d7d9da':bf?'#e9e8e2':'#edeeeb';p.fillRect(0,0,c.width,c.height);
  for(const side of [1,-1]){
   p.save();if(side<0){p.translate(0,512);p.scale(1,-1);}
@@ -93,20 +98,23 @@ function drawExhibit(canvas,key,interactive){
  }
  block(-1.85,.15,-.56,4.6,.18,1.12,0x414a4b);
  for(const bogie of [-2.72,4.22]){
-  block(bogie-.52,.18,-.59,1.04,.18,1.18,0x3b4447);
-  for(const x of [bogie-.40,bogie+.40])for(const z of [-.62,.62]){
+  block(bogie-.65,.18,-.31,1.30,.18,.62,0x3b4447);
+  for(const x of [bogie-.59,bogie+.59])for(const z of [-.367,.367]){
    const disk=vertex(x,.236,z,0,0,1),rim=[];
    for(let i=0;i<24;i++)rim.push(vertex(x+.235*Math.cos(i*Math.PI/12),.236+.235*Math.sin(i*Math.PI/12),z,0,0,.94));
    for(let i=0;i<24;i++)tris.push([disk,rim[i],rim[(i+1)%24],0x333c40]);
   }
  }
- let yaw,pitch,zoom=1,drag=null,frame=0,closeup=false;
+ let yaw,pitch,zoom=1,drag=null,frame=0,closeup=false,img,depth;
  function position(mode){closeup=mode==='close';[yaw,pitch]=exhibitPresets[mode]||exhibitPresets.oblique;if(closeup&&key==='CR400BF')yaw=-Math.PI-yaw;}
  position(exhibitAngle);
  function render(){
   frame=0;const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;
-  const d=Math.min(devicePixelRatio||1,1.75,1152/W),w=Math.round(W*d),h=Math.round(H*d);
-  canvas.width=buffer.width=w;canvas.height=buffer.height=h;
+  const d=Math.min(devicePixelRatio||1,document.body.classList.contains('eco11')?1:1.75,1152/W),w=Math.max(1,Math.round(W*d)),h=Math.max(1,Math.round(H*d));
+  if(!img||canvas.width!==w||canvas.height!==h){
+   canvas.width=buffer.width=w;canvas.height=buffer.height=h;
+   img=raster.createImageData(w,h);depth=new Float32Array(w*h);
+  }else{ctx.clearRect(0,0,w,h);img.data.fill(0);}
   const sy=Math.sin(yaw),cy=Math.cos(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   function project(x,y,z){
    const depth=x*sy+z*cy,vertical=y-.86,dist=depth*cp+vertical*sp,k=18/(18-dist);
@@ -123,8 +131,8 @@ function drawExhibit(canvas,key,interactive){
   ctx.lineCap='butt';
   function line(a,b,width,color){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
   for(let x=-6.6;x<6.8;x+=.42)line(point(x,-.09,-.87),point(x,-.09,.87),Math.max(1,scale*.07),'#8f9e9e');
-  for(let z of [-.62,.62]){line(point(-6.8,-.04,z),point(6.8,-.04,z),Math.max(1,scale*.053),'#637577');line(point(-6.8,-.016,z),point(6.8,-.016,z),Math.max(1,scale*.014),'#c1ccc9');}
-  const img=raster.createImageData(w,h),data=img.data,depth=new Float32Array(w*h);depth.fill(-Infinity);
+  for(let z of [-.367,.367]){line(point(-6.8,-.04,z),point(6.8,-.04,z),Math.max(1,scale*.053),'#637577');line(point(-6.8,-.016,z),point(6.8,-.016,z),Math.max(1,scale*.014),'#c1ccc9');}
+  const data=img.data;depth.fill(-Infinity);
   for(const [ia,ib,ic,col] of tris){
    const a=screen[ia],b=screen[ib],c=screen[ic],va=verts[ia],vb=verts[ib],vc=verts[ic];
    const ax=a[0],ay=a[1],ux=b[0]-ax,uy=b[1]-ay,vx=c[0]-ax,vy=c[1]-ay,det=ux*vy-uy*vx;if(Math.abs(det)<.014)continue;
@@ -163,7 +171,7 @@ function drawExhibit(canvas,key,interactive){
   canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(-.16,Math.min(.90,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];exhibitAngle='free';markExhibitAngle();redraw();};
   canvas.onpointercancel=canvas.onpointerup=()=>drag=null;
  }
- const observer=new ResizeObserver(redraw);observer.observe(canvas);redraw();
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(redraw):{observe(){window.addEventListener('resize',redraw);},disconnect(){window.removeEventListener('resize',redraw);}};observer.observe(canvas);redraw();
  return {zoom(n){zoom=Math.max(.62,Math.min(1.85,zoom+n));redraw();},preset(mode){exhibitAngle=mode;position(mode);zoom=1;markExhibitAngle();redraw();},reset(){this.preset('oblique');},dispose(){observer.disconnect();cancelAnimationFrame(frame);}};
 }
 function exhibitButton(key,selected){

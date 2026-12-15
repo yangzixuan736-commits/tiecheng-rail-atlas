@@ -292,7 +292,7 @@ function commitBackupMerge(plan){
  }
 }
 function backupControls(){
- return '<section class="backupBlock"><div><h2>本地备份</h2><p>收藏路线、行程卡和乘车足迹</p></div><div class="backupActions"><button onclick="exportRailBackup()">导出文件</button><button onclick="pickRailBackup()">导入备份</button></div><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
+ return '<section class="backupBlock"><div><h2>本地备份</h2><p>收藏路线、行程卡和乘车足迹</p></div><div class="backupActions"><button onclick="exportRailBackup()">导出文件</button><button onclick="pickRailBackup()">导入备份</button></div><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><button class="wide" onclick="openVault15()">候补、换乘、车组与 GPS 备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
 }
 function exportRailBackup(){
  try{
@@ -312,6 +312,9 @@ async function readRailBackupFile(input){
  try{if(file.size>backupByteLimit)throw Error('备份文件超过 4 MiB');receiveBackupFile(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));}catch(e){msg('导入失败：'+e.message);}
 }
 function receiveBackupFile(text){
+ if(typeof vault15==='object'&&typeof text==='string'&&text.length<=backupByteLimit){
+  try{const v=JSON.parse(text.replace(/^\uFEFF/,''));if(v?.format==='tiecheng-journal')return vault15.preview(v);}catch{}
+ }
  try{if(typeof archive13==='object'&&/^\s*\{\s*"format"\s*:\s*"tiecheng-collection"/.test(text))return archive13.preview(text);showBackupPreview(readBackupDocument(text));}catch(e){msg('导入失败：'+e.message);}
 }
 window.receiveBackupFile=receiveBackupFile;

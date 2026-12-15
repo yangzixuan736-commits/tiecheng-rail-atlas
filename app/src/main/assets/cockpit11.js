@@ -64,9 +64,11 @@ function openPickup11(){
        ${stationWarning11(n)}
        <p>${checked?sourceLink(train.url,'12306 已查询时刻 · '+day):sourceLink(national10.info.url,'GTFS 计划 · '+national10.info.version)+' · 未向 12306 核实'}。不含实时晚点，请以车站公告为准。</p>
        <div class="grid08"><button data-go>车站接驳</button><button data-weather>天气风险</button></div>
+       <button class="wide" data-meet>制作接站会合卡</button>
        <p>${sourceLink(amapSearch(n+'站',p?.[1]||''),'高德地图找车站')}</p>`;
      card.querySelector('[data-go]').onclick=()=>{if(p){closeRailDialog(d);openStationHub(n);}else msg('此站暂缺接驳资料，可用下方高德地图查询');};
      card.querySelector('[data-weather]').onclick=()=>openWeather08(ctx);
+     card.querySelector('[data-meet]').onclick=()=>openMeet15(n,code,arrDay,v.arr);
    }
    select.onchange=draw;draw();
  }
