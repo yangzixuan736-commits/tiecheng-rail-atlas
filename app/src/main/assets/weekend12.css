@@ -1,0 +1,11 @@
+#weekend12 textarea{display:block;width:100%;background:var(--surface2);font:inherit;font-size:15px;color:var(--ink);padding:10px;min-height:84px;border:1px solid var(--line);border-radius:12px;resize:vertical}
+.wk12 .out12,.wk12 article{scroll-margin-top:76px}
+.wk12 .wkLeg{padding:10px 0 6px;border-top:1px dashed var(--line);margin-top:5px}
+.wk12 .wkLeg strong{display:block;font-size:17px}
+.wk12 .spot12{color:var(--accent);font-size:14px}
+.wk12 .saveW12{display:flex;align-items:center;gap:5px;padding-bottom:8px}
+#weekend12 .saveW12 input{min-height:18px;width:18px;max-width:18px;height:18px;accent-color:var(--accent)}
+#weekend12 .adviceW12{color:#cfcaff;border-color:#9686ff;background:#302b54}
+#weekend12 button:disabled{opacity:.55}
+#weekend12 [data-weather]{margin-bottom:8px}
+#weekend12 .wkNote:not(:empty){padding:10px;border-left:2px solid var(--accent);background:var(--surface2);border-radius:5px}

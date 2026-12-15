@@ -1,0 +1,94 @@
+/* Compact cockpit controls. Keep the date strip, planner and assistant in reach. */
+.radio11,.head11,.head11 button,.upcoming11>span,.panelGrid11 button,.panelGrid11 i{display:flex;align-items:center}
+.radio11{gap:7px;font:bold 10px/1.4 ui-monospace,monospace;letter-spacing:1.6px;color:#8feaff}
+.radio11 i{display:inline-block;width:6px;height:6px;border-radius:100%;background:#83f5db;box-shadow:0 0 8px #43ffdd}
+.homeScreen .departureTitle{gap:5px;padding-bottom:12px}
+body[data-theme=blue] .field.departForm{background:linear-gradient(143deg,#153451f7,#081a30f2 58%,#0b213afa);box-shadow:0 18px 50px -26px #000b1d,inset 0 1px 0 #82e4ff42;border-color:#346787}
+body[data-theme=blue] .swapStations{background:radial-gradient(circle at top,#235279,#0b233e);border-color:#43d4fa7a;box-shadow:0 0 18px #24beff21}
+body[data-page=plan]:not(.eco11):not(.still09) main:before{animation:night11 14s ease-in-out infinite alternate;transform-origin:70% 50%}
+@keyframes night11{0%{filter:brightness(.96)}100%{filter:brightness(1.13) saturate(1.13)}}
+body[data-theme=blue] .homeAside .kimiPanel{border:1px solid transparent;background:linear-gradient(120deg,#122442,#101d36) padding-box,linear-gradient(116deg,#7774e1,#304a78 53%,#2b7491) border-box}
+body[data-theme=blue] .primary.searchTrains{background:linear-gradient(110deg,#75f1e6,#54deff 42%,#48acff);box-shadow:0 6px 18px #0075ff25;font-weight:750;letter-spacing:1px;color:#05213b}
+body[data-theme=blue]:not(.eco11) .homeQuery .departForm{backdrop-filter:blur(12px)}
+.panel11,.upcoming11,.notice11,.warn11,.news11,.archive11,.passCover11,.pass11 article,.unitLink11{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--surface);color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.panel11{padding:13px 10px}
+.head11{justify-content:space-between;margin:0 3px 12px}
+.head11 h2{margin:0;font-size:17px}
+.head11 button,.panelGrid11 button{font-size:13px;padding:0;color:var(--muted);background:none;justify-content:center;gap:4px}
+.head11 button{color:var(--accent)}
+.head11 .icon{width:13px}
+.panelGrid11{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}
+.panelGrid11 button{color:var(--ink);flex-direction:column;min-width:0;min-height:58px}
+.panelGrid11 i{background:var(--surface2);color:var(--accent);width:36px;height:36px;border-radius:13px;justify-content:center}
+.panelGrid11 .icon{height:20px;width:20px}
+.panelGrid11 button:nth-child(3n) i{color:var(--warning)}
+.panelGrid11 button:is(:hover,:focus-visible) i{outline:1px solid currentColor}
+.upcoming11{text-align:left;display:grid;gap:9px;width:100%;font-variant-numeric:tabular-nums}
+.upcoming11>span{font-size:13px;color:var(--muted);justify-content:space-between;gap:5px;flex-wrap:wrap}
+.upcoming11>b{font-size:20px}
+.upcoming11 strong,.phase11,.pass11 article p,.unit11>b{color:var(--accent)}
+.trio11,.row11{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0}
+.trio11>*{display:grid;gap:3px}
+.trio11 b{font-size:18px}
+.row11{border-bottom:1px solid var(--line);font-size:14px}
+.row11>*:not(:first-child){text-align:right}
+#profile11 svg:not(.icon){display:block;width:100%;color:var(--accent);background:var(--surface);border-radius:12px;border:1px solid var(--line);margin:12px auto}
+.profile11 text{font-size:11px;fill:currentColor}
+.profile11 p,.pass11 p,.unit11 p,.pickup11 p,.news11 p,.m8Part11 small,.source11,.archive11 small,.pass11 small{font-size:13px;line-height:1.65;color:var(--muted)}
+:is(.profile11,.unit11,.pass11,.pickup11) a{color:var(--accent)}
+#profile11 select,#passport11 select,.pickup11 select{background:var(--surface2);max-width:100%;width:100%;border:1px solid var(--line);font-size:14px;color:var(--ink);padding:9px;border-radius:10px;min-height:44px}
+.unitLink11{border-radius:13px;color:var(--accent);margin-bottom:12px;font-size:14px;min-height:48px}
+.unit11 figure,.unit11 img{margin:10px auto;max-width:100%}
+.passCover11{background:radial-gradient(ellipse at 100% 0,#0e798c88,transparent 60%),repeating-linear-gradient(-40deg,#7effec06 0px 1px,transparent 1px 8px),linear-gradient(105deg,#122242,#0d3851);color:#fff;border-color:#327890;position:relative;overflow:hidden;margin:7px 0 14px;padding:17px}
+.passCover11:after{content:'✦';position:absolute;top:-30px;right:0;color:#53e6e619;font-size:126px;pointer-events:none}
+.passCover11 small{color:#aff1ff;letter-spacing:1px}
+.passCover11 h2{font-size:32px!important;color:white;padding:6px 0}
+.passCover11 .trio11{border-top:1px solid #5696b859;padding-bottom:0}
+.passCover11 .trio11 b{font-size:22px}
+.pass11 article{display:grid;grid-template-columns:87px minmax(0,1fr);align-items:center;gap:12px;margin:12px 0}
+.pass11 article p{margin:4px 0}
+.pass11 h3{margin-top:21px}
+.pass11 article select{font-size:12px!important}
+.seal11{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;width:85px;aspect-ratio:1;color:var(--accent);border:4px double currentColor;position:relative;transform:rotate(-10deg)}
+.seal11 b{border-block:1px dashed currentColor;line-height:1.45;font:700 16px/1.45 ui-monospace,monospace;max-width:100%;text-align:center}
+.seal11 small{font-size:10px;color:inherit}
+.pass11 article:nth-of-type(even) .seal11{color:var(--warning);transform:rotate(8deg)}
+.tags11{display:flex;flex-wrap:wrap;gap:6px}
+.tags11 span{padding:6px 8px;border-radius:8px;color:var(--muted);font-size:12px;border:1px solid var(--line)}
+.tags11 span.lit{color:var(--accent);border-color:currentColor;background:var(--surface2)}
+.tags11 .lit:before{content:'✓ '}
+.archive11,.news11{margin:10px auto;border-radius:12px}
+.news11 summary{color:var(--accent)}
+.timeline11{display:flex;overflow:auto;gap:6px;padding:10px 0;scroll-snap-type:x proximity}
+.timeline11 span{flex:0 0 65%;position:relative;font-variant-numeric:tabular-nums;font-size:12px;scroll-snap-align:start}
+.timeline11 b{display:block;padding:9px 2px 0;border-top:1px solid var(--line);margin:8px 0}
+.timeline11 b:before{content:'';position:absolute;left:2px;width:8px;height:8px;margin-top:-14px;background:var(--accent);border-radius:50%}
+.notice11,.warn11{display:grid;gap:6px;margin:12px 0}
+.notice11 strong{font-size:clamp(18px,5.6vw,24px);color:var(--accent);font-variant-numeric:tabular-nums}
+.warn11{border-left:3px solid var(--warning);font-size:14px}
+.warn11 b{color:var(--warning)}
+.warn11 small{font-size:13px;color:var(--muted)}
+.source11{display:block;margin-top:10px}
+.m8Part11{margin:10px auto}
+.m8Part11 label{display:block;font-size:13px;min-width:0}
+.m8Part11 small{grid-column:1/-1}
+.m8Part11 input[type=range]{width:100%;min-height:32px;border:0;padding:0;accent-color:var(--accent)}
+.cmpMatrix .cmpFare10{background:var(--surface2);border-radius:8px;padding:4px 0}
+.cmpMatrix .cmpTime{font-size:clamp(18px,5.2vw,24px)}
+.loading11{height:3px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--surface),var(--accent));background-size:200% 100%;animation:wave11 1.8s linear infinite}
+@keyframes wave11{to{background-position:200% 0}}
+body:not(.still09) .flipping09 .ticketBack09{animation:tear11 .48s ease-out}
+@keyframes tear11{from{clip-path:inset(0 98% 0 0)}to{clip-path:inset(0)}}
+body.eco11 *,body.still09 *{transition-duration:0s!important;animation:none!important;backdrop-filter:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition-duration:0s!important}}
+@media(max-width:360px){.radio11{letter-spacing:.8px;font-size:9px}.panelGrid11 button{font-size:12px}.pass11 article{padding:10px;gap:7px}.trio11 b{font-size:15px}}
+@media(min-width:820px){.panelGrid11{gap:14px 6px}.homeAside>.panel11{padding:17px}}
+body.large09 #planner11 .pfFields label:has(input[type=date]){grid-column:1/-1}
+@media(max-width:350px){#planner11 .pfFields label:has(input[type=date]){grid-column:1/-1}}
+body:is([data-theme=silver],[data-theme=ice]) .warn11 b{color:#ffd396}
+body:is([data-theme=silver],[data-theme=ice]) .warn11{background:#132338;color:#fff}
+body:is([data-theme=silver],[data-theme=ice]) .warn11 small,body:is([data-theme=silver],[data-theme=ice]) .warn11 a{color:#dceeff}
+.wx11{line-height:1.8}
+.profile11 h3,.unit11 h3,.unit11 h2{margin-top:14px}
+.profile11 .feature11{font-size:13px;color:var(--accent);background:var(--surface2);padding:7px 9px;border-radius:8px;margin-top:3px}
+

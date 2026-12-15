@@ -1,0 +1,47 @@
+/* Journey planner uses the selected console palette throughout. */
+.pfAuto,.pfNote,.pfActions{font-size:13px;line-height:1.55}
+.pfAuto,#planner11 .pfChecks label{display:flex;gap:7px;align-items:center;min-height:38px;color:var(--ink)}
+.cmpSection .pfAuto input,#planner11 input[type=checkbox]{accent-color:var(--accent);min-height:0;flex:none;width:17px;height:17px;margin:0}
+.pfNote{display:block;color:var(--muted);margin-bottom:8px}
+.pfActions,#planner11 .pfTabs,#planner11 .pfCalendar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.cmpSection .pfActions button,#planner11 button:not(.primary){border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:13px;min-height:40px;padding:7px 3px;line-height:1.4;overflow-wrap:anywhere}
+.cmpSection .pfActions button{color:var(--accent)}
+#planner11{--pTint:#2edcff13;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#planner11 .pfTabs button[aria-pressed=true],#planner11 .pfCalendar button.pfLow{background:var(--pTint);color:var(--accent);border-color:currentColor}
+#planner11 .pfFields,#planner11 .pfButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#planner11 .pfFields label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+#planner11 .pfFields :is(input,select){min-height:43px;min-width:0;max-width:100%;width:100%;font-size:14px;padding:7px;background:var(--surface2);border-radius:11px;color:var(--ink);border:1px solid var(--line);box-sizing:border-box}
+#planner11 .pfChecks,#planner11 .pfHead{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center;margin:8px 0}
+#planner11 .pfChecks button{padding-inline:8px}
+#planner11 :is(small,p),#planner11 details,#planner11 .pfStatus{font-size:12px;font-weight:400;color:var(--muted);line-height:1.6}
+#planner11 p{margin:6px 0 10px}
+#planner11 details summary{padding:8px 0;color:var(--accent);cursor:pointer}
+#planner11 .pfBody{margin-top:8px}
+#planner11 .pfStatus:not(:empty){margin:9px 0;padding:9px;background:var(--surface2);border-left:3px solid var(--accent);scroll-margin-block:80px}
+#planner11 .pfHead{font-size:15px;margin-bottom:8px}
+#planner11 .pfHead strong,#planner11 .pfLeg a{color:var(--accent)}
+#planner11 article{padding:10px 13px;border-radius:17px;border:1px solid var(--line);margin-bottom:12px;background:linear-gradient(125deg,var(--pTint),transparent 52%),var(--surface)}
+#planner11 .pfLeg{border-top:1px dashed var(--line);padding:4px 0 8px}
+#planner11 .pfTrack{display:grid;grid-template-columns:1fr minmax(62px,.85fr) 1fr;align-items:start;gap:3px;position:relative;margin:5px 0}
+#planner11 .pfTrack b{display:block;color:var(--ink);font-size:clamp(17px,5.4vw,24px);line-height:1.4}
+#planner11 .pfTrack span{font-size:14px}
+#planner11 .pfTrack sup{font-size:11px;color:var(--warning,#ffbc73)}
+#planner11 .pfTrack>div:last-child{text-align:right}
+#planner11 .pfTrack em{display:block;border-bottom:1px solid currentColor;color:var(--accent);text-align:center;padding:4px 0;font-size:11px;font-style:normal}
+#planner11 .pfTrack em:after{content:'';display:block;margin:0 -1px -8px auto;transform:rotate(45deg);width:5px;height:5px;border-style:solid;border-width:1px 1px 0 0}
+#planner11 .pfLeg small{display:block}
+#planner11 .pfHead small{display:inline}
+#planner11 .pfGap,#planner11 .pfWarn{border-radius:8px;background:var(--surface2);color:var(--warning,#ffbc73);font-size:13px;margin:5px 0;padding:7px}
+#planner11 .pfLeg button{display:block;min-height:36px;width:100%;margin:5px 0}
+#planner11 .pfCalendar button{display:grid;gap:3px}
+#planner11 .pfCalendar b{font-size:16px}
+#planner11 .pfCalendar span{font-size:11px}
+#planner11 button:disabled{opacity:.55}
+@media(max-width:360px){
+  .cmpSection .pfActions button,#planner11 button:not(.primary){font-size:12px}
+  #planner11 .pfFields{gap:6px}
+  #planner11 article{padding-inline:9px}
+  #planner11 .pfTrack em{font-size:10px}
+  #planner11 .pfFields :is(input,select){font-size:13px}
+}
+

@@ -1,0 +1,32 @@
+#atlas08 {
+  background:#071628;color:#f1f7ff;position:fixed;inset:0;margin:auto;max-height:none;max-width:none;
+  width:min(100%,790px);height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;
+  padding:0 0 calc(24px + env(safe-area-inset-bottom));border:0;border-radius:0
+}
+#atlas08>header {position:sticky;top:0;z-index:2;height:60px;background:#071628;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;font-size:21px}
+#atlas08 button {font-size:13px;padding:8px 11px;min-height:39px;line-height:1.4}
+#atlas08 .ax-tabs {display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:0 15px 10px}
+#atlas08 .ax-tabs button {padding:9px 4px;border:1px solid #2c435e;background:#10233a;color:#a5bad3}
+#atlas08 button[aria-pressed=true] {background:#133e57;border-color:#3ac8ed;color:#5ff3ff}
+#atlas08 .ax-stage {position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse,#112f4f,#020b1b 88%);border-block:1px solid #1c364e}
+#atlas08 canvas {width:100%;height:clamp(255px,40vh,490px);display:block;touch-action:none;cursor:grab}
+#atlas08 .ax-stage small {position:absolute;left:12px;top:10px;color:#aed2f0;pointer-events:none;text-shadow:0 1px 3px #041426}
+#atlas08 .ax-btns {display:flex;gap:3px;position:absolute;bottom:10px;right:11px}
+#atlas08 .ax-btns button {min-width:40px;border:1px solid #487697;background:#0b233ee6;padding:6px 10px}
+#atlas08 .ax-tools {padding:13px 15px}
+#atlas08 .ax-tools .ax-tabs {margin:0}
+#atlas08 .ax-controls {display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#5ee4ff}
+#atlas08 strong {color:#ffc576;font-size:13px}
+#atlas08 .ax-year {font-size:23px;letter-spacing:2px;color:#ffc576}
+#atlas08 small {font-size:11px;color:#9db4ce}
+#atlas08 input[type=range] {margin:5px 0;min-height:28px;padding:0;display:block;width:100%}
+#atlas08 .ax-data {margin:0 14px;padding:16px;background:#0e2138;border:1px solid #254663;border-radius:16px;font-size:14px}
+#atlas08 h2 {margin:0 0 7px;font-size:21px}
+#atlas08 h3 {margin:16px 0 6px;color:#bfe9ff;font-size:15px}
+#atlas08 p {margin:7px 0 12px;color:#c1d0e5}
+#atlas08 .ax-credit {font-size:12px;color:#98b5ce}
+#atlas08>.ax-credit {margin:15px}
+#atlas08 .ax-cities {display:flex;gap:6px;flex-wrap:wrap}
+#atlas08 .ax-alt svg,#atlas08 .ax-data img {display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px}
+#atlas08 a {font-size:12px;color:#68dfff}
+

@@ -1,0 +1,25 @@
+.tm14,.tm14 form,.tm14 section,.tm14 article{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.tm14 .tm14pair,.tm14 .tm14tri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tm14 .tm14tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tm14 canvas,.tm14 img{display:block;max-height:54vh;max-width:100%;width:auto;aspect-ratio:400/528;border-radius:16px;margin:auto;border:1px solid #234e6d}
+.tm14 button,.tm14 select,.tm14 input,.tm14 textarea{display:block;min-width:0;max-width:100%;width:100%;font:600 14px/1.5 system-ui,sans-serif;padding:10px 8px;border-radius:11px;color:var(--ink);border:1px solid var(--line);background:var(--surface2);min-height:42px}
+.tm14 textarea{resize:vertical;font-weight:400}
+.tm14 button.primary{color:#06203c;background:linear-gradient(105deg,#68e9e7,#5db5ff);border-color:transparent}
+.tm14 button:disabled{opacity:.55}
+.tm14 label,.tm14 small,.tm14 p,.tm14 aside,.tm14 .tm14time{display:block;min-width:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.tm14 .tm14time{text-align:center;color:var(--ink)}
+.tm14 input[type=range]{padding:0;min-height:22px;accent-color:var(--accent)}
+.tm14 .tm14check{display:flex;align-items:center;gap:7px}
+.tm14 input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:var(--accent)}
+.tm14 .tm14banner{padding:14px;border-radius:14px;background:radial-gradient(ellipse 80% 175% at 93% 130%,#105079 15%,#0a253e 75%);border:1px solid #276285}
+.tm14 article,.tm14 details,.tm14 aside{padding:12px;border:1px solid var(--line);background:var(--surface2);border-radius:14px}
+.tm14 b,.tm14 summary,.tm14 [role=status],.tm14 a{color:var(--accent)}
+.tm14 .tm14banner b{color:#78e8f8;font-size:16px;display:block}
+.tm14 .tm14banner small{color:#c2d8ec;margin-top:3px}
+.tm14 aside{border-left:3px solid var(--accent)}
+.tm14 h3{font-size:17px;margin:0;line-height:1.5}
+.tm14 details[open]>*+*{margin-top:8px}
+.tm14 [role=status]:empty,.tm14 section:empty{display:none}
+.tm14 .tm14results,.tm14 .tm14export{scroll-margin-top:77px}
+@media(max-width:360px){.tm14 .tm14pair:has(input),.tm14 article .tm14pair{grid-template-columns:minmax(0,1fr)}.tm14 button,.tm14 select{font-size:13px;padding:8px 5px}}
+body.large09 .tm14 .tm14pair{grid-template-columns:minmax(0,1fr)}

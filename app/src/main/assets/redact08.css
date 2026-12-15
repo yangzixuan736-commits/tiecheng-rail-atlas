@@ -1,0 +1,20 @@
+#mask08 {width:min(96vw,665px);max-height:95vh;max-height:95dvh;overscroll-behavior:contain}
+#mask08::backdrop {background:#020916e8}
+#mask08 .toolHeader08 {padding-block:8px}
+#mask08 p.help {margin:5px 0 10px;line-height:1.5;font-size:13px}
+.maskStage08 {
+  display:flex;justify-content:center;align-items:center;min-height:68px;
+  background:#030c1a;border:1px solid #30506e;border-radius:10px;overflow:hidden;
+}
+.maskStage08 canvas:not([hidden]) {
+  display:block;max-width:100%;max-height:clamp(160px,calc(95vh - 315px),70vh);
+  max-height:clamp(160px,calc(95dvh - 315px),70dvh);width:auto;height:auto;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;
+}
+.maskTools08,.maskActions08 {display:flex;align-items:center;gap:8px}
+.maskTools08 {margin-top:8px}
+.maskTools08 [role=status] {font-size:13px;color:#71e4ff;flex:1;min-width:0}
+.maskTools08 button {font-size:13px;min-height:42px;flex:none;padding:8px 12px}
+.maskActions08 button {flex:1;min-height:46px}
+#mask08 .maskActions08 .primary {flex:1.7;margin:0}
+@media(max-width:352px){#mask08 p.help {font-size:12px}.maskTools08 button {padding-inline:9px}}

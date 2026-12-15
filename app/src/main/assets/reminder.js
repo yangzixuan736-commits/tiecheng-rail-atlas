@@ -12,19 +12,82 @@ function reminderRow(t) {
   return {id:String(t.id),day:t.day,dep,train:t.train||'',from:t.from,lead};
 }
 function reconcileReminders(trips) {
+  if(typeof railStorageReady==='function'&&!railStorageReady('trips'))return;
+  if(typeof trips13==='object')trips=trips.filter(t=>!trips13.closed(t));
+  if(typeof panels13==='object')panels13.sync(trips);
+  if(typeof syncWidget09==='function')syncWidget09(trips);
+  if(typeof sun12==='object'&&!sun12.ready)return;
   const bridge=reminderBridge();
   if (bridge) {
     try {
-      const rows=trips.map(reminderRow).filter(Boolean);
+      const rows=trips.map(reminderRow).filter(Boolean).concat(trips.map(arrivalRow08).filter(Boolean));
+      if(typeof trips13==='object')rows.push(...trips.map(trips13.saleRow).filter(Boolean));
+      if(typeof purchase14==='object')rows.push(...purchase14.alerts());
+      if(typeof sun12==='object')rows.push(...sun12.alertRows(trips));
       reminderStatuses=JSON.parse(bridge.reconcileDepartureReminders(JSON.stringify(rows)))||{};
     } catch {reminderStatuses={};}
+  }
+  for(const el of document.querySelectorAll('[data-arrival-status]')){
+    const t=trips.find(r=>String(r.id)===el.dataset.arrivalStatus);
+    if(t)el.innerHTML=arrivalMessage08(t);
   }
   for(const el of document.querySelectorAll('[data-reminder-status]')) {
     const t=trips.find(r=>String(r.id)===el.dataset.reminderStatus);
     if(t) el.innerHTML=reminderMessage(t);
   }
+  if(typeof purchase14==='object')purchase14.refresh();
 }
-function refreshReminderStatus() {reconcileReminders(record);}
+function refreshReminderStatus() {
+  reconcileReminders(record);
+  if(typeof purchase14==='object')purchase14.refresh();
+}
+function legStops08(t,card) {
+  if(!t.train||card.arrDay!==t.day||(t.serviceDate&&t.serviceDate!==t.day))return [];
+  const db=window.RAIL_SERVICES;
+  const runs=typeof withUpdates08==='function'?withUpdates08(db):[...(db?.services||[]),...(db?.datedServices||[])];
+  const run=runs.find(r=>r.code===t.train&&r.date===t.day);
+  const leg=run&&serviceLeg(run,t);
+  if(!leg||leg.dep!==card.dep||leg.arr!==card.arr)return [];
+  return run.stops.slice(run.stops.findIndex(s=>s.name===leg.from),1+run.stops.findIndex(s=>s.name===leg.to));
+}
+function arrivalRow08(t){
+  if(!t.arrivalLead)return null;
+  const card=daybookDefaults(t);
+  if(!card.arr||!card.arrDay)return null;
+  let lead=15;
+  if(t.arrivalLead==='two'){
+    const stops=legStops08(t,card);
+    if(stops.length<3)return null;
+    const point=stops.at(-3);
+    lead=serviceMinutes(card.arr)-serviceMinutes(point===stops[0]?card.dep:point.arr);
+    if(!(lead>0))return null;
+  }
+  return {id:'a'+t.id,day:card.arrDay,dep:card.arr,from:t.to,train:t.train||'',lead};
+}
+function arrivalMessage08(t){
+  if(!reminderBridge())return '安卓应用中可用，按北京时间计算。';
+  if(!t.arrivalLead)return '根据计划时刻提醒，不跟踪实际晚点。';
+  const r=arrivalRow08(t);
+  if(!r)return t.arrivalLead==='two'?'缺少当日两站前的经停时刻，请改为提前 15 分钟。':'请先在乘车卡补充到达时间。';
+  const status=reminderStatuses[r.id],ms=Date.parse(r.day+'T'+r.dep+':00+08:00')-r.lead*60000;
+  if(status==='blocked')return '未开启通知。<button onclick="RailAndroid.openReminderSettings()">系统设置</button>';
+  if(status==='sent')return '已发出到站提醒。';
+  if(status==='late'||ms<=Date.now())return '提醒时刻已过。';
+  if(!['approx','exact'].includes(status))return '安卓尚未确认提醒。';
+  return '计划 '+new Date(ms+28800000).toISOString().slice(5,16).replace('T',' ')+' 提醒，未计入晚点。'+(status==='approx'?'系统节电可能延迟。':'');
+}
+function arrivalControls08(t){
+  return '<div class="departureReminder"><label>到站提醒<select aria-label="到站提醒" onchange="arrivalChange08('+Number(t.id)+',this)" '+(reminderBridge()?'':'disabled')+'>'+
+    [['','关闭'],['15','提前 15 分钟'],['two','提前两站']].map(([v,n])=>'<option value="'+v+'" '+((t.arrivalLead||'')===v?'selected':'')+'>'+n+'</option>').join('')+
+    '</select></label><span aria-live="polite" data-arrival-status="'+Number(t.id)+'">'+arrivalMessage08(t)+'</span></div>';
+}
+function arrivalChange08(id,input){
+  const t=record.find(t=>t.id===id),bridge=reminderBridge();
+  if(!t||!bridge)return;
+  const lead=input.value;
+  if(!changeDaybook(id,{arrivalLead:lead},false)){input.value=t.arrivalLead||'';return;}
+  if(lead&&!bridge.remindersAllowed())bridge.requestReminderPermission();
+}
 function reminderMessage(t) {
   if(!reminderBridge()) return '后台出发提醒可在安卓应用中设置。';
   if(!t.reminderLead) return '按乘车卡发车时间（北京时间）计算。';
@@ -51,10 +114,18 @@ function reminderControls(t) {
 function setTripReminder(id,value) {
   const bridge=reminderBridge(),lead=Number(value),t=record.find(r=>Number(r.id)===id);
   if(!bridge || !t || (lead!==0&&!reminderLeads.includes(lead)))return;
-  if(!changeDaybook(id,{reminderLead:lead}))return;
+  // Reconciliation updates the status in place. Keep unsaved card edits intact.
+  if(!changeDaybook(id,{reminderLead:lead},false)){
+    const select=document.getElementById('trip-card-'+id)?.querySelector('.departureReminder select');
+    if(select)select.value=String(t.reminderLead||0);
+    return;
+  }
   if(lead && !bridge.remindersAllowed())bridge.requestReminderPermission();
 }
 function openReminderCard(id) {
+  if(typeof document.querySelectorAll==='function'){
+    for(const d of Array.from(document.querySelectorAll('dialog[open]')).reverse())closeRailDialog(d);
+  }
   const t=record.find(r=>String(r.id)===String(id));
   go('trips');
   if(!t){msg('这张乘车卡已移除');return;}

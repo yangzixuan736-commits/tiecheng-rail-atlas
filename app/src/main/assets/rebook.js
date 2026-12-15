@@ -83,11 +83,16 @@ function updateRebookCandidates(d) {
   const select=el.querySelector('select');
   if (!all.length) draft.manual=true;
   select.value=draft.manual?'manual':draft.code;
-  d.querySelector('[data-manual]').hidden=!draft.manual;
+  const manualFields=d.querySelector('[data-manual]');
+  function refreshManualFields(){
+    manualFields.hidden=!draft.manual;
+    for(const field of manualFields.querySelectorAll('input'))field.disabled=!draft.manual;
+  }
+  refreshManualFields();
   select.onchange=()=>{
     draft.manual=select.value==='manual';
     draft.code=draft.manual?'':select.value;
-    d.querySelector('[data-manual]').hidden=!draft.manual;
+    refreshManualFields();
     d.querySelector('.rebookError').textContent='';
   };
 }
@@ -110,6 +115,7 @@ function replacementRecord(t,q) {
     const selected=rebookCandidates(q).find(c=>c.code===q.code);
     if (!selected) throw Error('请选择已核对的车次，或手动填写新票。');
     fresh.train=selected.code;fresh.serviceDate=selected.date;
+    if(typeof pinTrain08==='function')pinTrain08(fresh);
   }
   const before=daybookDefaults(t),after=daybookDefaults(fresh);
   if (stationName(t.from)===stationName(fresh.from)&&stationName(t.to)===stationName(fresh.to)&&
@@ -129,6 +135,14 @@ function rebookInterval(a,b) {
   const gap=transferSummary(a,b);
   return gap.kind+' · '+gap.stations+' · '+gap.interval;
 }
+function rebookArrival08(t){
+  if(!t.arrivalLead)return '未设置';
+  const r=arrivalRow08(t);
+  if(!r)return t.arrivalLead==='two'?'缺少经停时刻，请改为提前 15 分钟':'请补录到达时间';
+  const clock=connectionMinute(r.day,r.dep);
+  if(clock===null)return '请核对到达日期';
+  return new Date((clock-r.lead)*60000).toISOString().slice(0,16).replace('T',' ')+(t.arrivalLead==='two'?'（提前两站）':'（提前 15 分钟）');
+}
 function rebookChanges(old,fresh,{previous,next}) {
   const a=daybookDefaults(old),b=daybookDefaults(fresh);
   const rows=[
@@ -137,8 +151,10 @@ function rebookChanges(old,fresh,{previous,next}) {
     ['到达',a.arr?a.arrDay+' '+a.arr:'时刻待补',b.arr?b.arrDay+' '+b.arr:'时刻待补'],
     ['出发提醒（北京时间）',rebookAlarm(old),rebookAlarm(fresh)]
   ];
+  if(old.arrivalLead)rows.push(['到站提醒（北京时间）',rebookArrival08(old),rebookArrival08(fresh)]);
   if(previous) rows.push(['上一段换乘',rebookInterval(previous,old),rebookInterval(previous,fresh)]);
   if(next) rows.push(['下一段换乘',rebookInterval(old,next),rebookInterval(fresh,next)]);
+  if(old.footprint) rows.push(['已登记足迹',old.footprint.from+' → '+old.footprint.to,'保留实际乘坐记录，可在乘车卡中移除']);
   return rows;
 }
 function previewRebook(d) {
@@ -159,12 +175,9 @@ function confirmRebook(d) {
   const {original,proposed,snapshot}=d.rebook;
   if (!proposed) return;
   const fail=message=>{d.querySelector('.rebookError').textContent=message;};
-  try {
-    const raw=localStorage.getItem('tc-trips');
-    if ((raw===null && record.length) || (raw && JSON.stringify(JSON.parse(raw))!==JSON.stringify(record))) {
-      fail('本机行程已在其他窗口变更，请刷新后重新选择车次。');return;
-    }
-  } catch {fail('无法核对本机行程记录，请稍后重试。');return;}
+  if(!railStorageReady('trips')) {
+    fail('无法核对本机行程，或记录已在其他窗口变更，请刷新后重新选择车次。');return;
+  }
   if (rebookSnapshot(record,original.id)!==snapshot) {
     fail('这张乘车卡或相邻行程已变更，请取消后重新预览。');return;
   }

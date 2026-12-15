@@ -1,5 +1,12 @@
 let sheetDetent=0;
 const sheetStops=['收起','半展开','全展开'];
+function mapLayerButton(name,compact=false){
+ const color=railInk[railKinds.indexOf(name)]||(name==='footprints'?'#c39afe':'#d7f5ff');
+ const title=compact&&name==='highSpeed'?'高铁':mapLayerNames[name];
+ return `<button type="button" data-map-layer="${name}" style="--swatch:${color}" aria-pressed="${mapLayers[name]}"
+   onclick="setMapLayer(this.dataset.mapLayer,this.getAttribute('aria-pressed')!=='true')">
+   <i aria-hidden="true"></i>${title}${compact?'':'<span aria-hidden="true"></span>'}</button>`;
+}
 function railSheetTitle(){
  const run=activeRun();
  if(nearbyOptions.length)return ['附近轨道',nearbyOptions.length+' 条候选'+(nearbyStation?' · 车站':'' )];
@@ -13,15 +20,24 @@ function railMapScreen(){
  const [title,segment]=railSheetTitle();
  return `<div class="railFrame" data-stop="${sheetDetent}">
   <div class="atlasStage"><canvas id="national" aria-label="中国铁路地图，可拖动平移、双指缩放"></canvas>
-  <div class="atlasBar"><button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>中国铁路地图</strong><span>搜索</span></button><button class="atlasInfo" onclick="openMapKey()" aria-label="图例与地图来源">图例</button></div>
-  <div class="atlasBottom"><small id="mapLevel">全国 · 主要干线</small><div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div></div></div>
+  <div class="atlasBar">
+   <button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>搜索线路、车站或车次</strong></button>
+   <button class="atlasInfo${Object.values(mapLayers).includes(false)?' filtered':''}" onclick="openMapKey()" aria-label="地图图层、图例与来源"><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>图层</button>
+  </div>
+  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button onclick="openAtlas08()" class="planet08">${railIcon('globe')}地球</button><button onclick="openRange09()" class="planet08">出行圈</button><button onclick="openReplay11()" class="planet08">沙盘</button></div>
+  <div class="atlasDock12"><small id="creditSat12"></small><div class="m13entries"><button onclick="openGap13()">补线旅行</button><button onclick="openMaps13()">${railIcon('atlas')}探索地图</button><button onclick="openAtlas12()">线路专题</button></div></div>
+  <div class="atlasBottom">
+   <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>
+   <div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div>
+  </div></div>
   <section class="railSheet" aria-label="线路与车站面板">
    <button class="railGrip" aria-controls="railSheetBody" aria-expanded="${sheetDetent>0}" aria-label="${sheetStops[sheetDetent]}，点击切换面板高度"><i></i><span class="railSummary"><strong id="sheetName">${esc(title)}</strong><span id="sheetSegment">${esc(segment)}</span><em aria-hidden="true">${sheetDetent===2?'⌄':'⌃'}</em></span></button>
    <div class="railSheetBody" id="railSheetBody" ${sheetDetent===0?'inert':''}>
+    <div id="stationAccess">${stationAccess(selectedLocalStation||selectedStop)}</div>
     <div id="railLabel">${picked<0&&!searchLeg&&!selectedLocalStation&&!nearbyOptions.length?'':railDescription()}</div>
     <label class="sheetSearch"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="railQuery" type="search" autocomplete="off" aria-label="搜索线路、车站、车次或区段" placeholder="京沪高铁、车站、车次或两站区段" value="${esc(railTerm)}" oninput="sheetSearchChanged(this.value)"></label>
     <div id="railResults">${results()}</div>
-    <div class="quickRail"><button onclick="showJinghuOnMap()">京沪高铁</button><button onclick="jumpHub(121.32,31.2)">上海虹桥</button><button onclick="jumpHub(113.27,22.99)">广州南</button></div>
+    <div class="quickRail"><button onclick="hubShortcut08(true)">地铁</button><button onclick="showJinghuOnMap()">京沪高铁</button><button onclick="jumpHub(121.32,31.2)">上海虹桥</button><button onclick="jumpHub(113.27,22.99)">广州南</button></div>
     <button class="sheetMore" onclick="setRailSheet(2)">展开站序与线路资料 ↑</button><div id="sheetStops">${sheetStationRows()}</div>
     <details class="sheetGuides"><summary>车次与线路科普</summary><input aria-label="搜索科普车次" placeholder="如 T109" value="${esc(query)}" oninput="query=this.value;document.querySelector('.routes').innerHTML=lists()"><div class="routes">${lists()}</div></details>
    </div></section></div>`;
@@ -42,12 +58,17 @@ function sheetStationRows(){
 }
 function chooseSheetStation(i){
  const row=document.querySelectorAll('.sheetStation')[i];if(!row)return;
- const name=row.dataset.stopName,s=(window.RAIL_SERVICES?.stations||[]).find(s=>s.name===name),run=activeRun();
- if(s){Object.assign(camera,{lon:s.lon,lat:s.lat,z:Math.max(22,camera.z)});mapUI.draw();}
+ const name=row.dataset.stopName,run=activeRun();
+ const corridor=(window.RAIL_SERVICES?.stations||[]).find(s=>s.name===name);
+ const station=stationBook[stationIndex.get(name)];
+ const lon=corridor?.lon??station?.[3],lat=corridor?.lat??station?.[4];
+ if(!Number.isFinite(lon)||!Number.isFinite(lat)){msg('该站坐标尚未收录');return;}
+ if(typeof setMapLayer==='function'&&!mapLayers.stations)setMapLayer('stations',true);
+ Object.assign(camera,{lon,lat,z:Math.max(22,camera.z||1)});
  selectedStop=name;
- if(!s){msg('该站坐标尚未收录');}
- setRailSheet(1);refreshRailSheet(1);
- if(!run&&!selectedLocalStation)msg(name+(s?' · 已定位':''));
+ refreshRailSheet(1);
+ mapUI.draw();
+ if(!run&&!selectedLocalStation)msg(name+' · 已定位');
 }
 function setRailSheet(value){
  sheetDetent=Math.max(0,Math.min(2,value));
@@ -64,6 +85,7 @@ function refreshRailSheet(level){
  const [name,segment]=railSheetTitle();f.querySelector('#sheetName').textContent=name;f.querySelector('#sheetSegment').textContent=segment;
  const hasSelection=picked>=0||activeRun()||selectedLocalStation||nearbyOptions.length||searchLeg;
  f.querySelector('#railLabel').innerHTML=hasSelection?railDescription():'';
+ f.querySelector('#stationAccess').innerHTML=stationAccess(selectedLocalStation||selectedStop);
  f.querySelector('#sheetStops').innerHTML=sheetStationRows();
  f.querySelector('.railSheetBody').scrollTop=0;
  setRailSheet(level??(hasSelection?1:0));
@@ -102,6 +124,14 @@ function mountRailSheet(frame){
 }
 function openMapKey(){
  const d=document.createElement('dialog');d.className='runSheet mapKey';
- d.innerHTML=`<div class="row"><h2>地图图例</h2><button onclick="this.closest('dialog').close()">关闭</button></div><div class="atlasKeys"><span><i></i>铁路干线</span><span><i></i>高铁／客专</span><span><i></i>支线</span><span><i></i>站场细部</span><span><i></i>所选线路或区段</span><span><i></i>乘车足迹</span></div><h3>数据与覆盖范围</h3><p>${fmt(network.count)} 段轨迹，${fmt(network.names.length-1)} 个线路名称。全国视图显示主要干线，放大后显示支线、车站和站场细部。</p><p>轨迹及站点来自 © OpenStreetMap 贡献者，按 ODbL 1.0 授权。使用 HDX 的 CHN、HKG、MAC、TWN 区域快照（2026 年 10–11 月），不同区域包边缘可能重叠。线路名称按原始名称去重，可能含别名和场站线。轨道分类依据名称和地理跨度。省级轮廓来自 Natural Earth（公有领域）。</p><p><a href="https://data.humdata.org/dataset/hotosm_chn_railways">HDX 铁路数据</a> · <a href="https://www.openstreetmap.org/copyright">OSM 许可</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">底图来源</a></p>`;
+ d.setAttribute('aria-labelledby','mapLayerTitle');
+ d.innerHTML=`<div class="row"><h2 id="mapLayerTitle">地图图层</h2><button class="keyReset" onclick="resetMapLayers()">全部开启</button></div>
+   <div class="atlasKeys">${Object.keys(mapLayerNames).map(name=>mapLayerButton(name)).join('')}</div>
+   <button class="wide" onclick="this.closest('dialog').close();openAtlas12('style')">卫星底图 · 线路配色 · 透明度 ›</button>
+   <button class="wide" onclick="this.closest('dialog').close();openMaps13('region')">分省载入高清图层 ›</button>
+   <p class="keepSelection"><i></i>已选线路和区段始终高亮</p>
+   <p>放大后依次显示支线、车站和站场轨道。</p>
+   <details><summary>数据来源与覆盖范围</summary><p>${fmt(network.count)} 段轨迹，${fmt(network.names.length-1)} 个线路名称。</p><p>轨迹及站点来自 © OpenStreetMap 贡献者，按 ODbL 1.0 授权。使用 HDX 的 CHN、HKG、MAC、TWN 区域快照（2026 年 10–11 月），不同区域包边缘可能重叠。线路名称按原始名称去重，可能含别名和场站线。轨道分类依据名称和地理跨度。省级轮廓来自 Natural Earth（公有领域）。</p><p><a href="https://data.humdata.org/dataset/hotosm_chn_railways">HDX 铁路数据</a> · <a href="https://www.openstreetmap.org/copyright">OSM 许可</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">底图来源</a></p></details>
+   <button class="wide primary" onclick="this.closest('dialog').close()">完成</button>`;
  document.body.appendChild(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }

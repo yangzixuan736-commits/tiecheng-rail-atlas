@@ -1,0 +1,27 @@
+#range09 .action10{grid-column:1/-1;display:grid;grid-template-columns:.8fr 1.2fr;gap:8px}
+#range09 .action10 button{grid-column:auto;min-height:44px;padding:7px;font-size:14px}
+#range09 .action10 button+button,#range09 .quote10,#range09 .db10 button,.cmpSection .fetch10{color:var(--ra3,var(--accent));background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 30%,transparent);font-weight:600}
+#range09 .quote10,#range09 .db10 button,.cmpSection .fetch10{margin-top:9px;padding:8px 6px;min-height:42px;width:100%;font-size:14px;border-radius:12px}
+#range09 .db10,#range09 .via10,#range09 .status10,.cmpSection .priceNote10,.cmpSection .plan10{font-size:13px;color:var(--ra4,var(--muted));line-height:1.65}
+#range09 .status10:not(:empty){padding:9px 10px;margin:8px 0;border-left:3px solid var(--ra3);background:var(--ra1)}
+#range09 .terminals10{display:flex;gap:6px;flex-wrap:wrap;max-height:168px;overflow:auto}
+#range09 .terminals10 button{padding:6px 10px;background:var(--ra2);color:var(--ra3);min-height:40px;font-size:13px}
+#range09 .db10 a,#range09 .db10 summary b,#range09 .via10 summary,.cmpSection .plan10 summary,.cmpSection .plan10 a{color:var(--ra3,var(--accent))}
+#range09 .db10{border-block:1px solid var(--ra2);padding:2px 0}
+#range09 summary,.cmpSection .plan10 summary{padding:8px 0;cursor:pointer}
+#range09 .db10 summary b{float:right}
+#range09 .raLeg>div{min-width:0}
+#range09 .raLeg b{font-variant-numeric:tabular-nums}
+#range09 .db10[open]{padding-bottom:12px}
+#range09 .raBody>article strong{font-variant-numeric:tabular-nums}
+#range09 .raBody .raLeg small{margin:3px 0}
+#range09 .raBody .raLeg{flex-wrap:wrap}
+#range09 input[type=date]{height:42px}
+.cmpSection .cmpChecks{max-height:158px;overflow:auto}
+.cmpSection .priceNote10{display:block;margin:6px auto 12px}
+.cmpSection .cmpFare10{display:block;color:var(--cmp-cyan);overflow-wrap:anywhere;font-size:13px}
+.cmpSection .plan10{margin:8px 0 14px;padding:6px 10px;border-radius:12px;background:var(--cmp-raised)}
+.cmpSection .plan10 span{display:block;padding:7px 0;border-top:1px solid var(--line)}
+.cmpSection .fetch10{margin:2px 0 0}
+@media(max-width:360px){#range09 .action10 button{font-size:12px}#range09 .db10{font-size:12px}}
+

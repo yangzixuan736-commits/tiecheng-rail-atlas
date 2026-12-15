@@ -1,0 +1,36 @@
+.nextView09{padding:18px;margin:14px 0;border-radius:15px;color:#f4faff;background:linear-gradient(105deg,#112f49 30%,#112e49c9 62%,#13263750),url("night-rail.png") center/cover}
+.nextView09 h2{margin:5px 0!important}.nextView09 small{color:#8ce8ff}.nextView09 b{font-size:14px}
+.sights09{padding:14px 0 10px 10px}
+.sights09 article{border-left:1px solid var(--line);padding:0 0 14px 18px;position:relative;margin:0}
+.sights09 article:before{content:"";width:8px;height:8px;border-radius:9px;background:var(--accent);border:2px solid var(--surface);position:absolute;left:-6px;top:4px}
+.sights09 .row{gap:5px}.sights09 h3{margin:0;font-size:17px}.sights09 small{color:var(--muted)}
+.sights09 button{font-size:13px;color:var(--ink);padding:5px 10px;min-width:76px;flex-shrink:0}
+.sights09 button[aria-pressed=true]{color:var(--warning)}
+.sights09 details{font-size:14px}
+.sights09 summary{cursor:pointer;color:var(--accent);padding:6px 0;font-size:14px}
+.sights09 a{margin-left:6px}
+#views09 select{width:100%;text-overflow:ellipsis}
+#bundle09 [role=status]{color:var(--accent);font-size:14px}
+.todayTicket .today09{margin:0 17px 9px}
+.todayTicket .journeyClock{margin-bottom:1px}
+.todayTicket:has(#count09:not(:empty)) .journeyReading{display:none}
+.todayTicket .journeyMeters{margin:6px 0 0}
+.todayTicket .today09 strong{font-size:13px}
+.todayTicket .today09 button{min-height:39px}
+.todayTicket .today09 strong:empty{display:none}
+body[data-theme=silver] :is(#settings09,#views09,#bundle09,#flip09,#widget09) button.primary{color:white}
+body[data-theme=silver] .sights09 summary{color:var(--accent)}
+body[data-theme=silver] .todayTicket .journeyMeters{color:var(--ink)}
+body[data-theme=silver] .todayTicket .today09 button{color:var(--accent)}
+body[data-theme=silver] :is(#views09,#bundle09,#widget09,#settings09,#flip09) .toolHeader08{background:var(--surface)}
+body[data-theme=silver] .headerTools button{color:white}
+.large09 #range09 .raInputs{grid-template-columns:1fr}
+.large09 #range09 .raTabs .raPicks{flex-wrap:wrap}
+.large09 #range09 .raTabs button{flex:1 1 27%}
+.large09 #range09 .raLeg{flex-wrap:wrap}
+.large09 #range09 .raLeg button{flex:1 1 100%}
+.large09 #care09 .careMain .grid08,.large09 #views09 label,.large09 .tool08 .grid08:has(input[type=date]){grid-template-columns:1fr}
+@media(max-width:360px){
+ #range09 .raInputs label:has(input[type=date]),.tool08 .grid08 label:has(input[type=date]){grid-column:1/-1}
+}
+

@@ -1,0 +1,21 @@
+#inside08 {width:min(96vw,520px);max-height:92vh;max-height:92dvh;background:#08182b;padding:0 14px 18px;border-radius:19px;color:#e6f1ff;overscroll-behavior:contain}
+#inside08 .insHead {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 0;background:#08182b}
+#inside08 h2 {margin:0;font-size:22px}
+#inside08 h3 {margin:15px 0 7px;font-size:16px}
+#inside08 small {display:block;color:#9db6cf;font-size:12px}
+#inside08 .insHead small,#inside08 .insTarget b {color:#5be0ff}
+#inside08 .insNav {display:flex;gap:5px}
+#inside08 .insNav button {flex:1;padding:6px 1px;font-size:14px;border:1px solid transparent;min-height:42px}
+#inside08 .insFacilities button {font-size:12px}
+#inside08 .insNav button[aria-pressed=true] {color:#56dfff;background:#133c55;border-color:#32b7df}
+#inside08 .insFloors {border:1px solid #254561;border-radius:13px;overflow:hidden;background:#0c2138;margin-top:12px}
+#inside08 .insFloors>div,#inside08 .insPath>div {display:flex;align-items:center;gap:12px;font-size:14px;padding:8px 12px}
+#inside08 .insFloors>div+div {border-top:1px solid #25425f}
+#inside08 .insFloors strong {width:30px;flex:none;font-size:17px}
+#inside08 .insOn {background:#113e57;color:#5cedff}
+#inside08 .insPath>div {align-items:flex-start;padding-left:1px}
+#inside08 .insPath strong {flex:none;background:#113c52;color:#5cedff;width:24px;text-align:center;border-radius:50%}
+#inside08 p {font-size:13px;color:#b4c8dd;margin:3px 0 4px}
+#inside08 .insTarget p,#inside08 .insFloors p {padding:10px 13px;background:#0e2940;border-radius:10px}
+#inside08 .insMeta,#inside08 a {font-size:12px;margin:12px 0 6px}
+

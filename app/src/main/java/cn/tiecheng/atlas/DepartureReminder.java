@@ -30,13 +30,14 @@ public class DepartureReminder extends BroadcastReceiver {
 
     static NotificationManager notifications(Context c) {
         NotificationManager manager = c.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "乘车出发提醒", NotificationManager.IMPORTANCE_HIGH));
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "乘车提醒", NotificationManager.IMPORTANCE_HIGH));
         return manager;
     }
 
     static boolean allowed(Context c) {
         NotificationManager manager = notifications(c);
-        return manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL).getImportance()!=NotificationManager.IMPORTANCE_NONE;
+        NotificationChannel channel = manager.getNotificationChannel(CHANNEL);
+        return manager.areNotificationsEnabled() && channel!=null && channel.getImportance()!=NotificationManager.IMPORTANCE_NONE;
     }
 
     private static PendingIntent alarmIntent(Context c, String id, long target, int flags) {
@@ -76,13 +77,19 @@ public class DepartureReminder extends BroadcastReceiver {
             AlarmManager alarms=c.getSystemService(AlarmManager.class);
             PendingIntent task=alarmIntent(c,id,target,PendingIntent.FLAG_UPDATE_CURRENT);
             long when=Math.max(target,now+300);
-            if (Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms()) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
-                status="exact";
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
-                status="approx";
+            boolean exact=Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms();
+            if (exact) {
+                try {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
+                } catch (SecurityException revoked) {
+                    // Permission may change between checking and scheduling.
+                    exact=false;
+                }
             }
+            if (!exact) {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
+            }
+            status=exact?"exact":"approx";
         }
         save(c,id,row,status);
         return status;
@@ -96,9 +103,9 @@ public class DepartureReminder extends BroadcastReceiver {
             for (int i=0;i<rows.length();i++) {
                 JSONObject input=rows.getJSONObject(i);
                 String id=input.optString("id");
-                if (!id.matches("[1-9][0-9]{0,15}")) continue;
+                if (!id.matches("[aspw]?[1-9][0-9]{0,15}")) continue;
                 int lead=input.optInt("lead");
-                if (lead!=5 && lead!=15 && lead!=30 && lead!=60) continue;
+                if (id.startsWith("a") ? (lead<1||lead>1440) : (lead!=5 && lead!=15 && lead!=30 && lead!=60)) continue;
                 try {
                     long dep=departure(input.getString("day"),input.getString("dep"));
                     JSONObject row=new JSONObject().put("departure",dep).put("target",dep-lead*60000L)
@@ -129,6 +136,15 @@ public class DepartureReminder extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c,Intent intent) {
+        PendingResult result=goAsync();
+        Context app=c.getApplicationContext();
+        new Thread(()->{
+            try { handleReminder(app,intent); }
+            finally { result.finish(); }
+        },"rail-reminder").start();
+    }
+
+    private static void handleReminder(Context c,Intent intent) {
         synchronized(DepartureReminder.class) {
             if (FIRE.equals(intent.getAction()) && intent.getData()!=null) {
                 String id=intent.getData().getLastPathSegment();
@@ -139,15 +155,25 @@ public class DepartureReminder extends BroadcastReceiver {
                     if (!("exact".equals(status)||"approx".equals(status)) || intent.getLongExtra("target",-1)!=row.getLong("target"))return;
                     if (row.getLong("departure")<=System.currentTimeMillis()) {save(c,id,row,"late");return;}
                     if(!allowed(c)) {save(c,id,row,"blocked");return;}
-                    Intent open=new Intent(c,Main.class).setAction(OPEN).setData(Uri.parse("tiecheng://card/"+id))
+                    boolean arrival=id.startsWith("a"),scene=id.startsWith("s"),sale=id.startsWith("p");
+                    boolean waiting=id.startsWith("w");
+                    String title=waiting?"铁程 · 候补即将截止":sale?"铁程 · 车票开售":scene?"铁程 · 车窗风景":arrival?"铁程 · 到站提醒":"铁程 · 出发提醒";
+                    Intent open=new Intent(c,Main.class).setAction(OPEN).setData(Uri.parse("tiecheng://card/"+(arrival||scene||sale?id.substring(1):id)))
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     PendingIntent tap=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     String train=row.optString("train");
                     String station=row.getString("from");
                     if(!station.endsWith("站")) station+="站";
-                    String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+" 发车";
+                    String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+(arrival?" 计划到达":" 发车");
+                    if(sale)text=station+" · "+row.getString("dep")+" 起售，请打开 12306 核对并购票";
+                    if(waiting)text=station+" · "+train+" · "+row.getString("dep")+" 截止，请在 12306 核实兑现结果和备用票";
+                    if(scene)text=row.getString("from")+" · 预计 "+row.getString("dep")+" 附近经过，按计划估算";
+                    Notification hidden=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                        .setContentTitle(title).setContentText("解锁后查看乘车卡").build();
                     Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                        .setContentTitle("铁程 · 出发提醒").setContentText(text).setContentIntent(tap)
+                        .setContentTitle(title).setContentText(text).setContentIntent(tap)
+                        .setStyle(new Notification.BigTextStyle().bigText(arrival||scene||sale||waiting?text:text+"\n出行检查 · 核对出发站、证件、充电器和随身行李"))
+                        .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden)
                         .setAutoCancel(true).setShowWhen(true).setTimeoutAfter(Math.max(1000,row.getLong("departure")-System.currentTimeMillis())).build();
                     notifications(c).notify(id,1,n);
                     save(c,id,row,"sent");

@@ -1,0 +1,8 @@
+
+.kit13 .kTabs,.kit13 .kLinks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tool08 .kit13 .kTabs button{flex:1 0 auto;padding:9px 6px;min-height:44px}
+.tool08 .kit13 .kTabs [aria-pressed=true]{color:var(--accent);border-color:currentColor;background:#18c6ee16}
+.kit13 .kLinks a{display:block;padding:9px 10px;border-radius:10px;background:var(--surface2);font-size:13px;min-height:42px}
+.kit13 .itemK13{font-size:14px;min-height:36px;border-bottom:1px solid var(--line);margin:4px 0}
+.kit13 .head12 .wide{margin-top:10px}
+

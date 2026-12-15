@@ -1,0 +1,9 @@
+
+.learning14 .t14steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+.tool08 .learning14 .t14steps button{min-height:60px;padding:7px 2px;font-size:13px}
+.tool08 .learning14 .t14steps [aria-current=step]{color:var(--accent);border-color:currentColor;background:#0dcff611}
+.learning14 .t14steps small{font-size:11px}
+.learning14 .t14tips{color:var(--warning,#ffbd6b);font-size:13px}
+.learning14 .t14tips:not(:empty){margin:7px 0}
+.learning14 .t14note{min-height:22px}
+

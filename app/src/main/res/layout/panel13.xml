@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/p13_box" android:background="@drawable/widget_panel" android:padding="10dp">
+ <TextView android:id="@+id/p13_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#7eeaff" android:maxLines="1" android:text="铁程"/>
+ <TextView android:id="@+id/p13_main" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textStyle="bold" android:textColor="#ffffff" android:text="打开铁程" android:maxLines="1" android:ellipsize="end"/>
+ <Chronometer android:id="@+id/p13_clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textColor="#ffd58b" android:visibility="gone"/>
+ <ImageView android:id="@+id/p13_map" android:visibility="gone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:contentDescription="已乘区段示意图"/>
+ <TextView android:id="@+id/p13_caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#c0dcf8" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>

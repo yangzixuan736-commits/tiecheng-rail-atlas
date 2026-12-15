@@ -1,0 +1,60 @@
+/* Footprints and personal expenses */
+.jGlance,.jCover,.jSum {
+  border:1px solid #2b516f;
+  background:radial-gradient(ellipse at 90% 5%,#12375b,transparent 80%),linear-gradient(115deg,#10263f,#0b192d);
+  border-radius:17px;
+  color:var(--ink);
+}
+.jGlance {display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;text-align:left;padding:14px 12px 13px 16px;min-width:0}
+.jGlance>span {display:grid;min-width:0}
+.jGlance b {font-size:15px;color:var(--ink)}
+.jGlance strong,.jCover strong,.jSum strong {display:block;font-size:clamp(23px,6vw,30px);color:var(--accent);font-weight:760;letter-spacing:-.4px;line-height:1.36}
+.jGlance strong {margin:5px 0}
+.jGlance small,.jCover small,.jSum small {font-weight:520;letter-spacing:0;color:#aac0dc;font-size:12px}
+.jGlance img {flex:none;width:37%;max-width:145px;height:auto}
+.jTools {display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0 15px}
+.jTools button,.jExpenseBtn {padding:8px 6px;min-height:42px;font-size:13px;color:var(--accent);border:1px solid #294862;background:#102640}
+.jExpenseBtn {width:100%;margin:5px auto}
+#journal08,#expense08 {padding:0 16px 18px;overscroll-behavior:contain;max-height:90vh;max-height:90dvh;scroll-padding-top:72px;overflow-wrap:anywhere}
+#journal08>.row,#expense08>.row {position:sticky;top:0;background:var(--surface);z-index:3;padding:12px 0 10px}
+#journal08 input,#expense08 input,#journal08 select,#expense08 select {font-size:15px;min-height:44px}
+#expense08 label {display:grid;gap:4px;color:#c1d3e7;font-size:13px;min-width:0}
+.jBody h3 {margin:15px 0 8px}
+.jBody details {border-top:1px solid var(--line);margin:6px 0}
+.jBody summary {font-size:14px;cursor:pointer;padding:10px 0}
+.jBody details p {font-size:13px;color:#bbd1e8}
+.jCover,.jSum {margin:12px 0;padding:14px}
+.jCover canvas {width:100%;height:auto;display:block;max-height:31vh;object-fit:contain}
+.jCover>div,.jNote {color:var(--muted);font-size:12px;line-height:1.7}
+.jNote {margin:11px 0}
+.jMetrics,.jBadges,.jCosts {display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.jMetrics>div,.jBadges>div,.jCosts>div {display:grid;gap:3px;font-size:12px;background:#10253c;color:#abc3dc;padding:9px;border-radius:11px}
+.jMetrics strong,.jCosts b {font-size:17px;color:#f5fbff}
+.jBadges {grid-template-columns:repeat(2,minmax(0,1fr))}
+.jBadges>div {border:1px solid #29415b}
+.jBadges b {font-size:14px}
+.jBadges .earned {background:linear-gradient(130deg,#493423,#2e291e);border-color:#765739;color:#ffdb8f}
+#jShare img {display:block;width:100%;height:auto;border:1px solid #295574;border-radius:14px}
+#jShare label {display:flex;align-items:center;gap:9px;font-size:13px;min-height:52px}
+#journal08 #jShare input {width:18px;height:18px;min-height:0}
+#journal08 [hidden] {display:none}
+.jCosts {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.jCosts>div {background:#07182899}
+.jCosts b {font-size:14px}
+.jAdd>div:not(.actions) {display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:10px 0}
+.jAdd .actions,.jBackup .actions {margin:9px 0}
+.jAdd small,.jError,#jConfirm {color:#ffd18d;font-size:13px}
+.jError:empty {display:none}
+.jBill {display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.jBill>div {display:grid;min-width:0;flex:1;font-size:14px}
+.jBill small {font-size:12px;color:var(--muted)}
+.jBill button {min-height:38px;padding:7px 9px;font-size:12px}
+.jBill button[data-sure] {color:#ffb6b6}
+.jBackup textarea {font-size:13px;word-break:break-all}
+@media(max-width:355px) {
+  .jTools button {font-size:12px;padding:6px 3px}
+  #journal08,#expense08 {padding-inline:12px}
+  .jMetrics>div,.jCosts>div {padding:7px}
+  .jMetrics strong,.jCosts b {font-size:14px}
+  .jGlance small {font-size:11px}
+}
