@@ -33,11 +33,13 @@ function serviceMargin(c) {
 let compareSelection={key:'',codes:[]};
 function selectedComparables(t,rows) {
   const key=JSON.stringify([t.day,stationName(t.from||''),stationName(t.to||''),rows.map(c=>c.code)]);
-  if(compareSelection.key!==key) {
+  const preferenceChanged=compareSelection.train!==t.train&&!compareSelection.codes.includes(t.train);
+  if(compareSelection.key!==key || preferenceChanged) {
     const preferred=rows.find(c=>c.code===t.train);
     const initial=preferred?[preferred,...rows.filter(c=>c!==preferred)]:rows;
     compareSelection={key,codes:initial.slice(0,2).map(c=>c.code)};
   }
+  compareSelection.train=t.train;
   return rows.filter(c=>compareSelection.codes.includes(c.code));
 }
 function compareRow(label,rows,value) {
@@ -192,20 +194,19 @@ function groundedReply(raw,t) {
   const candidates=selectedComparables(t,ev.confirmed),deadline=selectedDeadlineNote(t,ev,candidates);
   if(deadline)return [diagnosis.intent,deadline].filter(Boolean).join(' ');
   let choice;try{choice=JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch{}
-  const c=candidates.find(c=>c.code===choice?.code);
-  if (!c) return '模型未选择已核实的候选车次，请查阅上方同向车次比较。';
+  const suggested=candidates.find(c=>c.code===choice?.code);
+  if (!suggested) return '模型未选择已核实的候选车次，请查阅上方同向车次比较。';
+  const c=suggested.marginMinutes<0?candidates.find(x=>x.marginMinutes>=0):suggested;
   const others=candidates.filter(x=>x.code!==c.code);
   let distinction='';
   if (others.length) {
     const fastest=Math.min(...candidates.map(x=>x.durationMinutes));
     const first=candidates[0];
-    const onTime=candidates.filter(x=>x.marginMinutes!==null && x.marginMinutes>=0);
-    if (c.marginMinutes!==null && !onTime.length) distinction='已勾选方案均超过到达时限。';
-    else if (c.marginMinutes!==null && c.marginMinutes<0 && onTime.length) distinction=onTime[0].code+' 可在时限内到达。';
-    else if (c.durationMinutes===fastest) distinction='该车在已勾选方案中用时最短。';
+    if (c.durationMinutes===fastest) distinction='该车在已勾选方案中用时最短。';
     else if (c===first) distinction='该车在已勾选方案中最早到达。';
     else distinction='与最快方案相比，多用 '+(c.durationMinutes-fastest)+' 分钟。';
   }
   const stops=c.intermediateStops.length?c.intermediateStops.join('、'):'无';
-  return (diagnosis.intent?diagnosis.intent+' ':'')+'可考虑 '+c.code+'（'+c.date+'）。'+c.from+' '+c.dep+' 发，'+c.to+' '+c.arr+' 到，历时 '+serviceDuration(c.durationMinutes)+'。'+serviceMargin(c)+'。'+distinction+'中途停站：'+stops+'。余票和临时调整请以 12306 为准。';
+  const label=c===suggested?'可考虑 ':'按到达时限重新筛选，可考虑 ';
+  return (diagnosis.intent?diagnosis.intent+' ':'')+label+c.code+'（'+c.date+'）。'+c.from+' '+c.dep+' 发，'+c.to+' '+c.arr+' 到，历时 '+serviceDuration(c.durationMinutes)+'。'+serviceMargin(c)+'。'+distinction+'中途停站：'+stops+'。余票和临时调整请以 12306 为准。';
 }

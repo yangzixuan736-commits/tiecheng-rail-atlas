@@ -12,6 +12,7 @@ function findStations(term){
 function cityPicker(field,query){
  cityPickerField=field;const el=document.getElementById('cityPicker');if(!el)return;
  const id=stationIndex.get(officialName(query)),key=id===undefined?query:stationBook[id][1],ids=findStations(key).slice(0,16);
+ if(id!==undefined&&!ids.includes(id)){ids.unshift(id);ids.length=Math.min(ids.length,16);}
  if(!ids.length){el.innerHTML='';return;}
  let mapped=ids.filter(i=>stationBook[i].length>=5);const active=ids.find(i=>i===id);
  const xs=mapped.map(i=>stationBook[i][3]),ys=mapped.map(i=>stationBook[i][4]);
@@ -35,7 +36,12 @@ function setLeg(a,b){const f=stationBook[a],t=stationBook[b];if(!f||!t)return;cl
  railTerm='';document.querySelector('#railQuery').value='';document.querySelector('#railResults').innerHTML='';updateMapCard();mapUI.draw();
 }
 function legCard(){const l=searchLeg;return '<div class="runTitle"><b>'+esc(stationLabel(stationBook[l.a]))+' → '+esc(stationLabel(stationBook[l.b]))+'</b><button onclick="clearRail()">收起</button></div><div class="runChoices"><small>'+(l.path.length?'京沪高铁 · 仅高亮所选区段':'区间轨迹待收录')+'</small><button onclick="planMapLeg()">按这段行程比较车次</button></div>';}
-function planMapLeg(){const l=searchLeg;trip={...trip,from:stationLabel(stationBook[l.a]),to:stationLabel(stationBook[l.b]),train:''};needsParse=false;question='';invalidateDraft();savedMapOrigin='atlas';go('plan');}
+function planMapLeg(){
+ if(!searchLeg)return;
+ const today=offsetDate(0),{a,b}=searchLeg;
+ trip={from:stationLabel(stationBook[a]),to:stationLabel(stationBook[b]),day:trip.day>=today?trip.day:today,deadline:trip.deadline||'',train:''};
+ needsParse=false;question='';invalidateDraft();savedMapOrigin='atlas';go('plan');
+}
 function drawSearchLeg(ctx,layer){if(!searchLeg?.path?.length)return;const s=new Path2D();searchLeg.path.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x,y));layer(s,'#fff8ea',6);layer(s,'#ad4033',3.3);}
 function legMarks(ctx,project){if(!searchLeg)return;for(const i of [searchLeg.a,searchLeg.b]){const s=stationBook[i];if(s.length<5)continue;const [x,y]=project(s[3],s[4]);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle='#aa3a2c';ctx.fill();ctx.strokeStyle='#fffaf0';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=3;ctx.strokeText(stationLabel(s),x+7,y);ctx.fillText(stationLabel(s),x+7,y);}}
 function groupedSearch(){

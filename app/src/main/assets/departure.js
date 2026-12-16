@@ -1,6 +1,5 @@
 const favoriteStorage='tc-favorites-v1';
 let favoriteRoutes=[],chosenTodayId=null,manageFavorites=false;
-try{const stored=JSON.parse(localStorage.getItem(favoriteStorage)||'[]');if(Array.isArray(stored))favoriteRoutes=stored.filter(x=>x&&typeof x.from==='string'&&typeof x.to==='string'&&x.from&&x.to);}catch{}
 function favoriteIndex(from,to){return favoriteRoutes.findIndex(r=>stationName(r.from)===stationName(from)&&stationName(r.to)===stationName(to));}
 function favoriteCardButton(t){
  if(!t?.from||!t.to)return '';
@@ -8,9 +7,14 @@ function favoriteCardButton(t){
  return '<button type="button" class="favToggle" data-from="'+esc(t.from)+'" data-to="'+esc(t.to)+'" aria-pressed="'+on+'" onclick="toggleFavoriteRoute(this.dataset.from,this.dataset.to)">'+(on?'★ 已收藏':'☆ 收藏路线')+'</button>';
 }
 function toggleFavoriteRoute(from,to){
- from=String(from||'').trim();to=String(to||'').trim();if(!from||!to||stationName(from)===stationName(to))return;
+ try{({from,to}=backupRoute({from,to}));}
+ catch{msg('请核对收藏的起终点');return;}
+ if(!canWriteRailList('favorites'))return;
  const i=favoriteIndex(from,to),next=i<0?[...favoriteRoutes,{from,to}]:favoriteRoutes.filter((_,j)=>i!==j);
- try{localStorage.setItem(favoriteStorage,JSON.stringify(next));favoriteRoutes=next;}catch{msg('本机空间不可用，收藏未保存');return;}
+ try{checkBackupPrivacy(next);}catch{msg('收藏内容中可能含有密钥，请移除后再保存');return;}
+ try{localStorage.setItem(favoriteStorage,JSON.stringify(next));}catch{msg('本机空间不可用，收藏未保存');return;}
+ favoriteRoutes=next;
+ rememberRailWrite('favorites',next);
  // Refresh only the controls so an open carriage or seat editor keeps its input.
  for(const btn of document.querySelectorAll('.favToggle')){const on=favoriteIndex(btn.dataset.from,btn.dataset.to)>=0;btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'★ 已收藏':'☆ 收藏路线';}
  if(!next.length)manageFavorites=false;
@@ -23,7 +27,11 @@ function favoriteList(){
  '<div class="favRows">'+favoriteRoutes.map((r,i)=>'<div class="favRow"><button class="favRoute" onclick="selectFavorite('+i+')"><b>'+esc(r.from)+'</b><i>→</i><b>'+esc(r.to)+'</b><span>选日期 ›</span></button>'+(manageFavorites?'<button class="favRemove" onclick="toggleFavoriteRoute(favoriteRoutes['+i+'].from,favoriteRoutes['+i+'].to)">移除</button>':'')+'</div>').join('')+'</div>':'<p class="favEmpty">确认出行条件后，点「收藏路线」即可在这里按日期查车。</p>');
 }
 function selectFavorite(i){const r=favoriteRoutes[i];if(r)routeDateDialog(r.from,r.to,offsetDate(0),'常用路线');}
-function returnTrip(id){const t=record.find(t=>t.id===id);if(t)routeDateDialog(t.to,t.from,t.day>offsetDate(0)?t.day:offsetDate(0),'规划返程');}
+function returnTrip(id){
+ const t=record.find(t=>t.id===id);if(!t)return;
+ const arrival=daybookDefaults(t).arrDay||t.day,today=offsetDate(0);
+ routeDateDialog(t.to,t.from,arrival>today?arrival:today,'规划返程');
+}
 function favoriteQuickDates(today=offsetDate(0)){
  const base=new Date(today+'T00:00:00Z'),untilFriday=(5-base.getUTCDay()+7)%7;
  const friday=untilFriday<=1?untilFriday+7:untilFriday;
@@ -39,7 +47,9 @@ function routeDateDialog(from,to,initialDay,title){
  const form=d.querySelector('form'),day=form.elements.day;
  function update(){const count=serviceEvidence({from,to,day:day.value}).confirmed.length;d.querySelector('.routeDateInfo').textContent=!day.value?'请选择出行日期':count?'已收录该日该方向 '+count+' 趟车':'该日尚无本机核实时刻，可前往 12306 核对。';}
  function search(chosen){
-  if(!chosen||chosen<offsetDate(0))return;
+  if(!chosen||chosen<offsetDate(0)||connectionMinute(chosen,'00:00')===null){
+   d.querySelector('.routeDateInfo').textContent='请选择今天或之后的有效日期。';return;
+  }
   d.close();trip={from,to,day:chosen,deadline:'',train:''};question='';needsParse=false;invalidateDraft();confirmed=true;savedMapOrigin=null;go('plan');document.querySelector('#serviceCompare')?.scrollIntoView({block:'start'});
  }
  day.oninput=update;update();d.querySelector('.closeDate').onclick=()=>d.close();
@@ -61,8 +71,8 @@ function departureHome(){
  const today=nextDepartureCard();
  return '<div id="todayTrip">'+today+'</div><div class="departureTitle"><h1>'+(today?'规划下一程':'出发')+'</h1><span>'+esc(offsetDate(0))+'</span></div>'+form()+
  '<section id="favList" class="favSection">'+favoriteList()+'</section>'+
- '<details id="kimiPanel" class="kimiPanel" '+(question&&!confirmed?'open':'')+'><summary>用 Kimi 规划行程</summary><label>说说你想怎么走<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">'+esc(question)+'</textarea></label><button onclick="localPlan()">整理出行条件</button><details id="config"><summary>连接 Kimi '+(key?'· 本次已填写':'')+'</summary><label>Kimi API Key（中国区）<input type="password" autocomplete="off" placeholder="sk-…" value="'+esc(key)+'" oninput="key=this.value.trim()"></label><p class="footnote">密钥仅用于本次打开期间。点击「问 AI」后向 Kimi 发送已确认条件和需求，由你的账户计费。</p><a href="https://platform.moonshot.cn/console/api-keys" target="_blank" rel="noopener">获取 Kimi API Key ↗</a></details></details>'+
- (reply?'<div id="aiReply" class="field stack" role="status"><h3>AI 建议</h3><p class="answer">'+esc(reply)+'</p></div>':'');
+ '<details id="kimiPanel" class="kimiPanel" '+(question&&!confirmed?'open':'')+'><summary>用 Kimi 规划行程</summary><label>说说你想怎么走<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">'+esc(question)+'</textarea></label><button onclick="localPlan()">整理出行条件</button>'+kimiConfig()+'</details>'+
+ (reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(serviceEvidence(trip).confirmed.length?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':'');
 }
 
 
@@ -70,7 +80,28 @@ function departureHome(){
 let lastHomepageDay='';
 function refreshCalendarDay(){
  const day=offsetDate(0);
- if(lastHomepageDay && day!==lastHomepageDay && page==='plan'){
+ if(lastHomepageDay && day!==lastHomepageDay){
+  chosenTodayId=null;
+  if(trip.day && trip.day<day){
+   trip.day=day;
+   if(trip.serviceDate){trip.train='';delete trip.serviceDate;}
+   invalidateDraft();
+   if(page==='plan'){
+    const input=document.querySelector('#day'),intent=document.querySelector('#intentTrain');
+    if(input)input.value=trip.day;
+    if(intent)intent.value=trip.train||'';
+    const coverage=document.querySelector('#dateCoverage');
+    if(coverage)coverage.innerHTML=dateEvidenceStatus();
+    refreshPlanActions();
+    msg('已跨日，请重新确认出发日期');
+   }
+  }
+  const dialog=document.querySelector('.routeDialog[open]');
+  if(dialog){
+   dialog.close();
+   msg('已跨日，请重新打开日期选择');
+  }
+  if(page!=='plan'){lastHomepageDay=day;return;}
   const block=document.querySelector('#todayTrip'),stamp=document.querySelector('.departureTitle span');
   if(block)block.innerHTML=nextDepartureCard();if(stamp)stamp.textContent=day;
   const headline=document.querySelector('.departureTitle h1');if(headline)headline.textContent=record.some(t=>t.day===day)?'规划下一程':'出发';

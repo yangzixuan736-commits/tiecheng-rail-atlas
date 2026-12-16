@@ -8,16 +8,58 @@ function recoverBackupStorage(){
  const raw=localStorage.getItem(backupKeys.journal);if(raw===null)return;
  const j=JSON.parse(raw);
  if(!j||j.version!==1||!['trips','favorites'].every(k=>j[k]===null||typeof j[k]==='string'))throw Error('导入恢复数据异常');
+ // Check both snapshots before touching either live value.
+ for(const kind of ['trips','favorites'])readLocalRailRows(kind,j[kind]);
  for(const k of ['trips','favorites'])restoreBackupValue(backupKeys[k],j[k]);
  localStorage.removeItem(backupKeys.journal);
 }
 try{recoverBackupStorage();}catch{backupRecoveryFailed=true;}
+function readLocalRailRows(kind,raw){
+ let rows;
+ try{rows=raw===null?[]:JSON.parse(raw);}catch{throw Error('本机数据格式异常，已保留原记录');}
+ return normalizeLocalRailList(kind,rows);
+}
+function normalizeLocalRailList(kind,rows){
+ if(!Array.isArray(rows)||!['trips','favorites'].includes(kind))throw Error('本机数据格式异常');
+ const valid=[],used=new Set();
+ for(const source of rows){
+  try{
+   if(kind==='favorites'){valid.push(backupRoute(source));continue;}
+   const t=backupTrip(source);
+   if(source.reminderLead!=null){
+    const lead=source.reminderLead;
+    if(!['string','number'].includes(typeof lead)||!/^(0|5|15|30|60)$/.test(String(lead)))throw Error('提醒时间无效');
+    t.reminderLead=Number(lead);
+   }
+   if(used.has(t.id))delete t.id;
+   if(t.id!=null)used.add(t.id);
+   valid.push(t);
+  }catch{
+   // Keep reading so the caller can show every intact row in read-only mode.
+  }
+ }
+ if(kind==='trips'){
+  // Reserve all real IDs first. Legacy rows get the same ID on every read.
+  let next=1;
+  for(const t of valid){
+   if(t.id!=null)continue;
+   while(used.has(next))next++;
+   t.id=next++;
+  }
+ }
+ if(valid.length!==rows.length){
+  const error=Error('部分本机记录格式异常，已保留原数据');
+  error.validRows=valid;
+  throw error;
+ }
+ return valid;
+}
 function backupLocalState(){
  if(backupRecoveryFailed)throw Error('本机存储恢复未完成，请释放空间后重新打开');
+ if(localStorage.getItem(backupKeys.journal)!==null)throw Error('本机正在合并，请稍后重试');
  const raw={},data={};
  for(const k of ['trips','favorites']){
-  raw[k]=localStorage.getItem(backupKeys[k]);data[k]=JSON.parse(raw[k]===null?'[]':raw[k]);
-  if(!Array.isArray(data[k]))throw Error('本机数据格式异常');
+  raw[k]=localStorage.getItem(backupKeys[k]);data[k]=readLocalRailRows(k,raw[k]);
  }
  return {raw,...data};
 }
@@ -43,7 +85,10 @@ function backupTime(value){
 }
 function backupRoute(row){
  backupObject(row);const from=backupText(row.from,80,true),to=backupText(row.to,80,true);
- if(stationName(from)===stationName(to))throw Error('起终点相同');return {from,to};
+ // Favorites load before app.js defines stationName.
+ const start=from.replace(/站$/,''),end=to.replace(/站$/,'');
+ if(!start||!end)throw Error('缺少站名');
+ if(start===end)throw Error('起终点相同');return {from,to};
 }
 function backupCardValid(c,day){
  if(c.arrDay&&!c.arr)return false;
@@ -73,8 +118,14 @@ function backupTrip(source){
  }
  return t;
 }
+function checkBackupPrivacy(payload){
+ const text=JSON.stringify(payload);
+ const activeKey=typeof key==='string'&&key.length>=8?JSON.stringify(key).slice(1,-1):'';
+ if((activeKey&&text.includes(activeKey))||/sk-[a-zA-Z0-9_-]{20,}/i.test(text))throw Error('卡片文字中含有疑似 API 密钥，请先移除');
+ return payload;
+}
 function backupPayload(local=backupLocalState()){
- return {format:'tiecheng-backup',version:1,favorites:local.favorites.map(backupRoute),trips:local.trips.map(backupTrip)};
+ return checkBackupPrivacy({format:'tiecheng-backup',version:1,favorites:local.favorites.map(backupRoute),trips:local.trips.map(backupTrip)});
 }
 function readBackupDocument(text){
  if(typeof text!=='string'||text.length>backupByteLimit||new Blob([text]).size>backupByteLimit)throw Error('备份文件超过 4 MiB 或无法读取');
@@ -84,13 +135,34 @@ function readBackupDocument(text){
  if(!data||data.format!=='tiecheng-backup'||data.version!==1)throw Error('无法识别的备份格式或版本');
  if(!Array.isArray(data.trips)||!Array.isArray(data.favorites))throw Error('缺少行程或收藏列表');
  const trips=data.trips.map(backupTrip),favorites=data.favorites.map(backupRoute);
- return {trips,favorites};
+ return checkBackupPrivacy({trips,favorites});
 }
 const backupRouteKey=r=>JSON.stringify([stationName(r.from),stationName(r.to)]);
 const backupTripKey=t=>JSON.stringify([backupRouteKey(t),t.day||'',(t.train||'').toUpperCase(),t.deadline||'']);
 function nextBackupID(used,wanted){
  let id=Number.isSafeInteger(wanted)&&wanted>0&&!used.has(wanted)?wanted:Date.now();
  while(used.has(id))id++;used.add(id);return id;
+}
+function mergedBackupCard(t,source,conflicts,index){
+ const local=t.card||{},result={...local};
+ let changed=false;
+ // A seat belongs to its carriage, and an arrival date to its time.
+ // Keep each set together when either side contains conflicting details.
+ for(const fields of [['carriage','seat'],['dep','arr','arrDay'],['gate']]){
+  const timed=fields[0]==='dep';
+  const mismatch=fields.some(k=>source[k]&&local[k]!==source[k]&&
+   (local[k]||(timed&&Object.hasOwn(local,k))));
+  const dateMismatch=timed&&local.arr&&source.arr&&(local.arrDay||t.day)!==(source.arrDay||t.day);
+  if(mismatch||dateMismatch){conflicts.add(index);continue;}
+  const additions=fields.filter(k=>source[k]&&!local[k]);
+  if(!additions.length)continue;
+  const next={...result};
+  for(const k of additions)next[k]=source[k];
+  if(!backupCardValid(next,t.day)){conflicts.add(index);continue;}
+  Object.assign(result,next);
+  changed=true;
+ }
+ return changed?result:null;
 }
 function planBackupMerge(local,incoming){
  const trips=local.trips.map(t=>({...t})), favorites=[...local.favorites];
@@ -121,7 +193,10 @@ function planBackupMerge(local,incoming){
   const t=trips[i];
   if(exists){
    if(source.serviceDate){if(!t.serviceDate){t.serviceDate=source.serviceDate;rememberChange(i);}else if(t.serviceDate!==source.serviceDate)conflicts.add(i);}
-   if(source.card){const c={...(t.card||{})};if(fill(c,source.card,i)){if(backupCardValid(c,t.day)){t.card=c;rememberChange(i);}else conflicts.add(i);}else if(!t.card&&Object.keys(source.card).length){t.card={...source.card};rememberChange(i);}}
+   if(source.card){
+    const card=mergedBackupCard(t,source.card,conflicts,i);
+    if(card){t.card=card;rememberChange(i);}
+   }
   }
   if(source.footprint){
    const sf=source.footprint;let action='duplicate';
@@ -145,7 +220,8 @@ function planBackupMerge(local,incoming){
   const indexes=[...new Set(legs.map(l=>l.i))],used=[...new Set(indexes.map(i=>trips[i].connection?.id).filter(x=>x!=null))];
   const old=used.length===1?[...members.get(used[0])].sort((a,b)=>trips[a].connection.order-trips[b].connection.order):[];
   // Only extend an existing group if all its local members retain their order.
-  if(indexes.length<2||used.length>1||old.some((i,j)=>!indexes.includes(i)||(j&&indexes.indexOf(i)<indexes.indexOf(old[j-1])))){
+  const positions=new Map(indexes.map((i,j)=>[i,j]));
+  if(indexes.length<2||used.length>1||old.some((i,j)=>!positions.has(i)||(j&&positions.get(i)<positions.get(old[j-1])))){
    indexes.forEach(i=>conflicts.add(i));continue;
   }
   const id=used[0]??nextBackupID(groupIds,sourceId),oldTitle=old.length?trips[old[0]].connection.title:'',title=oldTitle||legs[0].title;
@@ -159,8 +235,13 @@ function planBackupMerge(local,incoming){
 }
 function commitBackupMerge(plan){
  const before=plan.raw,after={trips:JSON.stringify(plan.trips),favorites:JSON.stringify(plan.favorites)};
+ if(backupRecoveryFailed||localStorage.getItem(backupKeys.journal)!==null)throw Error('本机尚有未完成的导入');
  for(const k of ['trips','favorites'])if(localStorage.getItem(backupKeys[k])!==before[k])throw Error('本机记录已变动，请重新预览');
- const keys=Object.keys(after).filter(k=>after[k]!==before[k]&&(before[k]!==null||after[k]!=='[]'));
+ // A duplicate-only import must not rewrite legacy JSON or consume journal space.
+ const keys=Object.keys(after).filter(k=>{
+  const counts=plan.counts[k];
+  return (counts.added||counts.updated)&&after[k]!==before[k];
+ });
  if(!keys.length)return;
  if(keys.length===1){const k=keys[0];localStorage.setItem(backupKeys[k],after[k]);return;}
  localStorage.setItem(backupKeys.journal,JSON.stringify({version:1,...before}));
@@ -178,7 +259,6 @@ function backupControls(){
 function exportRailBackup(){
  try{
   const text=JSON.stringify(backupPayload(),null,2),blob=new Blob([text],{type:'application/json'});
-  if((typeof key==='string'&&key.length>=8&&text.includes(key))||/sk-[a-zA-Z0-9_-]{20,}/.test(text))throw Error('卡片文字中含有疑似 API 密钥，请先移除');
   if(blob.size>backupByteLimit)throw Error('备份超过 4 MiB，无法导出');
   if(window.RailAndroid?.exportBackup){window.RailAndroid.exportBackup(text);return;}
   const url=URL.createObjectURL(blob),link=document.createElement('a');
@@ -212,6 +292,10 @@ function showBackupPreview(incoming){
     closeRailDialog(d);showBackupPreview(incoming);msg('本机记录已变动，请核对更新后的预览');return;
    }
    commitBackupMerge(plan);record=plan.trips;favoriteRoutes=plan.favorites;
+   if(typeof rememberRailWrite==='function'){
+    rememberRailWrite('trips',record);
+    rememberRailWrite('favorites',favoriteRoutes);
+   }
    closeRailDialog(d);render();try{reconcileReminders(record);}catch{}msg('本地备份已合并');
   };
   try{if(navigator.locks?.request)await navigator.locks.request('tiecheng-backup-import',apply);else apply();}

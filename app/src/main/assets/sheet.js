@@ -42,12 +42,16 @@ function sheetStationRows(){
 }
 function chooseSheetStation(i){
  const row=document.querySelectorAll('.sheetStation')[i];if(!row)return;
- const name=row.dataset.stopName,s=(window.RAIL_SERVICES?.stations||[]).find(s=>s.name===name),run=activeRun();
- if(s){Object.assign(camera,{lon:s.lon,lat:s.lat,z:Math.max(22,camera.z)});mapUI.draw();}
+ const name=row.dataset.stopName,run=activeRun();
+ const corridor=(window.RAIL_SERVICES?.stations||[]).find(s=>s.name===name);
+ const station=stationBook[stationIndex.get(name)];
+ const lon=corridor?.lon??station?.[3],lat=corridor?.lat??station?.[4];
+ if(!Number.isFinite(lon)||!Number.isFinite(lat)){msg('该站坐标尚未收录');return;}
+ Object.assign(camera,{lon,lat,z:Math.max(22,camera.z||1)});
  selectedStop=name;
- if(!s){msg('该站坐标尚未收录');}
- setRailSheet(1);refreshRailSheet(1);
- if(!run&&!selectedLocalStation)msg(name+(s?' · 已定位':''));
+ refreshRailSheet(1);
+ mapUI.draw();
+ if(!run&&!selectedLocalStation)msg(name+' · 已定位');
 }
 function setRailSheet(value){
  sheetDetent=Math.max(0,Math.min(2,value));

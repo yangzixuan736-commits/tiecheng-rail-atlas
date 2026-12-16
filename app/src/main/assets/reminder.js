@@ -12,6 +12,7 @@ function reminderRow(t) {
   return {id:String(t.id),day:t.day,dep,train:t.train||'',from:t.from,lead};
 }
 function reconcileReminders(trips) {
+  if(typeof railStorageReady==='function'&&!railStorageReady('trips'))return;
   const bridge=reminderBridge();
   if (bridge) {
     try {
@@ -51,7 +52,12 @@ function reminderControls(t) {
 function setTripReminder(id,value) {
   const bridge=reminderBridge(),lead=Number(value),t=record.find(r=>Number(r.id)===id);
   if(!bridge || !t || (lead!==0&&!reminderLeads.includes(lead)))return;
-  if(!changeDaybook(id,{reminderLead:lead}))return;
+  // Reconciliation updates the status in place. Keep unsaved card edits intact.
+  if(!changeDaybook(id,{reminderLead:lead},false)){
+    const select=document.getElementById('trip-card-'+id)?.querySelector('.departureReminder select');
+    if(select)select.value=String(t.reminderLead||0);
+    return;
+  }
   if(lead && !bridge.remindersAllowed())bridge.requestReminderPermission();
 }
 function openReminderCard(id) {

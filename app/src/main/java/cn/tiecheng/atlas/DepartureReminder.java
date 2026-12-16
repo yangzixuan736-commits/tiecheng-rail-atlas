@@ -36,7 +36,8 @@ public class DepartureReminder extends BroadcastReceiver {
 
     static boolean allowed(Context c) {
         NotificationManager manager = notifications(c);
-        return manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL).getImportance()!=NotificationManager.IMPORTANCE_NONE;
+        NotificationChannel channel = manager.getNotificationChannel(CHANNEL);
+        return manager.areNotificationsEnabled() && channel!=null && channel.getImportance()!=NotificationManager.IMPORTANCE_NONE;
     }
 
     private static PendingIntent alarmIntent(Context c, String id, long target, int flags) {
@@ -76,13 +77,19 @@ public class DepartureReminder extends BroadcastReceiver {
             AlarmManager alarms=c.getSystemService(AlarmManager.class);
             PendingIntent task=alarmIntent(c,id,target,PendingIntent.FLAG_UPDATE_CURRENT);
             long when=Math.max(target,now+300);
-            if (Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms()) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
-                status="exact";
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
-                status="approx";
+            boolean exact=Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms();
+            if (exact) {
+                try {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
+                } catch (SecurityException revoked) {
+                    // Permission may change between checking and scheduling.
+                    exact=false;
+                }
             }
+            if (!exact) {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,task);
+            }
+            status=exact?"exact":"approx";
         }
         save(c,id,row,status);
         return status;
@@ -129,6 +136,15 @@ public class DepartureReminder extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c,Intent intent) {
+        PendingResult result=goAsync();
+        Context app=c.getApplicationContext();
+        new Thread(()->{
+            try { handleReminder(app,intent); }
+            finally { result.finish(); }
+        },"rail-reminder").start();
+    }
+
+    private static void handleReminder(Context c,Intent intent) {
         synchronized(DepartureReminder.class) {
             if (FIRE.equals(intent.getAction()) && intent.getData()!=null) {
                 String id=intent.getData().getLastPathSegment();
@@ -146,8 +162,11 @@ public class DepartureReminder extends BroadcastReceiver {
                     String station=row.getString("from");
                     if(!station.endsWith("站")) station+="站";
                     String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+" 发车";
+                    Notification hidden=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                        .setContentTitle("铁程 · 出发提醒").setContentText("解锁后查看乘车卡").build();
                     Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setContentTitle("铁程 · 出发提醒").setContentText(text).setContentIntent(tap)
+                        .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden)
                         .setAutoCancel(true).setShowWhen(true).setTimeoutAfter(Math.max(1000,row.getLong("departure")-System.currentTimeMillis())).build();
                     notifications(c).notify(id,1,n);
                     save(c,id,row,"sent");

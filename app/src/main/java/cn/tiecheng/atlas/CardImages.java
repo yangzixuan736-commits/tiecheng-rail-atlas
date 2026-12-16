@@ -30,36 +30,66 @@ public final class CardImages extends ContentProvider {
     }
 
     static void share(Activity activity, String dataUrl) {
-        try {
-            if (dataUrl == null || dataUrl.length() > 6_000_000 || !dataUrl.startsWith(PREFIX)) {
-                throw new IllegalArgumentException("invalid card");
+        new Thread(() -> {
+            try {
+                Uri image=prepareImage(activity, dataUrl);
+                activity.runOnUiThread(() -> {
+                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, image);
+                    send.setClipData(ClipData.newRawUri("乘车卡", image));
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        activity.startActivity(Intent.createChooser(send, "分享乘车卡"));
+                    } catch (RuntimeException e) {
+                        shareFailed(activity);
+                    }
+                });
+            } catch (IOException | RuntimeException e) {
+                activity.runOnUiThread(() -> shareFailed(activity));
             }
-            byte[] bytes = Base64.decode(dataUrl.substring(PREFIX.length()), Base64.DEFAULT);
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-            if (!"image/png".equals(options.outMimeType) || options.outWidth <= 0 || options.outHeight <= 0) {
-                throw new IllegalArgumentException("invalid image");
-            }
-            File dir = folder(activity);
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create share cache");
-            File[] previous = dir.listFiles();
-            if (previous != null) {
-                long cutoff = System.currentTimeMillis() - MAX_AGE_MS;
-                for (File f : previous) if (f.isFile() && f.lastModified() < cutoff) f.delete();
-            }
-            String token = UUID.randomUUID().toString() + ".png";
-            File file = new File(dir, token);
-            try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); }
-            Uri uri = new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(token).build();
-            Intent send = new Intent(Intent.ACTION_SEND).setType("image/png");
-            send.putExtra(Intent.EXTRA_STREAM, uri);
-            send.setClipData(ClipData.newRawUri("乘车卡", uri));
-            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            activity.startActivity(Intent.createChooser(send, "分享乘车卡"));
-        } catch (IOException | RuntimeException e) {
+        }, "rail-share-image").start();
+    }
+
+    private static void shareFailed(Activity activity) {
+        if (!activity.isDestroyed() && !activity.isFinishing()) {
             Toast.makeText(activity, "图片分享未完成，可选择复制乘车信息。", Toast.LENGTH_LONG).show();
         }
+    }
+
+    static void clearExpired(Context context) {
+        File[] previous = folder(context).listFiles();
+        if (previous == null) return;
+        long cutoff = System.currentTimeMillis() - MAX_AGE_MS;
+        for (File f : previous) {
+            if (f.isFile() && f.lastModified() < cutoff) f.delete();
+        }
+    }
+
+    private static Uri prepareImage(Activity activity, String dataUrl) throws IOException {
+        if (dataUrl == null || dataUrl.length() > 6_000_000 || !dataUrl.startsWith(PREFIX)) {
+            throw new IllegalArgumentException("invalid card");
+        }
+        byte[] bytes = Base64.decode(dataUrl.substring(PREFIX.length()), Base64.DEFAULT);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+        if (!"image/png".equals(options.outMimeType) || options.outWidth <= 0 || options.outHeight <= 0
+                || options.outWidth > 720 || options.outHeight > 8192) {
+            throw new IllegalArgumentException("invalid image");
+        }
+        File dir = folder(activity);
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("cannot create share cache");
+        clearExpired(activity);
+        String token = UUID.randomUUID().toString() + ".png";
+        File file = new File(dir, token);
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(bytes);
+        } catch (IOException e) {
+            file.delete();
+            throw e;
+        }
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(token).build();
     }
 
     private File card(Uri uri) throws FileNotFoundException {

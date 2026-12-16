@@ -3,16 +3,23 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.*;
 import android.widget.Toast;
 import java.net.*;
 import java.io.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.*;
 
 public class Main extends Activity {
+    private static final String START_PAGE = "file:///android_asset/index.html";
     private WebView web;
     private BackupFiles backups;
+    private final AtomicBoolean asking = new AtomicBoolean();
+    private volatile HttpURLConnection request;
+    private volatile boolean closed;
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);backups.saveState(state);
     }
@@ -23,13 +30,16 @@ public class Main extends Activity {
     private boolean pageReady;
     private String cardToOpen;
     private void acceptCardIntent(Intent i) {
-        if (i!=null && DepartureReminder.OPEN.equals(i.getAction()) && i.getData()!=null) {
-            String id=i.getData().getLastPathSegment();
+        if (i!=null && DepartureReminder.OPEN.equals(i.getAction())) {
+            Uri uri=i.getData();
+            if (uri==null || !"tiecheng".equals(uri.getScheme()) || !"card".equals(uri.getAuthority())
+                || uri.getPathSegments().size()!=1) return;
+            String id=uri.getLastPathSegment();
             if (id!=null && id.matches("[1-9][0-9]{0,15}")) cardToOpen=id;
         }
     }
     private void showPendingCard() {
-        if (pageReady && cardToOpen!=null) {
+        if (!closed && pageReady && cardToOpen!=null) {
             String id=cardToOpen;
             cardToOpen=null;
             getIntent().setAction(null);
@@ -53,8 +63,15 @@ public class Main extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         backups=new BackupFiles(this,state);
+        android.content.Context app=getApplicationContext();
+        new Thread(()->{
+            CardImages.clearExpired(app);
+            BackupFiles.clearExpired(app);
+        },"rail-expired-files").start();
         acceptCardIntent(getIntent());
         web = new WebView(this);
+        web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        web.setSaveEnabled(false);
         web.setBackgroundColor(0xfff4f3ec);
         setContentView(web);
         if (android.os.Build.VERSION.SDK_INT >= 35) web.setOnApplyWindowInsetsListener((view,insets)->{
@@ -65,22 +82,40 @@ public class Main extends Activity {
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        // Bundled android_asset files remain accessible with general file access off.
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView view,String url) {
-                if("file:///android_asset/index.html".equals(url)) {pageReady=true;showPendingCard();backups.pageReady(web);}
+                if(!closed && START_PAGE.equals(url)) {pageReady=true;showPendingCard();backups.pageReady(web);}
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri uri=r.getUrl();
-                if(r.isForMainFrame() && "https".equals(uri.getScheme())) {
-                    try {startActivity(new Intent(Intent.ACTION_VIEW,uri));} catch(RuntimeException ignored){}
+                if(!closed && r.isForMainFrame() && r.hasGesture() && "https".equals(uri.getScheme()) && uri.getHost()!=null) {
+                    try {startActivity(new Intent(Intent.ACTION_VIEW,uri));}
+                    catch(RuntimeException e){Toast.makeText(Main.this,"请先安装可打开网页的浏览器",Toast.LENGTH_SHORT).show();}
                 }
                 return true;
             }
         });
         web.addJavascriptInterface(new Bridge(),"RailAndroid");
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl(START_PAGE);
+    }
+    @Override protected void onDestroy() {
+        closed=true;
+        pageReady=false;
+        backups.close();
+        HttpURLConnection active=request;
+        if (active!=null) new Thread(active::disconnect,"rail-cancel-request").start();
+        web.removeJavascriptInterface("RailAndroid");
+        web.stopLoading();
+        if (web.getParent() instanceof ViewGroup) ((ViewGroup)web.getParent()).removeView(web);
+        web.destroy();
+        super.onDestroy();
     }
     public class Bridge {
         @JavascriptInterface public void exportBackup(String text){runOnUiThread(()->backups.exportFile(text));}
@@ -113,7 +148,12 @@ public class Main extends Activity {
         @JavascriptInterface public void copyConditions(String value) {
             runOnUiThread(()->{
                 android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("铁程查询条件",value));
+                if(clipboard==null)return;
+                android.content.ClipData clip=android.content.ClipData.newPlainText("铁程查询条件",value);
+                android.os.PersistableBundle extras=new android.os.PersistableBundle();
+                extras.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE,true);
+                clip.getDescription().setExtras(extras);
+                clipboard.setPrimaryClip(clip);
             });
         }
         @JavascriptInterface public void book(){runOnUiThread(()->{
@@ -125,29 +165,65 @@ public class Main extends Activity {
             catch(RuntimeException e){Toast.makeText(Main.this,"请在浏览器中打开 www.12306.cn",Toast.LENGTH_LONG).show();}
         });}
         @JavascriptInterface public void ask(String key,String question,String context){
+            if(closed || !asking.compareAndSet(false,true))return;
             new Thread(()->{
-                HttpURLConnection c=null;
-                try{
-                    c=(HttpURLConnection)new URL("https://api.moonshot.cn/v1/chat/completions").openConnection();
-                    c.setInstanceFollowRedirects(false);
-                    c.setRequestMethod("POST");c.setDoOutput(true);
-                    c.setConnectTimeout(12000);c.setReadTimeout(70000);
-                    c.setRequestProperty("Authorization","Bearer "+key);c.setRequestProperty("Content-Type","application/json");
-                    JSONArray messages=new JSONArray().put(new JSONObject().put("role","system").put("content",context)).put(new JSONObject().put("role","user").put("content",question));
-                    byte[] body=new JSONObject().put("model","kimi-k3.1-pro").put("messages",messages).put("reasoning_effort","low").put("max_completion_tokens",2048).toString().getBytes("UTF-8");
-                    try(OutputStream out=c.getOutputStream()){out.write(body);}
-                    int status=c.getResponseCode();if(status!=200){reply("Kimi 返回 "+status+"，请检查 Moonshot API Key、余额和模型权限。");return;}
-                    StringBuilder s=new StringBuilder();
-                    try(BufferedReader in=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line;while((line=in.readLine())!=null)s.append(line);}
-                    String answer=new JSONObject(s.toString()).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","");
-                    reply(answer.trim().isEmpty()?"Kimi 未返回完整建议，请缩短需求后重试。":answer);
-                }catch(Exception e){reply("暂时无法连接模型服务。你仍可使用本机规划和线路图鉴。");}
-                finally{if(c!=null)c.disconnect();}
-            }).start();
+                try {
+                    reply(askKimi(key,question,context));
+                } catch(Exception e) {
+                    reply("暂时无法连接模型服务。你仍可使用本机规划和线路图鉴。");
+                }
+            },"rail-kimi").start();
         }
     }
-    private void reply(String s){runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript("window.receiveAI("+JSONObject.quote(s)+")",null);});}
+    private String askKimi(String key,String question,String context) throws IOException,JSONException {
+        URL endpoint = new URL("https://api.moonshot.cn/v1/chat/completions");
+        HttpURLConnection c = (HttpURLConnection)endpoint.openConnection();
+        request = c;
+        try {
+            if (closed) throw new IOException("activity closed");
+            c.setUseCaches(false);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(70000);
+            c.setRequestProperty("Authorization","Bearer "+key);
+            c.setRequestProperty("Content-Type","application/json");
+            JSONArray messages = new JSONArray()
+                .put(new JSONObject().put("role","system").put("content",context))
+                .put(new JSONObject().put("role","user").put("content",question));
+            byte[] body = new JSONObject().put("model","kimi-k3.1-pro").put("messages",messages)
+                .put("reasoning_effort","low").put("max_completion_tokens",2048).toString().getBytes("UTF-8");
+            try (OutputStream out=c.getOutputStream()) {out.write(body);}
+            int status=c.getResponseCode();
+            if (status!=200) return "Kimi 返回 "+status+"，请检查 Moonshot API Key、余额和模型权限。";
+            String data;
+            try (Reader in=new InputStreamReader(c.getInputStream(),"UTF-8")) {data=readReply(in);}
+            String answer=new JSONObject(data).getJSONArray("choices").getJSONObject(0)
+                .getJSONObject("message").optString("content","");
+            return answer.trim().isEmpty()?"Kimi 未返回完整建议，请缩短需求后重试。":answer;
+        } finally {
+            request=null;
+            c.disconnect();
+        }
+    }
+    static String readReply(Reader in) throws IOException {
+        StringBuilder result = new StringBuilder();
+        char[] chunk = new char[8192];
+        int count;
+        while ((count=in.read(chunk))!=-1) {
+            if (result.length()+count>1024*1024) throw new IOException("response size limit");
+            result.append(chunk,0,count);
+        }
+        return result.toString();
+    }
+    private void reply(String s) {
+        runOnUiThread(()->{
+            asking.set(false);
+            if (!closed) web.evaluateJavascript("window.receiveAI("+JSONObject.quote(s)+")",null);
+        });
+    }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("window.backToHome()",v->{if(!"true".equals(v))super.onBackPressed();});
+        web.evaluateJavascript("window.backToHome()",v->{if(!closed && !"true".equals(v))super.onBackPressed();});
     }
 }

@@ -21,10 +21,10 @@ function daybookDefaults(t) {
     carriage:t.card?.carriage||'',seat:t.card?.seat||'',gate:t.card?.gate||''};
 }
 function fieldValue(form,name) { return form.elements.namedItem(name).value.trim(); }
-function changeDaybook(id,patch) {
+function changeDaybook(id,patch,redraw=true) {
   const target=record.find(t=>t.id===id);
   if (!target || !persist(record.map(t=>t===target?{...t,...patch}:t))) return false;
-  render();
+  if(redraw)render();
   return true;
 }
 function saveBoardingCard(id, form) {
@@ -115,7 +115,7 @@ function footprintEditor(t) {
     <label>实际乘坐车型（选填）<input name="model" maxlength="50" list="footprintModels" placeholder="输入或选择，如 CR400BF" value="${esc(f.model)}"></label>
     <label>实际乘坐线路<select name="line"><option value="other">其他或待确认 · 仅记录</option><option value="jinghu" ${f.line==='jinghu'?'selected':''}>京沪高铁 · 点亮实际区段</option></select></label>
     <div class="actions"><button class="primary" type="submit">保存乘车足迹</button>${t.footprint?'<button type="button" onclick="removeFootprint('+id+')">移除足迹</button>':''}</div></form></details>`
-    :'<p class="footnote">出行当日可登记实际乘坐区段与车型。</p>');
+    :t.footprint?'<button type="button" onclick="removeFootprint('+id+')">移除足迹</button>':'<p class="footnote">出行当日可登记实际乘坐区段与车型。</p>');
 }
 function boardingCard(t) {
   const id=Number(t.id), c=daybookDefaults(t), today=t.day===offsetDate(0);
@@ -128,7 +128,7 @@ function boardingCard(t) {
     <p class="footnote">检票口以车站大屏为准。${c.verified?'出发时间取自当日该车次本站时刻。':''}</p>
     <details class="diaryDetails"><summary>编辑乘车卡</summary>
     <form class="stack" onsubmit="return saveBoardingCard(${id},this)"><div class="diaryGrid">
-    <label>出发时间<input type="time" name="dep" value="${esc(c.dep)}"></label>
+    <label>出发时间<input type="time" name="dep" value="${esc(c.dep)}" oninput="suggestArrivalDate(this.form,${id})"></label>
     <label>到达时间<input type="time" name="arr" value="${esc(c.arr)}" oninput="suggestArrivalDate(this.form,${id})"></label>
     <label>到达日期<input type="date" name="arrDay" min="${esc(t.day)}" value="${esc(c.arrDay||t.day)}" data-user-day="${t.card?.arrDay?'yes':''}" oninput="this.dataset.userDay='yes'"></label>
     <label>检票口备注<input name="gate" maxlength="60" placeholder="以车站大屏为准" value="${esc(c.gate)}"></label>

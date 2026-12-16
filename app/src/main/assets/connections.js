@@ -59,13 +59,16 @@ function transferSummary(prev,next) {
     kind=ca&&cb?(ca===cb?'同城跨站换乘':'跨城衔接'):'跨站 · 城市待核对';
   }
   const mins=arrival===null||departure===null?null:departure-arrival;
-  const interval=mins===null?'换乘间隔待补时刻':mins<0?'时刻冲突 · 后段提前 '+(-mins)+' 分钟发车':'换乘间隔 '+mins+' 分钟';
+  let interval='换乘间隔待补时刻';
+  if (mins===0) interval='时刻冲突 · 换乘间隔 0 分钟';
+  else if (mins<0) interval='时刻冲突 · 后段提前 '+(-mins)+' 分钟发车';
+  else if (mins>0) interval='换乘间隔 '+mins+' 分钟';
   return {kind,interval,mins,stations:from===to?prev.to:prev.to+' → '+next.from};
 }
 function connectionTimeline(legs) {
   return legs.map((t,i)=>{
     const c=daybookDefaults(t), gap=i?transferSummary(legs[i-1],t):null;
-    const join=gap?`<div class="connGap ${gap.mins<0?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span></div>`:'';
+    const join=gap?`<div class="connGap ${gap.mins!==null&&gap.mins<=0?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span></div>`:'';
     return join+`<div class="connStop"><strong>${esc(t.train||'车次待选')}　${esc(t.from)} → ${esc(t.to)}</strong>
     <span>出发　${esc(t.day)}　${esc(c.dep||'待填')}${c.dep?' · '+(c.verified?'时刻表':'手填'):''}</span>
     <span>到达　${esc(c.arrDay||'')}　${esc(c.arr||'待填')}${c.arr?' · '+(c.arrVerified?'时刻表':'手填'):''}</span>
@@ -168,6 +171,8 @@ function shareLegLines(t,includeSeat) {
 function openShareCard(id,group=false) {
   const legs=group?(groupedConnections().get(id)||[]):record.filter(t=>t.id===id);
   if (!legs.length) return;
+  try {checkBackupPrivacy(legs.map(t=>shareLegLines(t,true)));}
+  catch {msg('行程卡中可能含有密钥，请移除后再分享');return;}
   const d=railDialog('shareCard');
   d.setAttribute('aria-label','行程分享预览');
   d.innerHTML=`<div class="row"><h2>分享行程卡</h2><button onclick="closeRailDialog(this.closest('dialog'))">关闭</button></div>

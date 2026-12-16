@@ -86,6 +86,19 @@ function mountMap(canvas){
  canvas.onpointerup=e=>{ptr.delete(e.pointerId);if(!moved)pick(...point(e));};canvas.onpointercancel=e=>ptr.delete(e.pointerId);
  canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.4:1/1.4,...point(e));};
  const detachSheet=mountRailSheet(canvas.closest('.railFrame'));const ob=new ResizeObserver(draw);ob.observe(canvas);overviewImage.onload=draw;paint();
- return {draw,zoom,fit(b){if(searchLeg)setRailSheet(1);W=canvas.clientWidth;H=canvas.clientHeight;camera.lon=(b[0]+b[2])/20000;camera.lat=(b[1]+b[3])/20000;camera.z=Math.max(1,Math.min(150,Math.min(W/((b[2]-b[0])/10000+.3),H/((b[3]-b[1])/8000+.3))*.78/Math.min(W/67,H/48)));},dispose(){stale=true;detachSheet();ob.disconnect();cancelAnimationFrame(raf);}};
+ return {draw,zoom,fit(b){
+  if(searchLeg)setRailSheet(1);
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  if(!W||!H)return;
+  camera.lon=(b[0]+b[2])/20000;camera.lat=(b[1]+b[3])/20000;
+  camera.z=Math.max(1,Math.min(150,Math.min(W/((b[2]-b[0])/10000+.3),H/((b[3]-b[1])/8000+.3))*.78/Math.min(W/67,H/48)));
+ },dispose(){
+  stale=true;
+  if(overviewImage.onload===draw)overviewImage.onload=null;
+  detachSheet();
+  ob.disconnect();
+  cancelAnimationFrame(raf);
+  buffer.width=buffer.height=0;
+ }};
 }
 
