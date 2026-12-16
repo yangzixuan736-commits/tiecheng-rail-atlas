@@ -3,7 +3,7 @@
 function museumLaunch(){
  return '<button class="m8Launch" onclick="openMuseum08()"><span><small>TRAIN STUDIO　/　360°</small><b>进入列车博物馆</b><em>整列旋转 · 车厢漫游 · 双车对比</em></span><svg viewBox="0 0 92 72" fill="none" aria-hidden="true"><path d="M8 49 53 65 87 43M8 42 53 58 87 36" stroke="#48e5ff"/><path d="M12 39Q16 8 51 11L84 21V44L54 53 14 42Z" fill="#133b5f" stroke="#5aeaff"/><path d="m14 34 39 11 31-9M23 21 54 30v11L17 30Z" stroke="#f4faff"/><path d="m54 30 30-7v9l-30 8Z" fill="#52d9fc"/></svg></button>';
 }
-function openMuseum08(initial){
+function openMuseum08(initial,preview){
  const stock=[
   ['CR400AF','复兴号 · 红神龙','中车青岛四方',350,'208.95','3.36 × 4.05','4M4T','CR400AF-1',0xc62545,'银灰车体与红色腰线，车鼻向前流畅收束。'],
   ['CR400BF','复兴号 · 金凤凰','中车长客等',350,'209.06','3.36 × 4.05','4M4T','CR400BF-1',0xd0a255,'前窗黑色面罩更宽，金色线条从车头延伸到侧身。'],
@@ -14,11 +14,11 @@ function openMuseum08(initial){
   ['韶山8','电力机车','株洲电力机车厂',170,'17.516','','Bo-Bo','韶山8型电力机车',0x3974c5,'双端司机室、车顶受电弓和双转向架，车体比东风4B短。'],
   ['25B 型','绿皮客车 · 硬座','浦镇车辆厂等',120,'25.5','','无动力客车','中国铁路25B型客车',0x248155,'深绿色车体、黄色腰线与成排车窗。实际开行时由机车牵引。']
  ];
- const d=railDialog('museum08');
- d.setAttribute('aria-label','列车博物馆');
+ const d=preview?null:railDialog('museum08');
+ if(d)d.setAttribute('aria-label','列车博物馆');
  let left=Math.max(0,stock.findIndex(a=>a[0]===initial)),right=left===1?0:1,mode='car',yaw=-.91,pitch=.2,zoom=1;
  let running='',frame=0,elapsed=0,last=0,paused=false,door=0,shift=0,closed=false;
- const textures=new Map();
+ const textures=preview?.cache||new Map();
  let spread=0,lamp=0,part='shell';
  const parts={
    shell:['车头','拖动滑杆查看车壳、车门和转向架，部件间距为教学示意。'],
@@ -63,6 +63,7 @@ function openMuseum08(initial){
    d.innerHTML=`<div class="m8Wrap">
     <div class="m8Head"><div><small>TRAIN STUDIO　/　3D</small><h2>列车博物馆</h2></div><button data-act="close" aria-label="关闭博物馆">关闭</button></div>
     <button class="m8Cab12" data-act="cab"><span>沉浸驾驶室 · 京沪印象</span><strong>上车 ›</strong></button>
+    <div class="m8New"><button data-act="hall">博物馆导览</button><button data-act="walk">车厢漫游</button><button data-act="size">同比例对比</button></div>
     <div class="m8Tabs">${['车头','整列','车内','对比'].map((x,i)=>'<button data-act="'+scenes[i]+'" aria-pressed="'+(mode===scenes[i])+'">'+x+'</button>').join('')}</div>
     ${inside?'<div class="m8Seats">'+coach.map((x,i)=>'<button data-cabin="'+i+'" aria-pressed="'+(cabin===i)+'">'+x+'</button>').join('')+'</div>':'<div class="m8Choice">'+selector('left',left,-1)+(duo?selector('right',right,left):'')+'</div>'}
     <div class="m8Columns ${duo?'m8Pair':''}">${stage(left,'left')}${duo?stage(right,'right'):''}</div>
@@ -99,6 +100,11 @@ function openMuseum08(initial){
    yaw=mode==='inside'?(cabin?-.58:-1.25):mode==='all'?-.25:mode==='compare'?-1.03:-.91;
    pitch=mode==='inside'?.46:mode==='all'?.16:.2;
  }
+ if(preview){
+   mode=preview.all?'all':'car';yaw=preview.yaw??-.94;pitch=preview.pitch??.18;
+   zoom=preview.zoom||1;lamp=preview.lamp||0;
+   paint(preview.canvas,left);return true;
+ }
  d.onchange=e=>{
    if(e.target.dataset.side==='left')left=+e.target.value;else right=+e.target.value;
    if(left===right)right=left===0?1:0;
@@ -107,6 +113,13 @@ function openMuseum08(initial){
  d.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const act=b.dataset.act;
+   if(['hall','walk','size'].includes(act)){
+     if(running){paused=true;last=0;d.querySelector('[data-act="'+running+'"]').textContent='继续';}
+     if(act==='hall')openMuseum13();
+     if(act==='walk')openInterior13(cabin?cabin-1:0);
+     if(act==='size')museum13.compare(left);
+     return;
+   }
    if(act==='cab'){
      if(running){paused=true;last=0;d.querySelector('[data-act="'+running+'"]').textContent='继续';}
      openCab12();return;
@@ -165,9 +178,9 @@ function openMuseum08(initial){
 
  // Lightweight depth-buffered triangles. The same projection works without WebGL.
  function paint(canvas,id){
-   const cw=canvas.clientWidth,ch=canvas.clientHeight;
+   const cw=canvas.clientWidth||canvas.width,ch=canvas.clientHeight||canvas.height;
    if(!cw||!ch)return;
-   const factor=Math.min(Math.max(1.6,devicePixelRatio||1),running?1.05:1.8,940/cw,document.body.classList.contains('eco11')?1:2);
+   const factor=preview?.factor??Math.min(Math.max(1.6,devicePixelRatio||1),running?1.05:1.8,940/cw,document.body.classList.contains('eco11')?1:2);
    const w=Math.round(cw*factor),h=Math.round(ch*factor);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),rgba=img.data,zbuf=new Float32Array(w*h);
@@ -177,15 +190,21 @@ function openMuseum08(initial){
    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
    const nearDoor=running==='door';
    const under=part==='under',roof=part==='roof',joint=part==='joint';
-   const center=under?-4.16:roof?24.4:joint?6.08:inside?0:all?(cars-1)*6.1:nearDoor?(modern?-2.5:id===7?-5:7):modern?-3.5:id===4?.2:0;
+   const center=preview?.single?(id===4?-.01:-.1):under?-4.16:roof?24.4:joint?6.08:inside?0:all?(cars-1)*6.1:nearDoor?(modern?-2.5:id===7?-5:7):modern?-3.5:id===4?.2:0;
    const length=under?2:roof?2.9:joint?2.88:inside?6:all?cars*12.2:nearDoor?4:modern?6.8:13;
    const height=under?1.27:roof?1.82:joint?2.38:inside?3.7:all?3:nearDoor?2.3:modern?2.4+spread*2:3.1;
-   const depth=all?215:inside?14:modern?13:23;
-   const scale=zoom*Math.min(w*.9/(length*Math.abs(cy)+(inside?3.6:2.25)*Math.abs(sy)),h*.77/(height+Math.abs(sy*sp)*length*.72));
+   const depth=preview?.ortho?1e5:all?215:inside?14:modern?13:23;
+   const scale=preview?.scale||zoom*Math.min(w*.9/(length*Math.abs(cy)+(inside?3.6:2.25)*Math.abs(sy)),h*.77/(height+Math.abs(sy*sp)*length*.72));
    const focus=under?.55:roof?2.08:inside?1.2:modern?.98+spread*.66:1.05;
    const keyLight=lamp*.085;
+   // x spans 97.6 model units for the full eight-car set. One scene unit
+   // represents two metres. Scale each axis against the stated envelope.
+   const fx=inside?1:modern?Number(stock[id][4])/195.2:[29.2/23.72,21.1/20.6,17.516/16.96,25.5/23.92][id-4];
+   const fy=!inside&&modern?(id===2?3.7:4.05)/(2*[1.81,1.82,1.78,1.81][id]):1;
+   const fz=!inside&&modern?(id===2?3.38:3.36)/3.28:1;
    function project(x,y,z,u=0,v=0,light=1){
      x-=center;y-=focus;
+     x*=fx;y*=fy;z*=fz;
      const k=x*sy+z*cy;
      const f=depth/(depth-k*cp-y*sp);
      return [w*.5+(x*cy-z*sy)*f*scale,h*.54-(y*cp-k*sp)*f*scale,f,u,v,light];
@@ -237,7 +256,7 @@ function openMuseum08(initial){
    }
    if(inside)interior();else train();
    // Project the visible fragments back through the plane of the dark floor.
-   if(!inside&&!all&&!running&&pitch>.04&&!document.body.classList.contains('eco11')){
+   if(!preview&&!inside&&!all&&!running&&pitch>.04&&!document.body.classList.contains('eco11')){
      for(let n=0;n<w*h;n++){
        const f=zbuf[n];if(!f)continue;
        const dz=depth*(1-1/f),dy=(h*.54-((n/w)|0))/(f*scale),elevation=dy*cp+dz*sp+focus+.18;
@@ -250,13 +269,13 @@ function openMuseum08(initial){
        rgba[ix+3]=60/(1+elevation*1.7);
      }
    }
-   canvas.parentNode.style.setProperty('--key-pos',50+lamp*42+'%');
+   if(!preview)canvas.parentNode.style.setProperty('--key-pos',50+lamp*42+'%');
    ctx.putImageData(img,0,0);
 
    function train(){
      const origin=all?-10:Math.floor(center)-20,end=all?cars*12.2:Math.floor(center)+35;
      // Keep rail segments short so sections behind the camera can be culled.
-     for(let x=origin;x<end;x+=5){
+     for(let x=origin;x<end&&!preview?.floating;x+=5){
        for(const z of [-.6,.6])box(x,-.04,z-.04,5,.05,.08,0x8aabbf);
        box(x,-.18,-1.14,5,.05,2.28,0x283f55);
        for(let i=0;i<8;i++)box(x+i*.625+shift%.625,-.13,-.9,.13,.09,1.8,0x546775);
@@ -270,6 +289,7 @@ function openMuseum08(initial){
        }
      }
      for(let j=0;j<cars;j++){
+       if(preview?.single&&j>0)break;
        if(!all&&j>=3)break;
        const x=j*12.2;
        if(roof&&j<2)continue;
@@ -504,7 +524,7 @@ function openMuseum08(initial){
      cylinder(a-.1,1.755,0,.12,.075,0xffefba);
      if(electric){panto(-2.45);panto(2.45);}
      else{box(-.2,1.97,-.39,.66,.14,.78,0x27323d);box(1.65,1.97,-.59,1.72,.1,1.18,0x4d6373);}
-     box(length/2,.54,-.2,6.1-length/2,.22,.4,0x384655);
+     if(!preview?.single)box(length/2,.54,-.2,6.1-length/2,.22,.4,0x384655);
 
    }
    function interior(){

@@ -38,7 +38,7 @@ const data12=(()=>{
  local=null;
  let unsaved=false;
  function flush(){unsaved=!write(key,[...notes]);}
- const upcoming=()=>record.filter(t=>t.train&&date(t.day)&&(t.day>=offsetDate(0)||t.card?.arrDay>=offsetDate(0))).sort((a,b)=>a.day.localeCompare(b.day));
+ const upcoming=()=>record.filter(t=>!window.cancelled13?.(t)&&t.train&&date(t.day)&&(t.day>=offsetDate(0)||t.card?.arrDay>=offsetDate(0))).sort((a,b)=>a.day.localeCompare(b.day));
  function prune(){
    const active=new Set(upcoming().map(signature));
    let changed=false;
@@ -146,7 +146,7 @@ const data12=(()=>{
          <div class="bars12">${rows.map(r=>`<button data-day="${r.day}" aria-pressed="${r.day===selected}"><span>${r.day.slice(5)} 周${'日一二三四五六'[new Date(r.day).getUTCDay()]}</span><i><i style="width:${r.ratio}%"></i></i><b>${number(r.all)}</b><small class="${r.status==='已收录'?'':'warnD12'}">${r.status}</small></button>`).join('')}</div>
          <section class="card12"><b>${selected} 始发</b><p>G ${number(f.count(selected,'G'))}　D / C ${number(f.count(selected,'GDC')-f.count(selected,'G'))}　其他 ${number(f.count(selected)-f.count(selected,'GDC'))}</p></section>
          <p>按始发日统计，跨夜车按实际乘车日查找。少于包内同类单日峰值一半标为「较少」。资料齐全程度以 12306 为准，缺失不代表停运。</p>
-         <button class="wide primary" data-update>时刻更新与恢复</button>`;
+         <button class="wide primary" data-update>时刻更新与恢复</button>${typeof plan13==='object'?'<button class="wide" onclick="openCross13()">多源核对与更新记录</button>':''}`;
        zone.onchange=e=>{const x=e.target;if(!x.checkValidity())return;if(x.name==='day')day=selected=x.value;else mode=x.value;draw();};
      }else if(tab==='changes'){
        const rows=upcoming().sort((a,b)=>Number(!!notes.get(signature(b))&&!notes.get(signature(b)).seen)-Number(!!notes.get(signature(a))&&!notes.get(signature(a)).seen));
@@ -185,12 +185,13 @@ const data12=(()=>{
            list=rail10.history(day,from,to,fare.code);
          }
          const box=q('.history12');
-         if(!list.length||!codes.includes(fare.code)){box.innerHTML='<p>暂无匹配查价记录。仅支持含今天在内 15 天内同日始发到达的 G / D / C，实际票价请查 12306。</p>';return;}
+         const line=typeof plan13==='object'?plan13.trend(day,from,to,fare.code,seat,list):'';
+         if(!list.length||!codes.includes(fare.code)){box.innerHTML=line+'<p>暂无匹配查价记录。仅支持含今天在内 15 天内同日始发到达的 G / D / C，实际票价请查 12306。</p>';return;}
          const top=list[0],prev=list.slice(1).find(p=>p.trainNo===top.trainNo&&p.dep===top.dep&&p.arr===top.arr&&p.price?.[seat]);
          const delta=prev&&top.price?.[seat]?(top.price[seat]-prev.price[seat])/10:null;
          box.innerHTML=`<section class="head12"><div class="split12"><b>${esc(fare.code)}　${rail10.seats[seat]}</b><strong>${fmt(rail10.fare(top,seat))}</strong></div>
           <p>${delta===null?'缺少两次可比报价':delta===0?'与上次相同':'较上次'+(delta<0?'下降 ':'上涨 ')+fmt(Math.abs(delta))}</p>
-          <small>只比较同一列车编号和到发时刻。无票价不按零元计。</small></section>
+          <small>只比较同一列车编号和到发时刻。无票价不按零元计。</small></section>${line}
           ${list.map(p=>`<section class="card12"><div class="split12"><b>${fmt(rail10.fare(p,seat))}</b><span class="${rail10.stale(p.at)?'warnD12':''}">${p.snapshot?'内置 · ':''}${!p.price?.[seat]?'未取得报价':rail10.stale(p.at)?'已过期':'15 分钟内'}</span></div>
           <small>${sourceLink(p.url,'12306')} · ${new Date(p.at+28800000).toISOString().slice(0,19).replace('T',' ')}</small><small>${p.dep?p.dep+' → '+p.arr:'该次查询未返回此车次'}</small></section>`).join('')}`;
        }
@@ -235,7 +236,7 @@ const data12=(()=>{
    d.addEventListener('close',()=>{seq++;window.removeEventListener('schedule11change',update);},{once:true});
    draw();
  }
- const selectedTrip=id=>record.find(r=>r.id===Number(id))||trip;
+ const selectedTrip=id=>record.find(r=>r.id===Number(id)&&!window.cancelled13?.(r))||trip;
  const minute='type="number" min="0" max="600" step="1"';
  const yuan='type="number" min="0" max="100000" step="0.01" placeholder="元"';
  const loc='maxlength="24" list="loc12" autocomplete="off"';

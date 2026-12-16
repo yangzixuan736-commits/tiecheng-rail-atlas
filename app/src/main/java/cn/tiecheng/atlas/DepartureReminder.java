@@ -103,7 +103,7 @@ public class DepartureReminder extends BroadcastReceiver {
             for (int i=0;i<rows.length();i++) {
                 JSONObject input=rows.getJSONObject(i);
                 String id=input.optString("id");
-                if (!id.matches("[as]?[1-9][0-9]{0,15}")) continue;
+                if (!id.matches("[asp]?[1-9][0-9]{0,15}")) continue;
                 int lead=input.optInt("lead");
                 if (id.startsWith("a") ? (lead<1||lead>1440) : (lead!=5 && lead!=15 && lead!=30 && lead!=60)) continue;
                 try {
@@ -155,21 +155,22 @@ public class DepartureReminder extends BroadcastReceiver {
                     if (!("exact".equals(status)||"approx".equals(status)) || intent.getLongExtra("target",-1)!=row.getLong("target"))return;
                     if (row.getLong("departure")<=System.currentTimeMillis()) {save(c,id,row,"late");return;}
                     if(!allowed(c)) {save(c,id,row,"blocked");return;}
-                    boolean arrival=id.startsWith("a"),scene=id.startsWith("s");
-                    String title=scene?"铁程 · 车窗风景":arrival?"铁程 · 到站提醒":"铁程 · 出发提醒";
-                    Intent open=new Intent(c,Main.class).setAction(OPEN).setData(Uri.parse("tiecheng://card/"+(arrival||scene?id.substring(1):id)))
+                    boolean arrival=id.startsWith("a"),scene=id.startsWith("s"),sale=id.startsWith("p");
+                    String title=sale?"铁程 · 车票开售":scene?"铁程 · 车窗风景":arrival?"铁程 · 到站提醒":"铁程 · 出发提醒";
+                    Intent open=new Intent(c,Main.class).setAction(OPEN).setData(Uri.parse("tiecheng://card/"+(arrival||scene||sale?id.substring(1):id)))
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     PendingIntent tap=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                     String train=row.optString("train");
                     String station=row.getString("from");
                     if(!station.endsWith("站")) station+="站";
                     String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+(arrival?" 计划到达":" 发车");
+                    if(sale)text=station+" · "+row.getString("dep")+" 起售，请打开 12306 核对并购票";
                     if(scene)text=row.getString("from")+" · 预计 "+row.getString("dep")+" 附近经过，按计划估算";
                     Notification hidden=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setContentTitle(title).setContentText("解锁后查看乘车卡").build();
                     Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setContentTitle(title).setContentText(text).setContentIntent(tap)
-                        .setStyle(new Notification.BigTextStyle().bigText(arrival||scene?text:text+"\n出行检查 · 核对出发站、证件、充电器和随身行李"))
+                        .setStyle(new Notification.BigTextStyle().bigText(arrival||scene||sale?text:text+"\n出行检查 · 核对出发站、证件、充电器和随身行李"))
                         .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden)
                         .setAutoCancel(true).setShowWhen(true).setTimeoutAfter(Math.max(1000,row.getLong("departure")-System.currentTimeMillis())).build();
                     notifications(c).notify(id,1,n);

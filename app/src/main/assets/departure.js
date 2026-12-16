@@ -14,6 +14,7 @@ function toggleFavoriteRoute(from,to){
  try{checkBackupPrivacy(next);}catch{msg('收藏内容中可能含有密钥，请移除后再保存');return;}
  try{localStorage.setItem(favoriteStorage,JSON.stringify(next));}catch{msg('本机空间不可用，收藏未保存');return;}
  favoriteRoutes=next;
+ if(typeof panels13==='object')panels13.sync(record);
  rememberRailWrite('favorites',next);
  // Refresh only the controls so an open carriage or seat editor keeps its input.
  for(const btn of document.querySelectorAll('.favToggle')){const on=favoriteIndex(btn.dataset.from,btn.dataset.to)>=0;btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'★ 已收藏':'☆ 收藏路线';}
@@ -67,14 +68,14 @@ function nextDepartureCard(data){
  const {t,card}=selected;
  const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard()">
    ${items.map(item=>`<option value="${Number(item.t.id)}" ${item===selected?'selected':''}>${item.t.day===today?'':esc(item.t.day.slice(5))+' '}${esc(item.card.dep||'时间待填')} · ${esc(item.t.from)} → ${esc(item.t.to)}</option>`).join('')}</select>`:'';
- return `<div class="todayTicket" data-today-id="${Number(t.id)}">
+ return `<div class="todayTicket" data-minute="${now}" data-phase="${selected.phase}" data-today-id="${Number(t.id)}">
    <div class="todayTop"><b>${t.day===today?'今日乘车':'跨日乘车'}</b><span>${esc(t.day)} 出发</span></div>
    ${choices}
    <div class="todayLead"><div><small>出发站</small><strong>${esc(displayStation(t.from))}</strong></div>
    <div><small>发车时间</small><strong>${esc(card.dep||'待填写')}</strong></div></div>
    <p>${esc(t.train||'车次待填')}　→　${esc(displayStation(t.to))}</p>
    ${journeyClock(t,card,now)}
-   ${typeof todayBar09==='function'?todayBar09(t,card):''}
+   ${typeof trips13==='object'?trips13.scene(t,card,now):typeof todayBar09==='function'?todayBar09(t,card):''}
    <div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
    <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div></div>`;
 }

@@ -27,13 +27,13 @@ const dash12=(()=>{
    <div class="shortcuts08">${[30,31,32,14].map(i=>quick08(...shortcuts09[i])).join('')}</div>
    <div class="panel11"><div class="head11"><h2>沿途探索</h2><button onclick="openAtlas12()">未乘区段 ›</button></div>
    <div class="panelGrid11">${[26,15,19,23,22,6,7,5].map(i=>quick08(...shortcuts09[i])).join('')}</div></div>
-   ${row([['探索勋章','collect12.badges()'],['列车博物馆','openMuseum08()']])}${journalGlance()}</div>`;}
+   ${row([['全景地图','openMaps13()'],['补线旅行','openGap13()'],['3D 博物馆','openMuseum13()'],['摄影作品馆','openGallery13()'],['列车仪表盘','openGps13()'],['铁路百科','openWiki13()']])}${row([['探索勋章','collect12.badges()'],['列车博物馆','openMuseum08()']])}${journalGlance()}</div>`;}
  function explore(today){return `<div class="homeScreen exploreHome12">${homeSky08()}<div class="departureTitle"><div class="radio11"><i></i> TIECHENG　/　DISCOVER</div><h1>铁路探索</h1><span>${formatHeroDate(offsetDate(0))}</span></div>${switcher(true)}
    <div id="todayTrip">${today}</div>${dataBadge12()}${hub()}${discovery09()}</div>`;}
- function depart(){return `<section class="panel11 fast12"><div class="head11"><h2>出行助手</h2><button onclick="openData12()">数据中心 ${railIcon('angle')}</button></div>
-   <div class="panelGrid11">${[26,35,34].map(i=>quick08(...shortcuts09[i])).join('')}${quick08('swap','误车应急','openRescue12()')}</div>
-   <details><summary>更多工具</summary>${row([['查车站','hubShortcut08(false)'],['提前到站','openLeave11()'],['行李寄存','openStorage12()'],['通勤助手','openCommute12()'],['摄影助手','openPhoto12()'],['安卓检测','journey12.health()'],['专题地图','openAtlas12()'],['全程规划','openDoor08()']])}</details></section>`;}
- function my(){return row([['车型收藏册','collect12.open()'],['探索勋章','collect12.badges()'],['安卓运行检测','journey12.health()'],['铁路数据中心','openData12()']]);}
+ function depart(){return `<section class="panel11 fast12"><div class="head11"><h2>出行助手</h2><button onclick="center13()">全部服务 ${railIcon('angle')}</button></div>
+   <div class="panelGrid11">${[['date','一日往返','openDay13(question)'],['swap','换乘计时','openTransfer13()'],['ticket','核对车票','openAudit13()'],['bag','出行资料','openKit13()']].map(v=>quick08(...v)).join('')}</div>
+   <details><summary>更多工具</summary><div class="panelGrid11">${[26,35,34].map(i=>quick08(...shortcuts09[i])).join('')}${quick08('swap','误车应急','openRescue12()')}</div>${row([['查车站','hubShortcut08(false)'],['提前到站','openLeave11()'],['行李寄存','openStorage12()'],['通勤助手','openCommute12()'],['摄影助手','openPhoto12()'],['安卓检测','journey12.health()'],['专题地图','openAtlas12()'],['全程规划','openDoor08()']])}</details></section>`;}
+ function my(){return row([['全部服务','center13()'],['收藏备份','openArchive13()'],['桌面组件','openPanels13()'],['软件更新','openRelease13()'],['车型收藏册','collect12.open()'],['探索勋章','collect12.badges()'],['安卓运行检测','journey12.health()'],['铁路数据中心','openData12()']]);}
  return {explore,exploring,flip,mic,depart,my,switcher};
 })();
 function openStorage12(id){

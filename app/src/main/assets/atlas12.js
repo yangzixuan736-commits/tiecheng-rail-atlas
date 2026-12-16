@@ -8,7 +8,7 @@ const atlas12=(()=>{
  const config={...defaults},inks=['speed','trunk','branch','yard'];
  function apply(v){
   for(const n of inks)if(typeof v[n]==='string'&&/^#[0-9a-f]{6}$/i.test(v[n]))config[n]=v[n];
-  if(['sat','ink','navy'].includes(v.background))config.background=v.background;
+  if(['sat','ink','navy','night'].includes(v.background))config.background=v.background;
   if(Number.isInteger(v.alpha)&&v.alpha>=15&&v.alpha<=100)config.alpha=v.alpha;
   if(typeof v.labels==='boolean')config.labels=v.labels;
   inks.forEach((k,i)=>{railInk[i+1]=config[k]});
@@ -237,6 +237,7 @@ const atlas12=(()=>{
        '<progress max="'+r.total+'" value="'+r.count+'"></progress>'+area+
        '<div class="a12legend"><b>━ 已乘</b><i>┄ 待探索</i><span>参考节点</span></div>'+
        (r.gaps.length?'<h3>尚缺 '+r.gaps.length+' 段连续区间</h3>'+r.gaps.map(([a,b],i)=>'<button data-gap="'+i+'"><span>'+esc(r.names[a]+' → '+r.names[b])+'</span><b>规划 ›</b></button>').join(''):'<h3>参考区段已全部点亮</h3>')+
+       (!isCustom&&r.gaps.length?'<button class="wide primary" onclick="openGap13(\''+r.id+'\')">补线旅行 · 查看车次与预算</button>':'')+
        hint(isCustom?'按所查始发日与本人同一车次、上车日、实际上下车站匹配，仅表示相邻停靠站之间的乘车记录。':'在「我的」登记实际乘车区段。京沪、京广按已选线路匹配，其他线路请在下方关联。仅统计列出的主要节点，虚线为站间示意。')+
        (subs.length?'<details><summary>关联已乘线路 · '+subs.length+'</summary>'+subs.map(({t,candidates},i)=>'<label>'+esc(t.day+' · '+t.footprint.from+' → '+t.footprint.to)+'<select data-owner="'+i+'"><option value="">未确认线路</option>'+candidates.map(c=>'<option value="'+c.id+'" '+(assigned.get(keyFor(t))===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>').join('')+'<p>请按实际路径选择。关联仅存本机。</p></details>':'')+
        '<details '+(isCustom?'open':'')+'><summary>按任意已收录车次查看缺口</summary><form><label>列车始发日期<input type="date" value="'+esc(custom?.[4]||offsetDate(0))+'" required></label><label>车次号<input value="'+esc(custom?.[0]||trip.train||'G1')+'" maxlength="6" required></label><button>查该车次</button></form><p role="status"></p></details>'+
@@ -250,7 +251,7 @@ const atlas12=(()=>{
      };
      q('.choice').onchange=e=>{line=+e.target.value;near=true;missing()};
      q('[data-scope]').onclick=()=>{near=!near;missing()};
-     all('[data-gap]').forEach(b=>b.onclick=()=>{const [i,j]=r.gaps[b.dataset.gap];plan(r.names[i],r.names[j]);});
+     all('[data-gap]').forEach(b=>b.onclick=()=>{const [i,j]=r.gaps[b.dataset.gap];if(!isCustom&&typeof openGap13==='function')openGap13(r.id,i,j);else plan(r.names[i],r.names[j]);});
      all('[data-owner]').forEach(s=>s.onchange=()=>{
        const {t}=subs[s.dataset.owner];assigned.set(keyFor(t),s.value);
        const ids=new Set(rides.map(keyFor));
@@ -416,7 +417,7 @@ const atlas12=(()=>{
    }
    d.querySelectorAll('[data-tab12]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab12;show()});show();
  }
- return {open,config,satellite,coverage,routes,height};
+ return {open,config,satellite,coverage,routes,height,point,apply,anchors,full};
 })();
 function openAtlas12(tab){atlas12.open(tab);}
 

@@ -101,7 +101,7 @@ function quickLaunch11(){
 }
 function upcoming11(){
  if(!record.length)return '';
- const next=record.filter(t=>t.day>offsetDate(0)).map(t=>({t,c:daybookDefaults(t)}))
+ const next=record.filter(t=>t.day>offsetDate(0)&&!(typeof trips13==='object'&&trips13.closed(t))).map(t=>({t,c:daybookDefaults(t)}))
  .filter(r=>serviceMinutes(r.c.dep)!=null).sort((a,b)=>(a.t.day+a.c.dep).localeCompare(b.t.day+b.c.dep))[0];
  if(!next)return '';
  const {t,c}=next;

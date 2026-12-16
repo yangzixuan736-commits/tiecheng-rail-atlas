@@ -25,7 +25,7 @@ function railMapScreen(){
    <button class="atlasInfo${Object.values(mapLayers).includes(false)?' filtered':''}" onclick="openMapKey()" aria-label="地图图层、图例与来源"><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>图层</button>
   </div>
   <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button onclick="openAtlas08()" class="planet08">${railIcon('globe')}地球</button><button onclick="openRange09()" class="planet08">出行圈</button><button onclick="openReplay11()" class="planet08">沙盘</button></div>
-  <div class="atlasDock12"><small id="creditSat12"></small><button onclick="openAtlas12()">${railIcon('atlas')}地图专题</button></div>
+  <div class="atlasDock12"><small id="creditSat12"></small><div class="m13entries"><button onclick="openGap13()">补线旅行</button><button onclick="openMaps13()">${railIcon('atlas')}探索地图</button><button onclick="openAtlas12()">线路专题</button></div></div>
   <div class="atlasBottom">
    <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>
    <div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div>
@@ -128,6 +128,7 @@ function openMapKey(){
  d.innerHTML=`<div class="row"><h2 id="mapLayerTitle">地图图层</h2><button class="keyReset" onclick="resetMapLayers()">全部开启</button></div>
    <div class="atlasKeys">${Object.keys(mapLayerNames).map(name=>mapLayerButton(name)).join('')}</div>
    <button class="wide" onclick="this.closest('dialog').close();openAtlas12('style')">卫星底图 · 线路配色 · 透明度 ›</button>
+   <button class="wide" onclick="this.closest('dialog').close();openMaps13('region')">分省载入高清图层 ›</button>
    <p class="keepSelection"><i></i>已选线路和区段始终高亮</p>
    <p>放大后依次显示支线、车站和站场轨道。</p>
    <details><summary>数据来源与覆盖范围</summary><p>${fmt(network.count)} 段轨迹，${fmt(network.names.length-1)} 个线路名称。</p><p>轨迹及站点来自 © OpenStreetMap 贡献者，按 ODbL 1.0 授权。使用 HDX 的 CHN、HKG、MAC、TWN 区域快照（2026 年 10–11 月），不同区域包边缘可能重叠。线路名称按原始名称去重，可能含别名和场站线。轨道分类依据名称和地理跨度。省级轮廓来自 Natural Earth（公有领域）。</p><p><a href="https://data.humdata.org/dataset/hotosm_chn_railways">HDX 铁路数据</a> · <a href="https://www.openstreetmap.org/copyright">OSM 许可</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">底图来源</a></p></details>

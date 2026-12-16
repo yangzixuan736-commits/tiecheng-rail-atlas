@@ -97,13 +97,13 @@
 
 ## 铁路车站图片
 
-2026 年 12 月 12 日整理，12 月 15 日补充按需缩略图元数据。共收录 2,081 个铁路车站的图片来源链接，其中 90 站附有可离线查看的缩略图，覆盖京沪高铁 23 个车站。另有 1,991 站附按需下载地址，图片文件未打入应用包。开源版规划索引精选 66 站，与图片索引覆盖范围不同。
+2026 年 12 月 12 日整理，12 月 16 日补充离线缩略图。共收录 2,081 个铁路车站的图片来源链接，其中 251 站附有可离线查看的缩略图，覆盖京沪高铁 23 个车站。另有 1,830 站附按需下载地址，图片文件未打入应用包。开源版规划索引精选 66 站，与图片索引覆盖范围不同。
 
 图源包括 [维基共享资源](https://commons.wikimedia.org/)、[Wikidata P18](https://www.wikidata.org/wiki/Property:P18) 以及中文和英文维基百科列出的开放图片。索引优先按站名结合位置、车站代码或铁路车站说明匹配。按需图片由程序匹配，未逐一人工核图，部分图片展示站台、列车或站内设施。车站改建后外观和入口可能改变，乘车请以现场指引为准。
 
 按需图片采用维基共享资源提供的 500 或 330 像素缩略图。每张图片的原始文件页面、作者及许可信息和缩略图地址见 `stationphotos.js` 中对应站名下的 `url`、`credit`、`licenseUrl`（如有）和 `thumb`。按需下载由用户发起，缩略图缓存在本机，图片版权和许可独立于代码的 MIT 许可。
 
-下表列出内置的 90 张图片，采用维基共享资源原站提供的 500 像素缩略图，未进行二次修图。点击站名查看作品原始标题、作者、拍摄时间与许可记录。
+下表列出此前内置的 90 张图片，采用维基共享资源原站提供的 500 像素缩略图，未进行二次修图。点击站名查看作品原始标题、作者、拍摄时间与许可记录。
 
 | 车站及照片 | 作者 | 图片许可 |
 |---|---|---|
@@ -212,3 +212,176 @@
 - 太阳位置参考 NOAA 太阳位置近似公式。地标坐标为概略位置。摄影能见度来自用户主动查询的 Open-Meteo 小时预报，CC BY 4.0。
 - 寄存位置与营业时间依据 [香港西九龙站商店列表](https://www.highspeed.mtr.com.hk/sc/shop/all.html)和[车站设施](https://www.highspeed.mtr.com.hk/sc/services-facilities/station-facilities.html)。其他三个站点参考 TravelChinaGuide 公开页面，各条日期和链接见 bags12.js。原报道和站点内容的权利归各权利人。
 - 驾驶室场景、车辆几何、仪表和合成运行音效为程序绘制与合成，未引用真实驾驶视频。
+
+## 0.13 新增资料
+
+- 夜光来自 [NASA EOSDIS GIBS](https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs) 的 VIIRS Black Marble 历史合成产品，作为示意底图。感谢 NASA Earth Observatory、NASA/NOAA VIIRS 团队。世界铁路层取自 [Natural Earth Railroads](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/railroads/) 1:10m v4.1.0，陆地与区域索引取自 Natural Earth 的公有领域图层。在本地进行抽稀和绘制，非精确或最新线路。地形、OSM 和 Open-Meteo 归属同前。
+- 车站规模数据的原条目链接见 maps13.js。站内无障碍、换乘等为 12 个枢纽的第三方参考摘要，[TravelChinaGuide](https://www.travelchinaguide.com/china-trains/) 各站链接见 guide13.js。餐饮、携带品与禁限目录链接至 [铁路 12306](https://www.12306.cn/)。不提供站内设施可用性保证。
+- 车型馆、车站与内饰为程序绘制的概念模型。百科为入门说明，运营资料请向铁路经营单位确认。
+- 下表为本次新增的 161 张 Wikimedia Commons 站点相关缩略图。采用来源站点生成的 330 或 500 像素缩略图，按每张作品的原许可分发。站名仅用作索引，画面可能为站场、站台或建筑局部。可点作品链接复查完整作者、文件历史及许可。
+
+| 原作品 | 作者与许可 | 条款 |
+| --- | --- | --- |
+| [万州北](https://commons.wikimedia.org/wiki/File:Wanzhoubei_Railway_Station.jpg) | 申忠平 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [上饶](https://commons.wikimedia.org/wiki/File:Shangrao_Railway_Station_2017.12.07_11-49-57.jpg) | Zhangzhugang · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [东莞](https://commons.wikimedia.org/wiki/File:Dongguan_Railway_Station_8396.jpg) | David290 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [东莞南](https://commons.wikimedia.org/wiki/File:Dongguannan_%28%E4%B8%9C%E8%8E%9E%E5%8D%97%29_Exterior_G_%282024-04-04%29.webp) | Min Zi LRC · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [中山](https://commons.wikimedia.org/wiki/File:Exterior%2C_Zhongshan_Railway_Station_20260111.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [中山北](https://commons.wikimedia.org/wiki/File:Exterior%2C_Zhongshanbei_Railway_Station_20260111.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [临汾西](https://commons.wikimedia.org/wiki/File:Linfen_West_Railway_Station_-_202009.jpg) | Rat2 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [临沂北](https://commons.wikimedia.org/wiki/File:Linyibei_Railway_Station_02.jpg) | Sprt98 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [丹东](https://commons.wikimedia.org/wiki/File:Dandong_Railway_Station_Mao_Zedong_Statue_Square.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [丹阳](https://commons.wikimedia.org/wiki/File:201806_Danyang_Station_South_Building.jpg) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [丽江](https://commons.wikimedia.org/wiki/File:%E4%B8%BD%E6%B1%9F%E7%AB%99_%E7%AB%99%E6%88%BF_2026-06-22.jpg) | Kcx36 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [乌鲁木齐南](https://commons.wikimedia.org/wiki/File:UrumqiSouthSta.jpg) | 時野 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [乐山](https://commons.wikimedia.org/wiki/File:20250514_Leshan_Zhan.jpg) | Yumeto · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [九江](https://commons.wikimedia.org/wiki/File:Jiujiang_Railway_Station_20231021.jpg) | 沈澄心 · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [伊宁](https://commons.wikimedia.org/wiki/File:%E4%BC%8A%E5%AE%81%E7%AB%99_Yining_Railway_Station.jpg) | HaziiDozen · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [佛山](https://commons.wikimedia.org/wiki/File:Foshan_Railway_Station_%283rd_Gen%29_at_South_Square.jpg) | Sir1L0n · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [佛山西](https://commons.wikimedia.org/wiki/File:Exterior_%28S%29%2C_Foshanxi_Railway_Station_20240825-A.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [佳木斯](https://commons.wikimedia.org/wiki/File:Jiamusi_Railway_Station.jpg) | Prcshaw · CC BY 4.0 | [条款](https://creativecommons.org/licenses/by/4.0) |
+| [佳木斯西](https://commons.wikimedia.org/wiki/File:Jiamusixi_Railway_Station.jpg) | Temptation115 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [保定](https://commons.wikimedia.org/wiki/File:East_facade_of_Baoding_Railway_Station_%2820240719093051%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [保定东](https://commons.wikimedia.org/wiki/File:Baodingdong_Railway_Station_%2820160310101928%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [信阳](https://commons.wikimedia.org/wiki/File:20251127-%E4%BF%A1%E9%98%B3%E7%AB%99%E8%A5%BF%E7%AB%99%E6%88%BF.jpg) | Saigyouji-Noriko · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [信阳东](https://commons.wikimedia.org/wiki/File:20251127-%E4%BF%A1%E9%98%B3%E4%B8%9C%E7%AB%99%E7%AB%99%E6%88%BF.jpg) | Saigyouji-Noriko · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [六安](https://commons.wikimedia.org/wiki/File:Lu%60an_Railway_Station_2015.12.5.jpg) | Gmbsfd · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [兰州西](https://commons.wikimedia.org/wiki/File:Lanzhou_West_Railway_Station_2015.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [包头](https://commons.wikimedia.org/wiki/File:Baotou_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [包头东](https://commons.wikimedia.org/wiki/File:%E5%8C%85%E5%A4%B4%E4%B8%9C%E7%AB%99_-_panoramio.jpg) | 天王星 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [北京大兴](https://commons.wikimedia.org/wiki/File:Beijingdaxing_Railway_Station_%2820201227160702%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [北戴河](https://commons.wikimedia.org/wiki/File:Beidaihe_Railway_Station_%2820240403104708%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [十堰东](https://commons.wikimedia.org/wiki/File:20250526_Shiyandong_Zhan.jpg) | Yumeto · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南昌南](https://commons.wikimedia.org/wiki/File:The_Station_Building_of_Nanchangnan_Railway_Station_2025.jpg) | Kmchang28 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南翔北](https://commons.wikimedia.org/wiki/File:201805_Nanxiangbei_Station.jpg) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南通](https://commons.wikimedia.org/wiki/File:Nantong_Railway_Station_01_2013-01.JPG) | 猫猫的日记本 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [南通西](https://commons.wikimedia.org/wiki/File:Nantongxi_Railway_Station.jpg) | Kmchang28 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [合肥南](https://commons.wikimedia.org/wiki/File:Hefei_South_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [吐鲁番北](https://commons.wikimedia.org/wiki/File:Turpan_North_Railway_Station.jpg) | Muzzleflash · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [呼和浩特东](https://commons.wikimedia.org/wiki/File:Hohhotdong_Station.jpg) | Prcshaw · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [咸阳](https://commons.wikimedia.org/wiki/File:%E5%92%B8%E9%98%B3%E7%AB%99%E5%92%8C%E6%96%B0%E5%BB%BA%E6%88%90%E7%9A%84%E7%AB%99%E5%89%8D%E5%B9%BF%E5%9C%BA.jpg) | Liuxingy · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [咸阳西](https://commons.wikimedia.org/wiki/File:Xianyang_West_Railway_Station_%28South_Entrance_for_Normal-Speed_Railway%29%2C_May_26_2023.jpg) | A Chinese ID · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [哈密](https://commons.wikimedia.org/wiki/File:Hami_train_station.jpg) | Muzzleflash · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [哈尔滨东](https://commons.wikimedia.org/wiki/File:Harbin_East_Railway_Station.JPG) | Lzy881114 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [哈尔滨西](https://commons.wikimedia.org/wiki/File:Harbin_West_Railway_Station_1.jpg) | H2v5o68z · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [唐山](https://commons.wikimedia.org/wiki/File:Tangshan_Railway_Station_%2820160414090747%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [唐山北](https://commons.wikimedia.org/wiki/File:Tangshanbei_Railway_Station_%2820250303140444%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [商丘](https://commons.wikimedia.org/wiki/File:20220726_North_Station_Building_of_Shangqiu_Railway_Station.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [喀什](https://commons.wikimedia.org/wiki/File:Kashgar_Railway_Station.jpg) | xue siyang (df45086) · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [嘉兴](https://commons.wikimedia.org/wiki/File:Jiaxing_Railway_Station%2C_2021-10-30_01.jpg) | Siyuwj · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [嘉兴南](https://commons.wikimedia.org/wiki/File:20240109_Station_building_of_Jiaxingnan_Railway_Station_02.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [大同南](https://commons.wikimedia.org/wiki/File:Datongnan_Railway_Station_2.jpg) | Vikarna · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [大理](https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E7%90%86%E7%AB%99_-_%E8%88%AA%E6%8B%8D_-_2026-05-15_02.jpg) | 瑞丽江的河水 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [太仓南](https://commons.wikimedia.org/wiki/File:202312_Station_Building_of_Taicangnan_Station%2C_Jiangsu_Province.jpg) | Kmchang28 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [太原南](https://commons.wikimedia.org/wiki/File:Taiyuan_South_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [威海](https://commons.wikimedia.org/wiki/File:Weihai_Railway_Station_2020.jpg) | Kmchang28 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [宁波](https://commons.wikimedia.org/wiki/File:Aerial_View_%28N%29%2C_Ningbo_Railway_Station_20250601-A.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [宜宾](https://commons.wikimedia.org/wiki/File:Yibin_Railway_Station_%2820250116171354%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [宜宾西](https://commons.wikimedia.org/wiki/File:Yibin_Railway_Station-1_08_57_38_948000.jpeg) | 来斤小仓鼠吧 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [宜昌东](https://commons.wikimedia.org/wiki/File:Yichang_East_Railway_Station.jpg) | Fxqf · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [宝鸡](https://commons.wikimedia.org/wiki/File:Baoji_Railway_Station_2012-09.JPG) | 猫猫的日记本 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [宝鸡南](https://commons.wikimedia.org/wiki/File:Baojinan_Railway_Station_%2820171003122554%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [山海关](https://commons.wikimedia.org/wiki/File:Shanhaiguan_Railway_Station_20250426.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [岳阳东](https://commons.wikimedia.org/wiki/File:Exterior%2C_Yueyangdong_Railway_Station_20250729.jpg) | CR-MiFan · CC BY 4.0 | [条款](https://creativecommons.org/licenses/by/4.0) |
+| [峨眉山](https://commons.wikimedia.org/wiki/File:%E5%B3%A8%E7%9C%89%E5%B1%B1%E7%AB%99.jpg) | Liuxingy · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [平湖](https://commons.wikimedia.org/wiki/File:China_GuangDong_ShenZhen_PingHu_Train_Station.jpg) | Stephen Woolverton · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [广元](https://commons.wikimedia.org/wiki/File:GuangyuanStation.jpg) | Pkkj · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [广州新塘](https://commons.wikimedia.org/wiki/File:Aerial_View%2C_Xintang_Railway_Station_20231209-A.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [库尔勒](https://commons.wikimedia.org/wiki/File:Korla_Railway_Station.jpg) | xue siyang (df45086) · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [延吉西](https://commons.wikimedia.org/wiki/File:Yanjixi_Railway_Station%EF%BC%8820250704144155%EF%BC%89.jpg) | Fghjhj · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [开封](https://commons.wikimedia.org/wiki/File:20240806_Kaifeng_Railway_Station_01.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [开封北](https://commons.wikimedia.org/wiki/File:20210902_Kaifengbei_Railway_Station_02.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [张家口](https://commons.wikimedia.org/wiki/File:Zhangjiakou_Railway_Station_20230526_Cropped.jpg) | Vikarna · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [张家口南](https://commons.wikimedia.org/wiki/File:Shalingzixi_Railway_Station_%2820171008120239%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [弥勒](https://commons.wikimedia.org/wiki/File:Mile_Railway_Station_2021.jpg) | Zhangmoon618 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [徐州](https://commons.wikimedia.org/wiki/File:%E5%BE%90%E5%B7%9E%E7%81%AB%E8%BD%A6%E7%AB%99%E7%AB%99%E6%88%BF20230501_01.jpg) | 西安兵马俑 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [德州](https://commons.wikimedia.org/wiki/File:Dezhou_Railway_Station_New_Building_Since_2017.jpg) | Arnie97
+
+ This photo was taken with Sony ILCE-6000 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [忻州西](https://commons.wikimedia.org/wiki/File:Xinzhouxi_Railway_Station_20250810.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [怀化](https://commons.wikimedia.org/wiki/File:Huaihua_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [惠州北](https://commons.wikimedia.org/wiki/File:Aerial_View%2C_Huizhoubei_Railway_Station_20260117.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [扬州](https://commons.wikimedia.org/wiki/File:201904_Yangzhou_Railway_Station.jpg) | SCJiang · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [扬州东](https://commons.wikimedia.org/wiki/File:Yangzhoudong_Railway_Station_Facade.jpg) | 来斤小仓鼠吧 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [承德南](https://commons.wikimedia.org/wiki/File:Chengdenan_Railway_Station_%2820240325132845%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [新乡东](https://commons.wikimedia.org/wiki/File:PANO_of_XXD%2C_20171223_101634.jpg) | RabbitMeow · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [无锡新区](https://commons.wikimedia.org/wiki/File:201705_Facade_of_Wuxi_Xinqu_Station.jpg) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [日照西](https://commons.wikimedia.org/wiki/File:Rizhaoxi_Railway_Station.jpg) | Sprt98 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [昆山](https://commons.wikimedia.org/wiki/File:Kunshan%2C_Suzhou%2C_Jiangsu%2C_China_-_panoramio_%28184%29.jpg) | song songroov · CC BY 3.0 | [条款](https://creativecommons.org/licenses/by/3.0) |
+| [景德镇北](https://commons.wikimedia.org/wiki/File:Jingdezhenbei_Railway_Station_2018.01.01_14-45-10.jpg) | Zhangzhugang · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [杭州南](https://commons.wikimedia.org/wiki/File:20171105%E4%BB%8E%E8%A5%BF%E5%B9%BF%E5%9C%BA%E8%A7%82%E7%9C%8B%E6%9D%AD%E5%B7%9E%E5%8D%97%E7%AB%99.jpg) | MasaneMiyaPA · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [杭州西](https://commons.wikimedia.org/wiki/File:%E6%9D%AD%E5%B7%9E%E8%A5%BF%E7%AB%99%E4%BA%8E2023.05.10.jpg) | 黄子杰 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [株洲](https://commons.wikimedia.org/wiki/File:Zhuzhou_Railway_Station_%2820250322%29.jpg) | Fumikas Sagisavas · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [株洲西](https://commons.wikimedia.org/wiki/File:Zhuzhouxi_Railway_Station_%2820160324153442%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [格尔木](https://commons.wikimedia.org/wiki/File:2020_%E6%A0%BC%E5%B0%94%E6%9C%A8%E7%AB%99%E6%96%B0%E7%AB%99%E6%88%BF.jpg) | BMSBridge · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [梅州西](https://commons.wikimedia.org/wiki/File:Meizhouxi_Railway_Station_%2820200928164511%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [汕头](https://commons.wikimedia.org/wiki/File:20251001_Shantou_Zhan.jpg) | Yumeto · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [汕尾](https://commons.wikimedia.org/wiki/File:Exterior%2C_Shanwei_Railway_Station_20240917.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [江门](https://commons.wikimedia.org/wiki/File:Exterior%2C_Jiangmen_Railway_Station_20260218.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [江门东](https://commons.wikimedia.org/wiki/File:China_Railway_Jiangmendong_Sta_Building.jpg) | Wahsaw · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [沈阳北](https://commons.wikimedia.org/wiki/File:Shenyangbei_Railway_Station%EF%BC%8820250707081608%EF%BC%89.jpg) | Fghjhj · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [沙坪坝](https://commons.wikimedia.org/wiki/File:Shapingba_Railway_Station_and_Longfor_Guangnian.jpg) | Junyi Lou · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [沧州](https://commons.wikimedia.org/wiki/File:The_new_building_of_Cangzhou_Railway_Station.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [洛阳](https://commons.wikimedia.org/wiki/File:20241215_Luoyang_Railway_Station_03.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [洛阳龙门](https://commons.wikimedia.org/wiki/File:Luoyanglongmen_railway_station.jpg) | 云淡风轻 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [淄博](https://commons.wikimedia.org/wiki/File:Zibo_Railway_Station.jpg) | Arnie97 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [淮南南](https://commons.wikimedia.org/wiki/File:Huainannan_Railway_Station_20211001_1.jpg) | William Ng · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [深圳坪山](https://commons.wikimedia.org/wiki/File:SZS_EastSq.jpg) | Shota nuke · CC BY 3.0 | [条款](https://creativecommons.org/licenses/by/3.0) |
+| [湘潭](https://commons.wikimedia.org/wiki/File:2017%E5%B9%B4%E6%B9%98%E6%BD%AD%E7%AB%99.jpg) | Ninedyz · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [湛江西](https://commons.wikimedia.org/wiki/File:%E6%B9%9B%E6%B1%9F%E8%A5%BF%E7%AB%99.jpg) | 233kun · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [滁州北](https://commons.wikimedia.org/wiki/File:Chuzhoubei_Railway_Station.jpg) | DKMcLaren · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [满洲里](https://commons.wikimedia.org/wiki/File:Manzhouli_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [漠河](https://commons.wikimedia.org/wiki/File:Mohe_Railway_Station%2C_Aug_2019.jpg) | 颜邯 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [潍坊](https://commons.wikimedia.org/wiki/File:North_facade_of_Weifang_Railway_Station_%2820230506063649%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [潍坊北](https://commons.wikimedia.org/wiki/File:%E6%B5%8E%E9%9D%92%E9%AB%98%E9%93%81%E6%BD%8D%E5%9D%8A%E5%8C%97%E7%AB%99%E7%AB%99%E6%88%BF%E8%BF%9C%E6%9C%9B.jpg) | 已重置 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [潮汕](https://commons.wikimedia.org/wiki/File:South_Entrance%2C_Chaoshan_Railway_Station_20240610.jpg) | Jacky Cheung · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [潮阳](https://commons.wikimedia.org/wiki/File:Chaoyang_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [牙克石](https://commons.wikimedia.org/wiki/File:%E7%89%99%E5%85%8B%E7%9F%B3%E7%81%AB%E8%BD%A6%E7%AB%99.jpg) | HCCB3947 with 溪流清潺 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [珠海北](https://commons.wikimedia.org/wiki/File:Zhuhai_North_Railway_Station_exterior.JPG) | Joshua Lim/林孝勇 (Sky Harbor) · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [盘锦](https://commons.wikimedia.org/wiki/File:%E7%9B%98%E9%94%A6%E7%81%AB%E8%BD%A6%E7%AB%99_2013-11-06_06-17.jpg) | User:夜の猫 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [石家庄北](https://commons.wikimedia.org/wiki/File:South_facede_of_Shijiazhuangbei_Railway_Station_20260319.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [秦皇岛](https://commons.wikimedia.org/wiki/File:Qinhuangdao_Railway_Station_%2820240403115643%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [绍兴东](https://commons.wikimedia.org/wiki/File:Shaoxingdong_Zhan.jpg) | Yumeto · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [绍兴北](https://commons.wikimedia.org/wiki/File:Shaoxing_North_Railway_Station_2017.8.21.jpg) | Gmbsfd · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [绵阳](https://commons.wikimedia.org/wiki/File:Mianyang_Train_Station_2012.jpg) | Brian Dell · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [芜湖](https://commons.wikimedia.org/wiki/File:201705_Facade_of_Wuhu_Railway_Station.jpg) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [芜湖南](https://commons.wikimedia.org/wiki/File:Wuhunan_Railway_Station_Facade_20260517_02.jpg) | 4084470 0.smil · CC BY 4.0 | [条款](https://creativecommons.org/licenses/by/4.0) |
+| [苏州园区](https://commons.wikimedia.org/wiki/File:Suzhou_Industrial_Park_Railway_Station-20190331.jpg) | Shwangtianyuan · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [苏州新区](https://commons.wikimedia.org/wiki/File:201603_Facade_of_Suzhou_Xinqu_Railway_Station.JPG) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [荆州](https://commons.wikimedia.org/wiki/File:Jingzhou_Railway_Station_2014.04.20_07-54-17.jpg) | Zhangzhugang · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [菏泽东](https://commons.wikimedia.org/wiki/File:Heze_East_Railway_Station%2C_Dec_2025.jpg) | SSYoung · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [萍乡北](https://commons.wikimedia.org/wiki/File:Pingxiangbei_Railway_Station_20200218_110644.jpg) | Qa003qa003 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [虎门](https://commons.wikimedia.org/wiki/File:Aerial_View%2C_Humen_Railway_Station_20260221.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [蚌埠](https://commons.wikimedia.org/wiki/File:Bengbu_Railway_Station_20210815.jpg) | Xunwiki · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [衡水](https://commons.wikimedia.org/wiki/File:Hengshui_Railway_Station_20260906.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [衡阳东](https://commons.wikimedia.org/wiki/File:Hengyangdong.jpg) | Dawidbernard · Public domain | 见原作页 |
+| [襄阳](https://commons.wikimedia.org/wiki/File:Xiangyang_Railway_Station_2013.08.23_14-21-00.jpg) | Zhangzhugang · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [襄阳东](https://commons.wikimedia.org/wiki/File:Facade_%28South%29%2C_Xiangyangdong_Railway_Station_20260912-A.jpg) | Tim Wu · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [西安东](https://commons.wikimedia.org/wiki/File:Xiandong_train_station.jpg) | Casetractor41 · CC0 | [条款](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [许昌东](https://commons.wikimedia.org/wiki/File:20240427_Xuchangdong_Railway_Station.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [贵阳东](https://commons.wikimedia.org/wiki/File:201904_Guiyangdong_Railway_Station_at_night.jpg) | Jonashtand · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [贵阳北](https://commons.wikimedia.org/wiki/File:North_Guiyang_Railway_Station_2015.10.7.jpg) | Gmbsfd · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [赣州西](https://commons.wikimedia.org/wiki/File:Ganzhou_West_Railway_Station%2C_2021.jpg) | Antigng · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [运城北](https://commons.wikimedia.org/wiki/File:Yunchengbei_Railway_Station_20250502.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [连云港](https://commons.wikimedia.org/wiki/File:Lianyungang_Railway_Station_20191031_130333_A.jpg) | David290 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [遵义](https://commons.wikimedia.org/wiki/File:Zunyi_Railway_Station_%2820180219153222%29.jpg) | N509FZ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [邢台](https://commons.wikimedia.org/wiki/File:Xingtai_station_at_the_end_of_2020.jpg) | Wcr1993 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [邢台东](https://commons.wikimedia.org/wiki/File:Xingtai_east_station_in_spring_2020.jpg) | Wcr1993 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [邯郸](https://commons.wikimedia.org/wiki/File:20250123-%E9%82%AF%E9%83%B8%E7%AB%99%E7%AB%99%E6%88%BF.jpg) | Saigyouji-Noriko · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [邯郸东](https://commons.wikimedia.org/wiki/File:Handandong_Railway_Station_2018-05-30_192321.jpg) | David290 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [郑州航空港](https://commons.wikimedia.org/wiki/File:20220715_Zhengzhou_Hangkonggang_Railway_Station_01.jpg) | Windmemories · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [郑州西](https://commons.wikimedia.org/wiki/File:Zhengzhou_West_%28Xi%29_Railway_Station_20170420.jpg) | RabbitMeow · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [郴州西](https://commons.wikimedia.org/wiki/File:Chenzhouweststation_outview.JPG) | Ricky36 · Public domain | 见原作页 |
+| [铜仁南](https://commons.wikimedia.org/wiki/File:South_Tongren_Railway_Station_2016.1.30-1.jpg) | Gmbsfd · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [锦州南](https://commons.wikimedia.org/wiki/File:%E9%94%A6%E5%B7%9E%E5%8D%97%E7%AB%99.jpg) | EditQ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [镇江](https://commons.wikimedia.org/wiki/File:Zhenjiang_CRH_Railway_station.jpg) | 风之清扬 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [长春西](https://commons.wikimedia.org/wiki/File:Changchunxi_Railway_Station%EF%BC%8820251120124055%EF%BC%89.jpg) | Fghjhj · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [长沙西](https://commons.wikimedia.org/wiki/File:201712_Changshaxi_Station.jpg) | MNXANL · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [长治东](https://commons.wikimedia.org/wiki/File:Changzhidong_Railway_Station_20250713.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [阜阳西](https://commons.wikimedia.org/wiki/File:Fuyangxi_Railway_Station_20260905.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [青岛西](https://commons.wikimedia.org/wiki/File:Qingdaoxi_Railway_Station.jpg) | Sprt98 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [韶关](https://commons.wikimedia.org/wiki/File:20251102_Shaoguan_Zhan.jpg) | Yumeto · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [韶关东](https://commons.wikimedia.org/wiki/File:Shaoguan_East_Railway_Station.jpg) | T88288 · CC BY-SA 3.0 | [条款](https://creativecommons.org/licenses/by-sa/3.0) |
+| [马鞍山东](https://commons.wikimedia.org/wiki/File:Maanshan_East_Railway_Station.jpg) | Baycrest · CC BY-SA 2.5 | [条款](https://creativecommons.org/licenses/by-sa/2.5) |
+| [鹤壁东](https://commons.wikimedia.org/wiki/File:Hebidong_Railway_Station_20250830.jpg) | 1969社论 · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |
+| [黄山](https://commons.wikimedia.org/wiki/File:Huangshan_Railway_Station.jpg) | EditQ · CC BY-SA 4.0 | [条款](https://creativecommons.org/licenses/by-sa/4.0) |

@@ -184,13 +184,13 @@ function mountMap(canvas){
  const outline=new Path2D();for(const ring of network.borders){for(let i=0;i<ring.length;i++)outline[i?'lineTo':'moveTo'](...ring[i]);outline.closePath();}
  function layer(p,color,width,dash=[]){ctx.setLineDash(dash.map(n=>n/scale));ctx.strokeStyle=color;ctx.lineWidth=width/scale;ctx.stroke(p);ctx.setLineDash([]);}
  function paint(){
-  if(stale||!canvas.isConnected)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const eco=ecoMap11(),d=Math.min(window.devicePixelRatio||1,eco?1.25:2);
+  if(stale||!canvas.isConnected||document.hidden)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const eco=ecoMap11(),d=Math.min(window.devicePixelRatio||1,eco?1.25:2,Math.sqrt(3200000/(W*H)));
   if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);}
   scale=Math.min(W/67,H/48)*camera.z;
   const lo=world(0,H),hi=world(W,0),b=[lo[0]*1e4,lo[1]*1e4,hi[0]*1e4,hi[1]*1e4];
   const pad=eco?54:78,ready=Boolean(overviewImage.naturalWidth);
   const cfg=typeof atlas12==='object'?atlas12.config:{labels:true,alpha:90,background:'navy'};
-  const satellite=cfg.background==='sat'&&camera.z<8?atlas12.satellite(draw):null;
+  const satellite=camera.z>=8?null:cfg.background==='night'&&typeof maps13==='object'?maps13.image(draw):cfg.background==='sat'?atlas12.satellite(draw):null;
   const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('')+railInk.join('')+cfg.background+cfg.alpha+Boolean(satellite);
   let dx=base?(base.lon-camera.lon)*scale:0,dy=base?(camera.lat-base.lat)*scale*1.25:0;
   const factor=scale/(base?.scale||scale);
@@ -231,7 +231,7 @@ function mountMap(canvas){
     if(image){
      ctx.save();ctx.translate(70,56);ctx.scale(1/30,-1/37.5);
      ctx.imageSmoothingQuality='high';
-     if(camera.z<2.5&&!eco&&!gesturing){
+     if((camera.z<2.5||cfg.background==='night')&&!eco&&!gesturing){
       ctx.shadowColor='#58d7ff96';
       ctx.shadowBlur=3*d;
       ctx.drawImage(image,0,0);
@@ -279,7 +279,7 @@ function mountMap(canvas){
   stationsOnScreen=!gesturing&&mapLayers.stations&&(cfg.labels||activeRun())?mapStops(ctx,project,W,H,lo,hi):[];
   if(!gesturing){legMarks(ctx,project);trainMarker08(ctx,project);}
   const credit=document.querySelector('#creditSat12');
-  if(credit)credit.textContent=satellite?'NASA · Blue Marble':cfg.background==='sat'&&camera.z>=8?'已切换矢量细节':'';
+  if(credit)credit.textContent=satellite?(cfg.background==='night'?'NASA · Black Marble':'NASA · Blue Marble'):['sat','night'].includes(cfg.background)&&camera.z>=8?'已切换矢量细节':'';
   const tier=document.querySelector('#mapLevel');
   if(tier)tier.textContent=camera.z<8?'全国':camera.z<13?'区域':camera.z<65?'城市':'站场';
   const ruler=document.querySelector('#railScale');
@@ -319,6 +319,15 @@ function mountMap(canvas){
  canvas.onpointerup=e=>{ptr.delete(e.pointerId);if(!moved)pick(...point(e));};canvas.onpointercancel=e=>ptr.delete(e.pointerId);
  canvas.onwheel=e=>{e.preventDefault();wheel=true;zoom(e.deltaY<0?1.4:1/1.4,...point(e));wheel=false;};
  const clock08=setInterval(()=>{if(!document.hidden&&activeRun())draw();},30000);
+ function release(){
+   if(document.hidden||stale){
+     cancelAnimationFrame(raf);clearTimeout(settle);gesturing=false;
+     tileCache.clear();previewCache11.clear();regionCache11.clear();
+     buffer.width=buffer.height=0;base=null;
+     nightOverview=null;overviewMask=null;
+   }else draw();
+ }
+ document.addEventListener('visibilitychange',release);
  const detachSheet=mountRailSheet(canvas.closest('.railFrame'));const ob=new ResizeObserver(draw);ob.observe(canvas);overviewImage.onload=draw;paint();
  return {draw,zoom,fit(b){
   if(searchLeg)setRailSheet(1);
@@ -338,7 +347,7 @@ function mountMap(canvas){
   camera.lon=(b[0]+b[2])/20000;
   camera.lat=(b[1]+b[3])/20000+(top-bottom)/(2*nominal*camera.z*1.25);
  },dispose(){
-  stale=true;
+  stale=true;document.removeEventListener('visibilitychange',release);release();
   if(overviewImage.onload===draw)overviewImage.onload=null;
   clearTimeout(settle);clearInterval(clock08);detachSheet();
   ob.disconnect();

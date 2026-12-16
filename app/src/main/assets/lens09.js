@@ -1,4 +1,4 @@
-// The photo album uses its own IndexedDB. It is intentionally excluded from trip exports.
+// The photo album uses its own IndexedDB. Only explicit collection volumes export photos.
 // Thumbnails are separate so browsing a large album never decodes every original.
 function lensDB09(action,row={}){
   return new Promise((resolve,reject)=>{
@@ -153,7 +153,7 @@ async function lensView09(r,refresh){
   }catch{err('照片未能读取，文字记录仍保留。');}
 }
 function openLens09(){
-  const d=lensDialog09('铁路摄影册',`<div class="lxPanel" aria-live="polite">正在读取本机记录…</div>`,'lens09');
+  const d=lensDialog09('铁路摄影册',`<button class="wide" onclick="openGallery13()">摄影作品馆与年鉴 ›</button><div class="lxPanel" aria-live="polite">正在读取本机记录…</div>`,'lens09');
   const box=d.querySelector('.lxPanel');
   let page=0,rows=[];
   const refresh=async()=>{

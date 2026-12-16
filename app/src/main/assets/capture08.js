@@ -81,7 +81,7 @@ async function identify08(mode,jpeg){
   return result;
 }
 function visionField08(v,n=36){return typeof v==='string'?v.trim().slice(0,n):'';}
-function openVision08(mode='ticket'){
+function openVision08(mode='ticket',auditId){
   const ticket=mode==='ticket';
   const d=toolDialog08(ticket?'车票导入':'拍照识车',`<p class="help">${ticket?'每次导入一段。选图后请遮住姓名、证件、订单号、二维码等个人信息。':'请选清晰的车头、车身编号或涂装照片，避开人脸。'}</p>
     <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -102,6 +102,12 @@ function openVision08(mode='ticket'){
   const file=d.querySelector('input[type=file]'),choose=d.querySelector('.choose08'),send=d.querySelector('.send08'),preview=d.querySelector('.preview08'),status=d.querySelector('.status08'),pass=d.querySelector('input[type=password]'),details=d.querySelector('details'),box=details.querySelector('div');
   const mask=d.querySelector('.mask08'),take=d.querySelector('.take08'),camera=d.querySelector('.cameraFile08');
   const album=d.querySelector('.addLens09');
+  if(ticket&&auditId!==undefined){
+    d.querySelector('h2').textContent='车票防买错检查';
+    d.setAttribute('aria-label','车票防买错检查');
+    d.querySelector('p').textContent='仅识别第一段。请先遮挡姓名、证件、订单号和二维码。原计划仅在本机对照，不会发送给 Kimi。';
+    details.querySelector('summary').textContent='本机手填与核对';
+  }
   if(album)album.onclick=()=>{
     if(!jpeg||send.disabled)return;
     lensEdit09({photo:jpeg,model:box.querySelector('input')?.value||'',unit:box.querySelector('[data-unit12]')?.value||''},()=>{
@@ -122,7 +128,14 @@ function openVision08(mode='ticket'){
     });
   };
   function review(obj){
+    if(ticket&&auditId!==undefined&&typeof plan13==='object')return plan13.ticketReview(d,box,obj,auditId);
     if(ticket)ticketReview08(d,box,obj);else modelReview08(d,box,obj);
+    if(ticket&&typeof plan13==='object'&&record.some(t=>!window.cancelled13?.(t))){
+      const compare=document.createElement('button');
+      compare.className='wide';compare.textContent='先与已有行程核对';
+      compare.onclick=()=>{const values={};box.querySelectorAll('input[name]').forEach(x=>values[x.name]=x.value);auditId=0;review({...obj,...values});};
+      box.prepend(compare);
+    }
   }
   review({});
   if(ticket&&typeof mountText08==='function')mountText08(d,obj=>{

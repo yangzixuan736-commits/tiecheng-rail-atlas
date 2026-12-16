@@ -206,6 +206,9 @@ function swap() {
   delete trip.serviceDate;
   invalidateDraft();
   render();
+  if(document.body&&typeof matchMedia==='function'&&!document.body.classList.contains('still09')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const id of ['from','to'])document.getElementById(id)?.animate?.([{transform:'translateX('+(id==='from'?64:-64)+'%)',opacity:.2},{transform:'none',opacity:1}],{duration:290,easing:'ease-out'});
+  }
 }
 function chineseNumber(s) {
   if (/^\d+$/.test(s)) return Number(s);
@@ -330,6 +333,7 @@ function persist(rows) {
   try {localStorage.setItem(backupKeys.trips,JSON.stringify(next));}
   catch {msg('本机存储不可用，未保存更改');return false;}
   record=next;
+  if(typeof trips13==='object')trips13.prune();
   if(typeof data12==='object')data12.prune();
   if(typeof carePrune09==='function')carePrune09(record);
   if(typeof passport11==='object')passport11.prune(record);
@@ -349,7 +353,7 @@ function saveTrip() {
 function trips() {
   const head='<div class="head"><div class="k">MY JOURNEYS</div><h1>我的行程</h1></div>'+(typeof personalTools08==='function'?personalTools08():'');
   if (!record.length) return head+backupControls()+'<div class="field empty"><h3>还没有保存的行程</h3><p class="help">选一条想坐的线路，或从出发地开始规划。</p><button class="primary" onclick="go(\'plan\')">规划第一次出行</button></div>';
-  return head+daybookTrips()+backupControls();
+  return head+(typeof center13==='function'?'<button class="wide" onclick="center13()">全部服务 · 车票核对与换乘 ›</button>':'')+daybookTrips()+backupControls();
 }
 
 function removeTrip(id){if(persist(record.filter(t=>t.id!==id))){render();msg('已移除行程');}}

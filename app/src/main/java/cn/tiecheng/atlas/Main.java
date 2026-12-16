@@ -23,6 +23,10 @@ public class Main extends Activity {
     private volatile boolean closed;
     private String export12;
     private Resource12 resources12;
+    private JourneyGps13 gps13;
+    private Release13 release13;
+    private int shortcut13=-1;
+    @Override protected void onPause(){if(gps13!=null)gps13.pause();super.onPause();}
     private android.speech.tts.TextToSpeech speaker12;
     private String words12;
     private boolean ready12;
@@ -50,6 +54,7 @@ public class Main extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==Release13.FILE){release13.read(result,data);return;}
         if(request==Resource12.FILE){resources12.result(result,data);return;}
         if(request==Mobile12.FILE){
             String text=export12;export12=null;
@@ -75,6 +80,7 @@ public class Main extends Activity {
     private boolean pageReady;
     private String cardToOpen;
     private void acceptCardIntent(Intent i) {
+        if(i!=null&&Panels13.OPEN.equals(i.getAction()))shortcut13=i.getIntExtra("panel",-1);
         if (i!=null && DepartureReminder.OPEN.equals(i.getAction())) {
             Uri uri=i.getData();
             if (uri==null || !"tiecheng".equals(uri.getScheme()) || !"card".equals(uri.getAuthority())
@@ -84,6 +90,10 @@ public class Main extends Activity {
         }
     }
     private void showPendingCard() {
+        if(!closed && pageReady && shortcut13>=0 && shortcut13<5){
+            web.evaluateJavascript("window.goPanel13&&window.goPanel13("+shortcut13+")",null);
+            shortcut13=-1;getIntent().setAction(null);
+        }
         if (!closed && pageReady && cardToOpen!=null) {
             String id=cardToOpen;
             cardToOpen=null;
@@ -99,10 +109,11 @@ public class Main extends Activity {
         if(pageReady) web.evaluateJavascript("window.refreshReminderStatus && window.refreshReminderStatus()",null);
     }
     @Override protected void onResume() {
-        super.onResume();refreshReminderStatus();
+        super.onResume();if(gps13!=null)gps13.resume();refreshReminderStatus();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==613&&gps13!=null)gps13.permitted();
         if(request==504) refreshReminderStatus();
     }
     @Override public void onCreate(Bundle state) {
@@ -117,6 +128,9 @@ public class Main extends Activity {
         acceptCardIntent(getIntent());
         web = new WebView(this);
         resources12 = new Resource12(this,web);
+        gps13=new JourneyGps13(this,web);release13=new Release13(this,web);
+        if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->web.evaluateJavascript("window.backToHome&&window.backToHome()",v->{if(!closed&&!"true".equals(v))finish();}));
         tools = new TravelTools(this,web,state);
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         web.setSaveEnabled(false);
@@ -159,6 +173,7 @@ public class Main extends Activity {
     }
     @Override protected void onDestroy() {
         closed=true;
+        if(gps13!=null)gps13.stop();
         if(resources12!=null)resources12.close();
         if(speaker12!=null){speaker12.stop();speaker12.shutdown();}
         pageReady=false;
@@ -173,6 +188,13 @@ public class Main extends Activity {
         super.onDestroy();
     }
     public class Bridge {
+        @JavascriptInterface public void gps13(boolean on){runOnUiThread(()->{if(!closed){if(on)gps13.start();else gps13.stop();}});}
+        @JavascriptInterface public void haptic13(){runOnUiThread(()->{if(!closed)web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);});}
+        @JavascriptInterface public void number13(String id,String code,String day){tools.number13(id,code,day);}
+        @JavascriptInterface public void panelData13(String data){Panels13.update(Main.this,data);}
+        @JavascriptInterface public boolean pin13(int n){return Panels13.pin(Main.this,n);}
+        @JavascriptInterface public void latest13(){release13.fetch();}
+        @JavascriptInterface public void verify13(){runOnUiThread(()->release13.select());}
         @JavascriptInterface public void pickResource12(String id){runOnUiThread(()->resources12.pick(id));}
         @JavascriptInterface public String takeResource12(String id,int index){return resources12.take(id,index);}
         @JavascriptInterface public void speak12(String text){runOnUiThread(()->narrate12(text));}

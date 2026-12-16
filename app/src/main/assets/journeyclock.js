@@ -65,12 +65,13 @@ function journeyClock(t,card,now=journeyMinute()) {
 function currentJourneys() {
   const today=offsetDate(0),now=journeyMinute(),items=[];
   for(const t of record){
+    if(window.cancelled13?.(t))continue;
     if(t.day!==today && !(t.day<today && t.card?.arrDay>=today))continue;
     const card=daybookDefaults(t),status=journeyStatus(t,card,now);
-    if(t.day===today || status.phase==='travel')items.push({t,card,phase:status.phase});
+    if(t.day===today || status.phase==='travel')items.push({t,card,phase:status.phase,remaining:status.remaining});
   }
   items.sort((a,b)=>a.t.day.localeCompare(b.t.day)||(a.card.dep||'99').localeCompare(b.card.dep||'99'));
-  const selected=items.find(x=>x.t.id===chosenTodayId) || items.find(x=>x.phase==='travel') ||
+  const selected=items.find(x=>x.t.id===chosenTodayId) || items.find(x=>window.tripsInMotion13?.(x.t)) || items.find(x=>x.phase==='travel') ||
     items.find(x=>x.phase==='upcoming') || items.at(-1);
   return {items,selected,today,now};
 }
@@ -82,7 +83,7 @@ function refreshJourneyClocks() {
     const data=currentJourneys(),id=data.selected?.t.id;
     const ticket=block.querySelector('[data-today-id]');
     const listed=block.querySelector('select')?.options.length || (ticket?1:0);
-    const changed=(ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
+    const changed=!!ticket&&(ticket.dataset.phase!==data.selected?.phase || ticket.dataset.minute!==String(data.now)) || (ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
     if(changed && !block.contains(document.activeElement)){
       block.innerHTML=nextDepartureCard(data);
       if(typeof refreshHubTitle==='function')refreshHubTitle();

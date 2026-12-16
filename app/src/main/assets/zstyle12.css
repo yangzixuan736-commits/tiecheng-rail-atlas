@@ -20,7 +20,7 @@ body[data-page=plan] .switch12{position:absolute;right:var(--gutter);top:calc(va
 .switch12 .icon:last-child{width:11px}
 .kimiPanel summary .mic12{background:#4b3a7f55;border:1px solid #a989ec70;color:#cec4ff;min-height:40px;min-width:40px;padding:7px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .kimiPanel .mic12 svg{width:20px;height:20px}
-body[data-theme=silver] main .kimiPanel summary .mic12{color:#6d309d;background:#f6f1fe}
+body:is([data-theme=silver],[data-theme=ice]) main .kimiPanel summary .mic12{color:#6d309d;background:#f6f1fe}
 .homeAside .fast12 details{margin-top:10px;border-top:1px solid var(--line)}
 .fast12 summary{color:var(--muted);font-size:13px;padding:9px 4px 1px}
 .fast12 .deck12{margin-top:7px}
@@ -91,5 +91,5 @@ body[data-theme=purple][data-page=plan] main:before{filter:hue-rotate(54deg) sat
 body[data-theme=red] main .kimiPanel summary .mic12{background:#f1e7ff;color:#5c3699}
 body[data-theme=red] .warn11{color:var(--ink);background:#fff7f5}
 body[data-theme=red] .primary.searchTrains{color:white;background:linear-gradient(116deg,#eb2435,#b70a29)}
-body:is([data-theme=red],[data-theme=silver]) .mod12 .warn11 small{color:inherit}
+body:is([data-theme=red],:is([data-theme=silver],[data-theme=ice])) .mod12 .warn11 small{color:inherit}
 body[data-theme=purple] nav button.active{color:#e4cfff}

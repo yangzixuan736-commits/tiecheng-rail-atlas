@@ -32,22 +32,22 @@
 }
 .still09 *,.still09 *::before,.still09 *::after{animation:none!important;transition:none!important}
 body[data-theme=green]{--paper:#061c17;--surface:#102f25;--surface2:#1a4133;--ink:#fff7df;--line:#436451;--muted:#b9cbbb;--accent:#f2d68c;--warning:#ffbe74;--green:#d8bb78;--lime:#f2d68c;--rust:#ffb672;--bg09:#09231c;--field09:#0b271e;--edge09:#dab56d;--primary09:#f9df9d;--label09:#1f3524}
-body:is([data-theme=silver],[data-theme=red]){color-scheme:light;--paper:#ebeff3;--surface:#fff;--surface2:#e8edf3;--ink:#11263b;--muted:#526379;--accent:#b32040;--line:#cbd6e2;--warning:#a3390c;--green:#9a1636;--lime:#a7223b;--rust:#834005;--bg09:#edf1f6;--field09:#f3f6fa;--edge09:#c32642;--primary09:#b71a39;--label09:#fff}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]){color-scheme:light;--paper:#ebeff3;--surface:#fff;--surface2:#e8edf3;--ink:#11263b;--muted:#526379;--accent:#b32040;--line:#cbd6e2;--warning:#a3390c;--green:#9a1636;--lime:#a7223b;--rust:#834005;--bg09:#edf1f6;--field09:#f3f6fa;--edge09:#c32642;--primary09:#b71a39;--label09:#fff}
 body[data-theme=black]{--paper:#000;--surface:#080808;--surface2:#141414;--line:#333;--bg09:#000;--field09:#000;--edge09:#57e2ef;--primary09:#66e5fa;--label09:#000}
 body:not([data-theme=blue])[data-theme],body[data-theme]:not([data-theme=blue]) main{background:var(--bg09)}
 body[data-theme=green][data-page=plan] main::before{filter:sepia(.62) hue-rotate(295deg) saturate(.95)}
 body[data-theme=green] .departForm{border-style:dashed;border-color:#b8ac70;border-radius:12px}
 body[data-theme=green] .departureTitle h1{font-family:serif;letter-spacing:3px}
-body:is([data-theme=silver],[data-theme=red])[data-page=plan] main::before{filter:grayscale(.7);mask-image:linear-gradient(#000 64%,transparent)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red])[data-page=plan] main::before{filter:grayscale(.7);mask-image:linear-gradient(#000 64%,transparent)}
 body[data-theme=black][data-page=plan] main::before{background:#000}
 body[data-theme=black] .window09{background:#080808}
 body[data-theme=black] *{box-shadow:none!important;text-shadow:none!important}
 body[data-page=plan] :is(.departureTitle,header){color:#fff}
 body[data-page=plan] .departureTitle span{color:#deebff}
 body[data-theme=green][data-page=plan] .departureTitle span{color:#fff5bd}
-body:is([data-theme=silver],[data-theme=red])[data-page=plan] .departureTitle{color:white;text-shadow:0 1px 7px #071931}
-body:is([data-theme=silver],[data-theme=red])[data-page=plan] header .brand svg{color:#fff}
-body:is([data-theme=silver],[data-theme=red]) .brand svg path+path{fill:#b32540}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red])[data-page=plan] .departureTitle{color:white;text-shadow:0 1px 7px #071931}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red])[data-page=plan] header .brand svg{color:#fff}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .brand svg path+path{fill:#b32540}
 body[data-theme]:not([data-theme=blue]) :is(nav,.departForm,.kimiPanel,.jGlance,.field,.favorite,.modelCard,.fCard,.route,.cityPick,.favCard,.jTools button,.aiActions08 button){background:var(--surface);border-color:var(--line);color:var(--ink)}
 body[data-theme]:not([data-theme=blue]) .departForm{border-top:3px solid var(--edge09)}
 body[data-theme]:not([data-theme=blue]) :is(.shortcuts08 button,.kimiPanel summary,.stationField>span,.departForm .stations.routeFields input,nav button,.departForm label,.trainOption,.limitLabel,.jGlance b,.jGlance strong,.jGlance small,.aiActions08 b,.sub,.diaryWhen strong,.diaryTop,.diaryArrival,.diaryNumbers b,.diaryNumbers small,.diaryCard p,.diaryCard summary){color:var(--ink)}
@@ -63,39 +63,39 @@ body[data-theme]:not([data-theme=blue]) :is(nav button.active::before,nav button
 body[data-theme]:not([data-theme=blue]) .shortcuts08 i{background:var(--surface2);color:var(--accent);border-color:var(--line)}
 body[data-theme]:not([data-theme=blue]) .todayTicket{background:var(--surface);color:var(--ink);border-color:var(--line)}
 body[data-theme]:not([data-theme=blue]) .todayTicket :is(p,b,span,small,strong,.todayTop,.todayLead,.today09 button){color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) :is(.coverage08 button,.dateCoverage b,.jGlance span,.journeyReading strong,.diaryCard .footnote,.departureReminder span,.departForm label *:not(button),.departForm label){color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) :is(.diaryCard,.aiScreen08,.departForm,.backupBlock,.favSection,.jTools) button:not(.primary):not([aria-pressed=true]){color:var(--ink);background:var(--surface2);border-color:var(--line)}
-body:is([data-theme=silver],[data-theme=red]) :is(.aiScreen08 label,.aiScreen08 small,.diaryCard label,.backupBlock,.diaryCard .journeyReading small,.favSection button,.jGlance,.switchDate,.jTools){color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) :is(#settings09,#widget09,#flip09,#views09,#bundle09){background:var(--surface);color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) :is(#settings09,#widget09,#flip09,#views09,#bundle09) :is(label,button:not(.primary),p){color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) .ticketBack09 :is(p,h2){color:#fff!important}
-body:is([data-theme=silver],[data-theme=red]) :is(.railFrame,.atlasStage,.hubHero,.exploreLinks,.metroPlot,.exhibitPortal,.exhibitStage,.exhibitPhoto,.photo,.modelCanvas,.plate,.window09){--ink:#edf7ff;--muted:#b8cbda;--accent:#7de4ff;--surface:#0e2139;--surface2:#18334b;--line:#315372;color:#f5fbff}
-body:is([data-theme=silver],[data-theme=red]) .cmpTable{--ink:#10253a;--muted:#4e617b;color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) .cmpTable .cmpOutcome{color:#036351}
-body:is([data-theme=silver],[data-theme=red]) .cmpTable .cmpMiss{color:#a73c00}
-body:is([data-theme=silver],[data-theme=red]) .cmpTable :is(.cmpTime,td b,th){color:#16324d}
-body:is([data-theme=silver],[data-theme=red]) .cmpTable :is(td small,th small){color:#425671}
-body:is([data-theme=silver],[data-theme=red]) :is(.sectionTitle,.head,.connectionHead,.connHead,.stationExtras08,.hubSectionTitle,.hubQuick,.tabs,.favRoute,.backupBlock,.hubTabs,.hubList) button,
-body:is([data-theme=silver],[data-theme=red]) button[onclick="openConnectionEditor()"]{color:#1f344c}
-body:is([data-theme=silver],[data-theme=red]) nav button[onclick*="ai"] svg{color:#7044b9;filter:none}
-body:is([data-theme=silver],[data-theme=red]) .stationExtras08 button,body:is([data-theme=silver],[data-theme=red]) .tabs .on{background:#dae6f1}
-body:is([data-theme=silver],[data-theme=red]) #care09{--care-warn:#a13e04;color-scheme:light}
-body:is([data-theme=silver],[data-theme=red]) .travel09 .more09{color:var(--accent)!important}
-body:is([data-theme=silver],[data-theme=red]) .diaryCard :is(.diaryNumbers,.diaryWhen,.journeyClock){background:none}
-body:is([data-theme=silver],[data-theme=red]) :is(.aiScreen08,.homeAside) .kimiPanel .help{color:#405673}
-body:is([data-theme=silver],[data-theme=red]) dialog:not(:is(#settings09,#widget09,#flip09,#views09,#bundle09,#care09,#range09,.lx09)){--ink:#eff7ff;--accent:#69e3ff;--paper:#071429;--surface:#0d2036;--surface2:#112b46;--line:#305170;--muted:#bfd3ea;--field09:#061424;color:var(--ink);background:#071429;color-scheme:dark}
-body:is([data-theme=silver],[data-theme=red]) :is(#range09,#care09,.lx09,.lx09 .toolHeader08,#range09 .toolHeader08,#care09 .toolHeader08){background:#fff;color:#122842}
-body:is([data-theme=silver],[data-theme=red]) :is(.lx09,#care09,#range09) :is(button:not(.primary),label,.help,summary){color:#223f58}
-body:is([data-theme=silver],[data-theme=red]) :is(.lx09,#care09,#range09) button.primary{color:#fff}
-body:is([data-theme=silver],[data-theme=red]) :is(#care09,#range09,.lx09) [aria-pressed=true]{background:#c8e9fa;color:#053959}
-body:is([data-theme=silver],[data-theme=red]) main :is(.hubTabs,.hubTabs button){background:#e2eaf3;color:#293c55}
-body:is([data-theme=silver],[data-theme=red]) main .hubTabs button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-body:is([data-theme=silver],[data-theme=red]) main :is(.hubTabs button,.metroWalk button,.busStop summary,button.wide:not(.primary),.metroLineBtn,.metroWalk b){color:#152f4b}
-body:is([data-theme=silver],[data-theme=red]) main :is(.busNum,.metroWalk button,.metroWalk b,.metroLineBtn){background:var(--field09)}
-body:is([data-theme=silver],[data-theme=red]) #hubDialog :is(.hubTabs button,.hubSectionTitle button,.hubQuick button,.stationExtras08 button,.hubList button){color:var(--ink)}
-body:is([data-theme=silver],[data-theme=red]) #hubDialog .stationExtras08 button{background:var(--surface2)}
-body:is([data-theme=silver],[data-theme=red]) .headerTools .lookupButton{background:#152a42}
-body:is([data-theme=silver],[data-theme=red]) .stationExtras08 button{color:#1b344c}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.coverage08 button,.dateCoverage b,.jGlance span,.journeyReading strong,.diaryCard .footnote,.departureReminder span,.departForm label *:not(button),.departForm label){color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.diaryCard,.aiScreen08,.departForm,.backupBlock,.favSection,.jTools) button:not(.primary):not([aria-pressed=true]){color:var(--ink);background:var(--surface2);border-color:var(--line)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.aiScreen08 label,.aiScreen08 small,.diaryCard label,.backupBlock,.diaryCard .journeyReading small,.favSection button,.jGlance,.switchDate,.jTools){color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(#settings09,#widget09,#flip09,#views09,#bundle09){background:var(--surface);color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(#settings09,#widget09,#flip09,#views09,#bundle09) :is(label,button:not(.primary),p){color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .ticketBack09 :is(p,h2){color:#fff!important}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.railFrame,.atlasStage,.hubHero,.exploreLinks,.metroPlot,.exhibitPortal,.exhibitStage,.exhibitPhoto,.photo,.modelCanvas,.plate,.window09){--ink:#edf7ff;--muted:#b8cbda;--accent:#7de4ff;--surface:#0e2139;--surface2:#18334b;--line:#315372;color:#f5fbff}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .cmpTable{--ink:#10253a;--muted:#4e617b;color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .cmpTable .cmpOutcome{color:#036351}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .cmpTable .cmpMiss{color:#a73c00}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .cmpTable :is(.cmpTime,td b,th){color:#16324d}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .cmpTable :is(td small,th small){color:#425671}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.sectionTitle,.head,.connectionHead,.connHead,.stationExtras08,.hubSectionTitle,.hubQuick,.tabs,.favRoute,.backupBlock,.hubTabs,.hubList) button,
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) button[onclick="openConnectionEditor()"]{color:#1f344c}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) nav button[onclick*="ai"] svg{color:#7044b9;filter:none}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .stationExtras08 button,body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .tabs .on{background:#dae6f1}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) #care09{--care-warn:#a13e04;color-scheme:light}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .travel09 .more09{color:var(--accent)!important}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .diaryCard :is(.diaryNumbers,.diaryWhen,.journeyClock){background:none}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.aiScreen08,.homeAside) .kimiPanel .help{color:#405673}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) dialog:not(:is(#settings09,#widget09,#flip09,#views09,#bundle09,#care09,#range09,.lx09)){--ink:#eff7ff;--accent:#69e3ff;--paper:#071429;--surface:#0d2036;--surface2:#112b46;--line:#305170;--muted:#bfd3ea;--field09:#061424;color:var(--ink);background:#071429;color-scheme:dark}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(#range09,#care09,.lx09,.lx09 .toolHeader08,#range09 .toolHeader08,#care09 .toolHeader08){background:#fff;color:#122842}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.lx09,#care09,#range09) :is(button:not(.primary),label,.help,summary){color:#223f58}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(.lx09,#care09,#range09) button.primary{color:#fff}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) :is(#care09,#range09,.lx09) [aria-pressed=true]{background:#c8e9fa;color:#053959}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) main :is(.hubTabs,.hubTabs button){background:#e2eaf3;color:#293c55}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) main .hubTabs button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) main :is(.hubTabs button,.metroWalk button,.busStop summary,button.wide:not(.primary),.metroLineBtn,.metroWalk b){color:#152f4b}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) main :is(.busNum,.metroWalk button,.metroWalk b,.metroLineBtn){background:var(--field09)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) #hubDialog :is(.hubTabs button,.hubSectionTitle button,.hubQuick button,.stationExtras08 button,.hubList button){color:var(--ink)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) #hubDialog .stationExtras08 button{background:var(--surface2)}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .headerTools .lookupButton{background:#152a42}
+body:is(:is([data-theme=silver],[data-theme=ice]),[data-theme=red]) .stationExtras08 button{color:#1b344c}
 body[data-theme=black] dialog{background:#000}
 body[data-theme=green] :is(.tool08,.connDialog){background:#09231c}
 .large09 :is(button,label,select,input,textarea,summary,p,nav button,.shortcuts08 button,.diaryCard small,.todayTicket small,.help){font-size:17px!important;line-height:1.5;overflow-wrap:anywhere}

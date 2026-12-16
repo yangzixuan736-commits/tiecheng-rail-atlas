@@ -140,9 +140,11 @@ function boardingCard(t) {
     <h2>${esc(t.from)} → ${esc(t.to)}</h2>
     ${c.arr?'<p class="diaryArrival">到达　'+esc(c.arrDay)+'　'+esc(c.arr)+'</p>':''}
     ${typeof source11==='function'?'<small class="source11">'+source11(t,c)+'</small>'+stationWarning11(t.from):''}
+    ${typeof trips13==='object'?trips13.tools(t):''}
     ${typeof journeyClock==='function'?journeyClock(t,c):''}
     <div class="diaryNumbers"><div><small>车厢</small><b>${esc(c.carriage||'待填')}</b></div><div><small>座位</small><b>${esc(c.seat||'待填')}</b></div><div><small>检票口</small><b>${esc(c.gate||'待填')}</b></div></div>
     <p class="footnote">检票口以车站大屏为准。${c.verified?'出发时间取自当日该车次本站时刻。':''}</p>
+    ${typeof trips13==='object'&&trips13.closed(t)?'':`
     ${typeof journey12==='object'?journey12.buttons(t):''}
     ${typeof cardBar09==='function'?cardBar09(t):''}
     ${typeof cardTools08==='function'?cardTools08(t):''}
@@ -157,9 +159,9 @@ function boardingCard(t) {
     <label>座位<input name="seat" maxlength="18" value="${esc(c.seat)}"></label></div>
     <button type="submit" class="primary">保存乘车卡</button></form></details>
     ${typeof reminderControls==='function'?reminderControls(t):''}
-    ${typeof arrivalControls08==='function'?arrivalControls08(t):''}
+    ${typeof arrivalControls08==='function'?arrivalControls08(t):''}`}
     <div class="diaryTools"><button onclick="openRebook(${id})">改签替换</button><button onclick="openShareCard(${id})">分享行程卡</button><button onclick="returnTrip(${id})">规划返程</button>${typeof favoriteCardButton==='function'?favoriteCardButton(t):''}</div>
-    ${footprintEditor(t)}
+    ${window.cancelled13?.(t)?'':footprintEditor(t)}
     <details class="diaryDetails"><summary>查询与管理</summary><p>当日最晚到达：${esc(t.deadline||'不限')}</p>
     <div class="actions"><button onclick="copyConditions(${id})">复制查询条件</button><button onclick="booking()">去 12306 ↗</button></div>
     <button class="diaryRemove" onclick="removeTrip(${id})">移除行程${t.footprint?'及足迹':''}</button></details></article>`;

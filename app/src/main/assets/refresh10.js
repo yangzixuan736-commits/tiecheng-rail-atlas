@@ -81,6 +81,12 @@ const refresh10=(()=>{
       <button type="button" data-clear10>清除联网查价及历史记录</button></details>`;
  }
  async function update(kind,file){
+   const before=national10;
+   const result=await install(kind,file);
+   if(typeof plan13==='object'&&!result.startsWith('正在更新'))plan13.log(kind,before,result);
+   return result;
+ }
+ async function install(kind,file){
    if(busy)return '正在更新时刻，请稍候';
    busy=true;
    try{

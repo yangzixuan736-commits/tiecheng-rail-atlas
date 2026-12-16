@@ -13,12 +13,15 @@ function reminderRow(t) {
 }
 function reconcileReminders(trips) {
   if(typeof railStorageReady==='function'&&!railStorageReady('trips'))return;
+  if(typeof trips13==='object')trips=trips.filter(t=>!trips13.closed(t));
+  if(typeof panels13==='object')panels13.sync(trips);
   if(typeof syncWidget09==='function')syncWidget09(trips);
   if(typeof sun12==='object'&&!sun12.ready)return;
   const bridge=reminderBridge();
   if (bridge) {
     try {
       const rows=trips.map(reminderRow).filter(Boolean).concat(trips.map(arrivalRow08).filter(Boolean));
+      if(typeof trips13==='object')rows.push(...trips.map(trips13.saleRow).filter(Boolean));
       if(typeof sun12==='object')rows.push(...sun12.alertRows(trips));
       reminderStatuses=JSON.parse(bridge.reconcileDepartureReminders(JSON.stringify(rows)))||{};
     } catch {reminderStatuses={};}

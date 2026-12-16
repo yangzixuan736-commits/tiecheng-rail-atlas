@@ -69,6 +69,10 @@ final class TravelTools {
     void refreshTrain(String id,String code,String day){
         if(!closed)new Thread(()->send(id,TrainQuery08.query(code,day)),"tc-times").start();
     }
+    void number13(String id,String code,String day){
+        if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
+            new Thread(()->send(id,Number13.query(code,day)),"tc-number").start();
+    }
     void railData10(String id,String day,String from,String to){
         if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
             railData.request(day,from,to,value->send(id,value));

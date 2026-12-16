@@ -85,9 +85,9 @@ body.eco11 *,body.still09 *{transition-duration:0s!important;animation:none!impo
 @media(min-width:820px){.panelGrid11{gap:14px 6px}.homeAside>.panel11{padding:17px}}
 body.large09 #planner11 .pfFields label:has(input[type=date]){grid-column:1/-1}
 @media(max-width:350px){#planner11 .pfFields label:has(input[type=date]){grid-column:1/-1}}
-body[data-theme=silver] .warn11 b{color:#ffd396}
-body[data-theme=silver] .warn11{background:#132338;color:#fff}
-body[data-theme=silver] .warn11 small,body[data-theme=silver] .warn11 a{color:#dceeff}
+body:is([data-theme=silver],[data-theme=ice]) .warn11 b{color:#ffd396}
+body:is([data-theme=silver],[data-theme=ice]) .warn11{background:#132338;color:#fff}
+body:is([data-theme=silver],[data-theme=ice]) .warn11 small,body:is([data-theme=silver],[data-theme=ice]) .warn11 a{color:#dceeff}
 .wx11{line-height:1.8}
 .profile11 h3,.unit11 h3,.unit11 h2{margin-top:14px}
 .profile11 .feature11{font-size:13px;color:var(--accent);background:var(--surface2);padding:7px 9px;border-radius:8px;margin-top:3px}
