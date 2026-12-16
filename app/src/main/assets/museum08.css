@@ -1,0 +1,63 @@
+.m8Launch {
+  width:100%;display:flex;align-items:center;text-align:left;justify-content:space-between;
+  gap:8px;padding:14px 17px;margin:12px 0 16px;
+  background:linear-gradient(119deg,#102c48,#133755 68%,#08223f);border:1px solid #2b597a;
+  border-radius:18px;color:#f6fcff;
+}
+.m8Launch span,.m8Launch b,.m8Launch em,.m8Info b,.m8Info small{display:block}
+.m8Launch small,.m8Head small{font:650 10px/1.2 system-ui,sans-serif;letter-spacing:1.5px;color:#72e8ff}
+.m8Launch b{font-size:19px;margin:4px 0}
+.m8Launch em{font-size:12px;color:#b6d2ea;font-style:normal;font-weight:500}
+.m8Launch svg{width:23%;max-width:108px;filter:drop-shadow(0 0 9px #38d4ff44)}
+dialog#museum08 {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  height:100dvh;margin:0;overflow:auto;overscroll-behavior:contain;
+  border:0;border-radius:0;padding:0;transform:none;background:linear-gradient(160deg,#0c2340,#06111f 60%);
+  color:#f3f8ff;color-scheme:dark;
+}
+body:has(#museum08[open]){overflow:hidden}
+.m8Wrap{max-width:900px;margin:0 auto;padding:0 clamp(10px,4vw,26px) calc(40px + env(safe-area-inset-bottom))}
+.m8Head{display:flex;justify-content:space-between;align-items:center;padding:calc(11px + env(safe-area-inset-top)) 0 12px;position:sticky;top:0;background:#0a1e36fa;z-index:2}
+.m8Head h2{font-size:22px;margin:2px 0 0;letter-spacing:1px}
+.m8Wrap button,.m8Wrap select{font-size:14px;background:#152f49;color:#deefff;padding:8px 10px;border:1px solid #264967;min-height:42px;margin:0;border-radius:10px;min-width:0}
+.m8Wrap [aria-pressed=true],.m8Wrap button:hover{background:#154860;border-color:#47cde5;color:#96f3ff}
+.m8Tabs,.m8Seats,.m8Choice,.m8Columns,.m8Motion{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin:12px 0}
+.m8Tabs{border:1px solid #28506e;border-radius:13px;background:#08172a;gap:2px;padding:3px;margin-top:5px}
+.m8Tabs button,.m8Seats button{background:transparent;border:1px solid transparent;padding:7px 2px}
+.m8Seats button{background:#132943;font-size:13px}
+.m8Choice select{width:100%;font-size:15px}
+.m8Stage{position:relative;min-width:0;overflow:hidden;border:1px solid #2f5375;border-radius:16px;background:linear-gradient(#1e7dab12 1px,transparent 1px),linear-gradient(90deg,#1e7dab12 1px,transparent 1px),radial-gradient(ellipse at 58% 36%,#245073,#0b2138 85%);background-size:23px 23px,23px 23px,auto}
+.m8Stage canvas{display:block;touch-action:none;width:100%;height:clamp(220px,34vh,400px);cursor:grab}
+.m8Stage canvas:active{cursor:grabbing}
+.m8Stage strong,.m8Stage span{position:absolute;left:13px;text-shadow:0 1px 5px #081526;pointer-events:none}
+.m8Stage strong{top:11px;font-size:15px}
+.m8Stage span{bottom:10px;font-size:12px;color:#bcdaee}
+.m8Pair canvas{height:clamp(190px,26vh,312px)}
+.m8Control{display:flex;align-items:center;gap:5px}
+.m8Control small{margin-right:auto;color:#aac0d6;font-size:12px}
+.m8Control button{padding:6px 8px;min-width:38px;font-size:13px}
+.m8Motion{grid-template-columns:1.45fr 1fr .83fr;margin-bottom:6px}
+.m8Motion button{font-size:13px;padding-inline:4px}
+.m8Motion button:first-child{background:#61dbfc;color:#081b32}
+.m8Status,.m8Fine,.m8Info p,.m8Info dt,.m8Info small{font-size:12px;color:#aac1d9;line-height:1.7}
+.m8Info{min-width:0;padding:15px;background:#0e2136;border:1px solid #213c58;border-radius:15px;overflow-wrap:anywhere}
+.m8Info b{font-size:17px;color:#80e8fc}
+.m8Info dl{display:grid;grid-template-columns:auto 1fr;row-gap:9px;column-gap:5px;margin:12px 0;padding:11px 0;border-block:1px solid #24405e}
+.m8Info dd{margin:0;text-align:right;font-weight:650;font-size:14px}
+.m8Info p{margin:10px 0}
+.m8Info a{font-size:12px;color:#74def5}
+.m8Fine{margin:17px 0}
+@media(max-width:570px){
+ .m8Pair .m8Info{padding:12px 10px}
+ .m8Pair .m8Info dl{grid-template-columns:1fr;row-gap:2px}
+ .m8Pair .m8Info dd{text-align:left;margin-bottom:6px;min-height:23px}
+ .m8Pair .m8Info b{font-size:15px}
+ .m8Pair .m8Stage strong,.m8Pair .m8Stage span{left:9px}
+ .m8Pair .m8Stage span{font-size:11px}
+}
+@media(max-width:349px){
+ .m8Control button{min-width:34px;padding:4px 6px}
+ .m8Control small{font-size:11px}
+ .m8Launch{padding:12px}
+ .m8Launch em{font-size:11px}
+}

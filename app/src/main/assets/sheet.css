@@ -1,0 +1,251 @@
+body.map-mode { overflow:hidden }
+.map-mode main>header { display:none }
+.map-mode main { min-height:0; padding:0 }
+.railFrame, .runSheet {
+  --chart-bg:#09182b;
+  --chart-card:#112740;
+  --chart-border:#28455f;
+  --chart-muted:#a1bcd3;
+  --chart-ink:#eff8ff;
+  --chart-selected:#ff7496;
+  --chart-accent:var(--accent,#53e1ff);
+  color:var(--chart-ink);
+}
+.railFrame {
+  --nav-inset:58px;
+  --peek:54px;
+  --mid:clamp(100px,40vh,340px);
+  --full:clamp(130px,74vh,650px);
+  --sheet-height:var(--peek);
+  position:fixed;
+  inset:0 0 var(--nav-inset);
+  width:min(100%,1000px);
+  margin:auto;
+  overflow:hidden;
+  background:var(--chart-bg);
+}
+.railFrame[data-stop="1"] { --sheet-height:var(--mid) }
+.railFrame[data-stop="2"] { --sheet-height:var(--full) }
+.railFrame .atlasStage {
+  position:absolute;
+  inset:0 0 var(--sheet-height);
+  border:0;
+  border-radius:0;
+  overflow:hidden;
+  background:var(--chart-bg);
+}
+.railFrame .atlasStage canvas { width:100%; height:100%; display:block; touch-action:none }
+.atlasBar, .atlasBottom, .atlasQuickLayers {
+  position:absolute;
+  left:14px;
+  right:14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  pointer-events:none;
+}
+.atlasBar { top:max(13px,env(safe-area-inset-top)); align-items:stretch }
+.atlasBar button, .atlasZoom, .atlasQuickLayers button {
+  pointer-events:auto;
+  background:#0e233bef;
+  color:var(--chart-ink);
+  border:1px solid #345574;
+  box-shadow:0 5px 12px #0003;
+}
+.atlasBar button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:14px;
+  gap:8px;
+  min-height:46px;
+  padding:8px 13px;
+}
+.atlasBar .atlasSearch { flex:1; justify-content:flex-start; color:#b4cade }
+.atlasSearch strong { font-size:14px; font-weight:500 }
+.atlasBar svg, .sheetSearch svg { width:19px; height:19px; flex:none; color:var(--chart-accent) }
+.atlasInfo { font-size:13px }
+.atlasInfo.filtered { background:#15405a; border-color:var(--chart-accent) }
+.atlasQuickLayers { top:calc(max(13px,env(safe-area-inset-top)) + 55px); justify-content:flex-start; gap:7px }
+.atlasQuickLayers button, .atlasKeys button {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:550;
+}
+.atlasQuickLayers button {
+  min-height:34px;
+  font-size:12px;
+  padding:5px 12px;
+  border-radius:20px;
+}
+[data-map-layer] i, .keepSelection i {
+  display:inline-block;
+  border-top:3px solid var(--swatch);
+  width:20px;
+  flex:none;
+}
+[data-map-layer="branches"] i { border-top-style:dashed }
+[data-map-layer="sidings"] i { border-top-style:dotted }
+[data-map-layer="stations"] i { width:10px; height:10px; border:2px solid var(--swatch); border-radius:50%; margin:0 5px }
+.atlasQuickLayers button[aria-pressed="false"] { text-decoration:line-through; color:#a1b6cb }
+[data-map-layer][aria-pressed="false"] i { opacity:.35 }
+.atlasBottom { bottom:16px; align-items:flex-end }
+.mapMeter { display:flex; align-items:flex-end; gap:10px; color:#b8daed; text-shadow:0 1px 3px #020b14 }
+.mapMeter #mapLevel { font-size:12px; line-height:16px; font-weight:650 }
+#railScale {
+  display:block;
+  color:#d6f3ff;
+  text-align:center;
+  border-bottom:2px solid;
+  white-space:nowrap;
+  font:600 10px/16px ui-monospace,monospace;
+  position:relative;
+}
+#railScale::before, #railScale::after { content:''; height:5px; width:2px; background:currentColor; position:absolute; bottom:-1px }
+#railScale::before { left:0 }
+#railScale::after { right:0 }
+.atlasZoom { display:flex; align-items:center; border-radius:13px; overflow:hidden }
+.atlasZoom button {
+  background:transparent;
+  color:var(--chart-ink);
+  border:0;
+  border-radius:0;
+  min-width:42px;
+  min-height:42px;
+  padding:3px 8px;
+  font-size:19px;
+  line-height:1;
+}
+.atlasZoom button+button { border-left:1px solid var(--chart-border) }
+.atlasZoom button:last-child { font-size:12px; color:var(--chart-accent); min-width:51px }
+.atlasZoom button:active, .atlasBar button:active { background:#21465f }
+.railSheet {
+  z-index:2;
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  height:var(--drag-height,var(--sheet-height));
+  background:linear-gradient(135deg,#102943 0%,var(--chart-bg) 200px);
+  border-radius:20px 20px 0 0;
+  box-shadow:0 -8px 18px #020a1938;
+  border:1px solid #31516b;
+  border-bottom:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.railFrame .railGrip {
+  display:block;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  flex:none;
+  width:100%;
+  height:53px;
+  min-height:53px;
+  border:0;
+  border-radius:19px 19px 0 0;
+  background:transparent;
+  color:var(--chart-ink);
+  padding:5px 16px 7px;
+}
+.railGrip>i { display:block; width:38px; height:4px; border-radius:3px; background:#50718d; margin:0 auto 7px }
+.railSummary { display:flex; align-items:center; gap:9px; text-align:left; line-height:1.4 }
+.railSummary strong, .railSummary>span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.railSummary strong { font-size:16px; max-width:58% }
+.railSummary>span { color:var(--chart-muted); font-size:12px; flex:1; font-weight:500 }
+.railSummary em { font-style:normal; font-size:18px; line-height:20px; color:var(--chart-accent) }
+.railSheetBody { min-height:0; flex:1; overflow:auto; overscroll-behavior:contain; padding:0 14px 14px; scrollbar-width:thin }
+.railFrame[data-stop="0"] .railSheetBody { visibility:hidden }
+.railSheet #railLabel {
+  position:static;
+  max-height:none;
+  background:var(--chart-card);
+  border:1px solid var(--chart-border);
+  color:var(--chart-ink);
+  border-radius:14px;
+  padding:11px 12px;
+  margin:4px 0 11px;
+  font-size:13px;
+}
+.railSheet #railLabel:empty, .railSheet #railResults:empty { display:none }
+.railSheet .sheetSearch { display:flex; align-items:center; background:#08172a; border:1px solid #31526d; border-radius:12px; padding:0 0 0 13px }
+.railSheet .sheetSearch:focus-within { border-color:var(--chart-accent) }
+.railSheet .sheetSearch input { border:0; background:transparent; margin:0; padding:9px 11px; min-height:44px; font-size:14px; color:var(--chart-ink); outline:none }
+.railSheet .sheetSearch input::placeholder {color:var(--chart-muted)}
+.railSheet .quickRail { margin:9px 0 2px; display:flex; gap:7px; flex-wrap:wrap }
+.railSheet .quickRail button, .railSheet .runChoices button, .railSheet .queryGroup button, .railSheet .runTitle button, .railSheet .guideBtn, .railSheet .route {
+  min-height:37px;
+  padding:6px 11px;
+  background:#16304a;
+  color:var(--chart-ink);
+  border:1px solid #30506b;
+  border-radius:11px;
+}
+.railSheet .runTitle button { font-size:12px; min-height:34px; padding:4px 8px }
+.railSheet .runChoices { margin:8px 0; gap:6px }
+.railSheet .runChoices .on { background:#492138; color:#ffbbca; border-color:var(--chart-selected) }
+.railSheet .runSummary span, .railSheet .runChoices span, .railSheet .queryGroup small, .railSheet .route small { color:var(--chart-muted); font-size:12px }
+.railSheet .queryGroup, .railSheet .runTitle, .railSheet .route { overflow-wrap:anywhere }
+.railSheet .queryGroup { max-height:none; padding:10px 0 }
+.railSheet .route b { color:var(--chart-accent) }
+.railSheet .route span { min-width:0 }
+.railSheet .sheetMore { display:none }
+.railFrame[data-stop="1"] .sheetMore { display:block; width:100%; margin:9px 0 0; font-size:13px; min-height:40px; color:var(--chart-accent); background:#102d44; border:0 }
+.railSheet #sheetStops, .railSheet .sheetGuides { display:none }
+.railFrame[data-stop="2"] #sheetStops, .railFrame[data-stop="2"] .sheetGuides { display:block }
+.stopHead { display:flex; justify-content:space-between; align-items:center; margin:15px 3px 5px }
+.stopHead small, .sheetStation small, .sheetStationEmpty { font-size:12px; color:var(--chart-muted) }
+.sheetStationEmpty { padding:13px 2px }
+.railSheet .sheetStation { display:flex; align-items:center; gap:9px; width:100%; text-align:left; min-height:45px; padding:8px 6px; border-radius:0; color:var(--chart-ink); background:transparent; border:0; border-bottom:1px solid var(--chart-border) }
+.sheetStation i { width:9px; height:9px; border:2px solid #8dafcb; border-radius:50% }
+.sheetStation i.calls { background:var(--chart-selected); border-color:#ffcdd9 }
+.sheetStation b { font-size:13px; flex:1 }
+.railSheet .sheetStation.selected { background:#143a54 }
+.sheetGuides { font-size:13px }
+.runSheet { background:var(--chart-bg); border:1px solid var(--chart-border); box-shadow:0 25px 55px #0006 }
+.runSheet::backdrop { background:#020b18a8 }
+.runSheet .stopRow { color:var(--chart-muted); border-color:var(--chart-border) }
+.runSheet .stopRow.stopsHere { color:#ffe5ed; background:#39233b }
+.runSheet a, .runSheet .keyReset { color:var(--chart-accent) }
+.runSheet.mapKey { width:min(92vw,430px); border-radius:22px; padding:19px; max-height:86dvh }
+.mapKey .row, .mapKey .keepSelection { display:flex; align-items:center; gap:9px }
+.mapKey .row { justify-content:space-between }
+.mapKey .row h2 { font-size:21px }
+.runSheet .keyReset { font-size:13px; background:transparent; border:0; padding:4px }
+.mapKey p { font-size:13px; margin:8px 0; color:var(--chart-muted) }
+.mapKey .keepSelection i { --swatch:var(--chart-selected) }
+.mapKey details { font-size:13px; margin-bottom:12px }
+.atlasKeys { display:grid; gap:7px; margin:14px 0 }
+.atlasKeys button {
+  width:100%; padding:11px 13px; min-height:47px; gap:12px;
+  font-size:14px; border:1px solid var(--chart-border);
+  background:var(--chart-card); color:var(--chart-ink); border-radius:12px;
+}
+.atlasKeys button span { margin-left:auto; width:34px; height:20px; border-radius:22px; padding:3px; background:#39536b }
+.atlasKeys button span::before { content:''; display:block; width:14px; height:14px; border-radius:50%; background:#bfd4e5 }
+.atlasKeys button[aria-pressed="true"] span { background:var(--chart-accent) }
+.atlasKeys button[aria-pressed="true"] span::before { margin-left:auto; background:#0b2033 }
+@media (min-width:760px) {
+  .atlasBar, .atlasBottom, .atlasQuickLayers { left:21px; right:21px }
+  .railSheetBody { padding-left:21px; padding-right:21px }
+  .railFrame .railGrip { padding-left:21px; padding-right:21px }
+}
+@media (max-height:570px) {
+  .atlasBar button { min-height:34px }
+  .atlasBar { top:5px }
+  .atlasBottom { bottom:6px }
+  .atlasZoom button { min-height:32px }
+  .atlasQuickLayers { display:none }
+  .railFrame[data-stop="2"] .atlasBottom { display:none }
+}
+.railFrame[data-stop="2"] .atlasQuickLayers { display:none }
+@media (max-width:360px) {
+  .atlasBar, .atlasBottom, .atlasQuickLayers { left:10px; right:10px; gap:7px }
+  .atlasBar button { padding-inline:9px }
+  .atlasSearch strong { font-size:13px }
+  .atlasZoom button { min-width:38px }
+}

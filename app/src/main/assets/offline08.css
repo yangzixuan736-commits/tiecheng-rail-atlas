@@ -1,0 +1,23 @@
+.offlineCity08,.stationCache08 {
+  margin:13px 0;
+  background:#0c223a;
+  border:1px solid #284869;
+  border-radius:14px;
+  padding:11px 13px;
+  color:#ddecff;
+  font-size:13px
+}
+.offlineCity08 button,.cacheButtons08 button {
+  background:#143c5b;
+  color:#6ae6ff;
+  font-size:13px;
+  min-height:42px
+}
+.offlineCity08 button {width:100%}
+.stationCache08 summary {font-weight:620;color:#77dbf8;cursor:pointer;line-height:2}
+.offlineCity08 small,.stationCache08 small,.stationCache08 [role=status] {
+  display:block;color:#b2c9e4;font-size:12px;margin-top:7px;line-height:1.65;overflow-wrap:anywhere
+}
+.cacheButtons08 {display:flex;gap:8px;margin-top:10px}
+.cacheButtons08 button {flex:1;min-width:0}
+.cachePreview08 img {display:block;width:100%;height:auto;margin-top:10px;border-radius:12px}

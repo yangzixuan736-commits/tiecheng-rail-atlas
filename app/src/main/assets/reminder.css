@@ -1,0 +1,5 @@
+.departureReminder{margin:12px 0;padding:9px 0;border-block:1px solid var(--line)}
+.departureReminder label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.departureReminder select{width:auto;margin:0;padding:5px 8px;min-height:36px}
+.departureReminder span{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
+.departureReminder span button{margin-left:5px;padding:2px 7px;min-height:30px;font-size:12px}
