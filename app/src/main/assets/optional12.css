@@ -1,0 +1,9 @@
+.optional12 article{
+ border:1px solid var(--line);padding:16px;border-radius:16px;background:var(--surface)
+}
+.optional12 article small,.optional12 [role=status]{color:var(--accent);display:block}
+.optional12 p{font-size:14px;line-height:1.66;color:var(--muted);margin:11px 0}
+.optional12 label{display:grid;gap:6px;margin-top:12px}
+.optional12 article h3{margin:6px 0}
+.optional12 input{max-width:100%;overflow:hidden}
+

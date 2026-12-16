@@ -51,7 +51,43 @@ const rail10=(()=>{
      Array.isArray(p.rows)&&p.rows.length<=4000&&p.rows.every(valid);
  }
  const batchId=p=>[p.day,p.a,p.b].join('/');
+ // Historical quotes never supply a service, an availability or a fare to
+ // the planner. They are kept separately for the on-device comparison view.
+ const archiveKey='tc-fare-archive12';
+ let archive=[],generation=0;
+ try{
+   const saved=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+   if(Array.isArray(saved))archive=saved.slice(-16).filter(p=>safeBatch(p)&&p.at<=Date.now()+60000&&p.day>=offsetDate(-30));
+ }catch{}
+ function remember(p){
+   const old=live.get(batchId(p));
+   if(!old)return;
+   archive=archive.filter(q=>q.day>=offsetDate(-30)).slice(-15);
+   archive.push(old);
+   try{
+     let size=0;
+     for(let i=archive.length-1;i>=0;i--){
+       if((size+=JSON.stringify(archive[i]).length)>600000){archive=archive.slice(i+1);break;}
+     }
+     localStorage.setItem(archiveKey,JSON.stringify(archive));
+   }catch{/* Retain the current session's history if storage is full. */}
+ }
+ function history(day,from,to,code){
+   const source=new Map(),f=codeOf(from),g=codeOf(to);
+   if(!f||!g)return [];
+   for(const p of [...published.values(),...archive,...live.values()]){
+     if(p.day!==day)continue;
+     const rows=p.rows.filter(r=>r[9]===f&&r[10]===g&&r[2]===from&&r[3]===to);
+     if(!rows.length&&(p.a!==f||p.b!==g))continue;
+     const row=rows.find(r=>r[0]===code);
+     source.set(p.at,{at:p.at,url:pairUrl(day,p.a,p.b),snapshot:published.get(batchId(p))===p,
+       trainNo:row?.[1],dep:row?.[4],arr:row?.[5],price:row?.slice(6,9),codes:rows.map(r=>r[0])});
+   }
+   return [...source.values()].sort((x,y)=>y.at-x.at);
+ }
+ const stale=at=>!Number.isSafeInteger(at)||at>Date.now()+60000||Date.now()-at>=900000;
  const store=p=>{
+   remember(p);
    live.delete(batchId(p));live.set(batchId(p),p);
    while(live.size>16)live.delete(live.keys().next().value);
    index.clear();
@@ -61,7 +97,10 @@ const rail10=(()=>{
      localStorage.setItem(key,JSON.stringify(items));
    }catch{/* In-memory copy still works on a full device. */}
  };
- function clear(){live.clear();index.clear();try{localStorage.removeItem(key);}catch{}}
+ function clear(){
+   generation++;live.clear();index.clear();archive=[];
+   try{localStorage.removeItem(key);localStorage.removeItem(archiveKey);}catch{}
+ }
  const index=new Map();
  try{
    for(const p of JSON.parse(localStorage.getItem(key)||'[]').slice(-16)){
@@ -69,7 +108,7 @@ const rail10=(()=>{
    }
  }catch{}
  for(const p of window.FARE10||[])if(safeBatch(p))published.set(batchId(p),p);
- const stamp=at=>new Date(at+8*3600000).toISOString().slice(5,16).replace('T',' ');
+ const stamp=at=>new Date(at+8*3600000).toISOString().slice(5,16).replace('T',' ')+(stale(at)?' · 报价已过期':'');
  function byDay(day){
    if(index.has(day))return index.get(day);
    const routes=new Map(), all=new Map(), visited=new Set();
@@ -85,7 +124,7 @@ const rail10=(()=>{
        if(all.has(k))continue;
        const start=serviceMinutes(d),end=serviceMinutes(t);
        const l={day,code:v,trainNo:i,from:a,to:b,dep:d,arr:t,start,end,min:end-start,city:city(b),
-         price:[x,y,z],asOf:stamp(p.at),url:pairUrl(day,p.a,p.b),verified:true};
+         price:[x,y,z],get asOf(){return stamp(p.at);},url:pairUrl(day,p.a,p.b),verified:true};
        all.set(k,l);
        if(!routes.has(a+'/'+b))routes.set(a+'/'+b,[]);
        routes.get(a+'/'+b).push(l);
@@ -103,6 +142,7 @@ const rail10=(()=>{
    const f=codeOf(a),g=codeOf(b);
    if(!tele.test(f)||!tele.test(g)||f===g)throw Error('未匹配到不同的铁路车站，请使用完整站名');
    const k=[day,f,g].join('/');
+   const token=generation;
    if(inProgress.has(k))return inProgress.get(k);
    if(inProgress.size>=2)throw Error('正在查询其他区段，请稍候');
    const execute=async()=>{
@@ -118,6 +158,7 @@ const rail10=(()=>{
      // Never attach a different city's fare to a selected train.
      p.rows=rows.filter(r=>(r[9]===f||city(r[2])===city(a))&&(r[10]===g||city(r[3])===city(b)));
      if(rows.length&&!p.rows.length)throw Error('车站与返回数据不一致');
+     if(token!==generation)throw Error('查价已取消');
      store(p);return p.rows.length;
    };
    const job=execute().catch(()=>{throw Error(window.RailAndroid?'未收到可核验的 12306 数据，请稍后再试':'浏览器可能限制跨站查询，请在安卓版刷新或去 12306 查询');}).finally(()=>inProgress.delete(k));
@@ -182,6 +223,6 @@ const rail10=(()=>{
  function priceText(l,seat){
    return seats.map((s,i)=>(seat===undefined||Number(seat)===i)&&fare(l,i)?s+' ¥'+fare(l,i):'').filter(Boolean).join(' · ');
  }
- return {decode,valid,active,city,names,station,codeOf,normalize,legs,route,service,get,clear,priceText,seats,fare,sum,db,live,terminals,dated11};
+ return {decode,valid,active,city,names,station,codeOf,normalize,legs,route,service,get,clear,priceText,seats,fare,sum,db,live,terminals,dated11,history,stale};
 })();
 

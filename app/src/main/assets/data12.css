@@ -1,0 +1,42 @@
+/* Mobile data centre and customer decision tools. */
+.data12{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.55}
+.data12 :is(.tabs12,.grid12,.kpis12){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.data12 .tabs12,.data12 .kpis12:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.data12 .full12{grid-column:1/-1}
+.data12 .split12,.alert12{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px}
+.data12 .split12>span{font-size:13px}
+.data12 .kpis12>div{padding:3px 0 3px 8px;border-left:2px solid var(--line)}
+.data12 :is(.head12,.card12),.alert12{border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:13px;color:var(--ink);background:var(--surface)}
+.data12 .head12{background:linear-gradient(110deg,#0087ac26,#0999ad05),var(--surface)}
+.data12 .card12{background:linear-gradient(115deg,#318ac710,transparent 70%),var(--surface)}
+.data12 :is(small,p,label),.data12 [role=status]{display:block;font-size:13px;line-height:1.6;color:var(--muted);font-weight:400}
+.data12 :is(p,h3){margin:8px 0}
+.data12 strong{color:var(--accent)}
+.data12 .head12 strong{display:block;font-size:clamp(17px,5vw,24px);line-height:1.25;margin:4px 0}
+.data12 :is(summary,a){color:var(--accent)}
+.data12 summary{font-size:14px;cursor:pointer;padding:12px 0}
+.data12 .warnD12{color:var(--warning,#ffbd6b)}
+.data12 .lines12{white-space:pre-line}
+.tool08 .data12 :is(input,select){width:100%;max-width:100%;margin:4px 0;min-width:0;background:var(--surface2);border:1px solid var(--line);color:var(--ink);font-weight:600;border-radius:10px;padding:7px;font-size:14px;min-height:43px}
+.tool08 .data12 input[readonly]{border-style:dashed;color:var(--accent)}
+.tool08 .data12 button:not(.primary),button.reviewPrice12{color:var(--ink);background:var(--surface2);padding:8px 5px;font-size:13px;min-height:42px;border-radius:11px;border:1px solid var(--line);line-height:1.4}
+button.reviewPrice12,.alert12{width:100%;font-size:14px;color:var(--accent);margin-top:5px}
+.alert12 strong{color:var(--warning,#ffbd6b);font-size:15px}
+.data12 .tabs12 button[aria-pressed=true],.data12 .bars12 button[aria-pressed=true]{border-color:currentColor;color:var(--accent);background:#1abdff11}
+.data12 .bars12 button:not(.primary){width:100%;display:grid;grid-template-columns:auto 1fr 50px 40px;align-items:center;gap:6px;font-size:13px;border:1px solid transparent;background:none;text-align:left}
+.data12 .bars12 button[aria-pressed=true]:not(.primary){border-color:var(--line);background:var(--surface2)}
+.data12 .bars12 b,.data12 .bars12 small{text-align:right;font-size:13px}
+.data12 .bars12 i{display:block;height:6px;border-radius:5px;background:var(--line)}
+.data12 .bars12 i>i{background:var(--accent)}
+.data12 .output12{margin:12px 0}
+.data12 .card12>.wide{margin-top:8px}
+@media(max-width:370px){
+ .tool08 .data12 :is(input,select){font-size:13px}
+ .tool08 .data12 .bars12 button,.data12 .bars12 b,.data12 .bars12 small{font-size:12px}
+ .data12 :is(.head12,.card12){padding:9px}
+ .data12 .grid12 label:has(input[type=date]){grid-column:1/-1}
+}
+body.large09 .data12 .grid12 label:has(input[type=date]){grid-column:1/-1}
+body.large09 .data12 .bars12 button:not(.primary){grid-template-columns:1fr auto auto}
+body.large09 .data12 .bars12 i{display:none}
+body.large09 .data12 .kpis12>div{padding-left:3px}

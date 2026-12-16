@@ -204,3 +204,11 @@
 - `terrain11.js` 按上述站点和少量额外地理参照点向 [Open-Meteo Elevation API](https://open-meteo.com/en/docs/elevation-api) 取样，经取整按名称索引。来源为 Copernicus DEM GLO-90。含经处理的 Copernicus 数据，开放气象数据署名按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。预报来自 [Open-Meteo](https://open-meteo.com/)，高程不代表工程测量。
 - 工程日期、参数及相关报道参考各卡片中列出的带日期原文。`press11.js` 索引[中国中铁公司要闻](https://www.crecg.com/web/xwzx61/gsyw87/index.html)部分标题及网页编号，未包含文章全文。报道及原页面图片的权利归原作者所有。
 - 编号批次参考[中国动车组](https://www.china-emu.cn/Trains/Model/)公开型号资料，具体链接见 `passport11.js` 的 CR400AF-1、CR400BF-1、CR300AF-1、CRH380A 批次。仅按区间整理部分事实。照片沿用图鉴已有署名及授权，无具体车号依据时只作同系列参考。
+
+## 0.12 新增资料
+
+- 全国卫星底图取自 NASA Earth Observatory [Blue Marble Next Generation](https://earthobservatory.nasa.gov/features/BlueMarble)，由 NASA EOSDIS GIBS 提供，裁切为中国附近区域并压缩，仅作历史影像参考。NASA 不为本应用背书。
+- 地形网格采自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，原始来源及适用条款见 [Terrain Tiles attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。本版抽样及降精度，用于显示地表起伏。地形与卫星图不表示测绘或工程位置。轨道及站点继续适用前述 OpenStreetMap 和 GTFS 数据许可。
+- 太阳位置参考 NOAA 太阳位置近似公式。地标坐标为概略位置。摄影能见度来自用户主动查询的 Open-Meteo 小时预报，CC BY 4.0。
+- 寄存位置与营业时间依据 [香港西九龙站商店列表](https://www.highspeed.mtr.com.hk/sc/shop/all.html)和[车站设施](https://www.highspeed.mtr.com.hk/sc/services-facilities/station-facilities.html)。其他三个站点参考 TravelChinaGuide 公开页面，各条日期和链接见 bags12.js。原报道和站点内容的权利归各权利人。
+- 驾驶室场景、车辆几何、仪表和合成运行音效为程序绘制与合成，未引用真实驾驶视频。

@@ -113,6 +113,10 @@ function refreshCalendarDay(){
    document.querySelector('.homeScreen')?.classList.toggle('has-ticket',Boolean(block.firstElementChild));
   }
   if(stamp)stamp.textContent=formatHeroDate(day);
+  if(typeof dataBadge12==='function'){
+    const badge=document.querySelector('[data-badge12]');
+    if(badge)badge.outerHTML=dataBadge12();
+  }
   refreshHubTitle();
   const strip=document.getElementById('dateStrip');
   if(strip)strip.innerHTML=railDateStrip();

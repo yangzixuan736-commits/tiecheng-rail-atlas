@@ -23,14 +23,19 @@ function openLeave11(id){
  const d=toolDialog08('最晚出门时间',`<h3>${esc(t.from)} → ${esc(t.to)}</h3>
   <form class="grid08"><label>乘车日<input name="day" type="date" required value="${esc(t.day)}"></label>
   <label>发车时刻<input name="time" type="time" required value="${esc(c.dep)}"></label>
-  ${[['路上',45],['安检',15],['候车与检票',20],['机动预留',10]].map(([n,v],i)=>'<label>'+n+'（分钟）<input name="m'+i+'" type="number" required min="0" max="1440" value="'+v+'"></label>').join('')}</form>
+  <label>车站规模<select name="size"><option value="10">常规站 · 10 分钟</option><option value="20" ${['北京南','上海虹桥','广州南','南京南','杭州东','深圳北','北京西','西安北','重庆北'].includes(rail10.normalize(t.from))?'selected':''}>大型站 · 20 分钟</option><option value="30">特大站 · 30 分钟</option></select></label>
+  <label>入口步行距离（米）<input name="distance" type="number" required min="0" max="10000" value="300"></label>
+  ${[['路上',45],['安检',15],['候车与检票',15],['机动预留',10]].map(([n,v],i)=>'<label>'+n+'（分钟）<input name="m'+i+'" type="number" required min="0" max="1440" value="'+v+'"></label>').join('')}</form>
   <section aria-live="polite" class="notice11"></section>${stationWarning11(t.from)}
-  <p class="help">按填写的预留时间倒推，默认值可改。请把步行、堵车和提前停止检票的时间算在内。</p>
-  ${stationAccess(t.from)}`,'leave11');
+  <p class="help">按每分钟步行 60 米估算，站内时间是可选的经验预留，非车站规定。请把步行、堵车和提前停止检票的时间算在内。</p>
+  <button class="wide" onclick="openInside08(this.dataset.place)" data-place="${esc(t.from)}">核对进站指引</button>${stationAccess(t.from)}`,'leave11');
  const f=d.querySelector('form'),out=d.querySelector('section');
  function update(){
-   const result=f.checkValidity()?leaveBy11(f.elements.day.value,f.elements.time.value,[0,1,2,3].map(i=>f.elements['m'+i].valueAsNumber)):null;
-   out.innerHTML=result?`<small>最晚出门 · 共预留 ${result.total} 分钟</small><strong>${result.when}</strong>${result.when<=railCalendar().toISOString().slice(0,16).replace('T',' ')?'预留时间已到，请重新核对。':''}`:'请填写日期、发车时间和各项分钟数。';
+   const mins=[0,1,2,3].map(i=>f.elements['m'+i].valueAsNumber);
+   mins.push(Number(f.elements.size.value),Math.ceil(f.elements.distance.valueAsNumber/60));
+   const station=leaveBy11(f.elements.day.value,f.elements.time.value,mins.slice(1));
+   const result=f.checkValidity()?leaveBy11(f.elements.day.value,f.elements.time.value,mins):null;
+   out.innerHTML=result?`<small>最晚出门 · 共预留 ${result.total} 分钟</small><strong>${result.when}</strong><small>建议 ${station.when} 前抵达站区，提前 ${station.total} 分钟</small>${result.when<=railCalendar().toISOString().slice(0,16).replace('T',' ')?'预留时间已到，请重新核对。':''}`:'请填写日期、发车时间和各项分钟数。';
  }
  f.oninput=update;f.onsubmit=e=>e.preventDefault();update();
 }
@@ -102,7 +107,7 @@ function upcoming11(){
  const {t,c}=next;
  return `<button class="upcoming11" data-upcoming="${Number(t.id)}" onclick="openHomeCard(${Number(t.id)})">
    <span>下一段旅程　${esc(t.train||'待选')}<small>${esc(t.day)}</small></span>
-   <b>${esc(t.from)}　${esc(c.dep)}</b><span>→ ${esc(t.to)}<strong>${countdown09(t,c)}</strong></span></button>`;
+   <b>${esc(t.from)}　${esc(c.dep)}</b>${c.carriage||c.seat?'<small>'+esc([c.carriage,c.seat].filter(Boolean).join(' · '))+'</small>':''}<span>→ ${esc(t.to)}<strong>${countdown09(t,c)}</strong></span></button>`;
 }
 function setMode11(){
  const b=document.body;

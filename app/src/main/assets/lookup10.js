@@ -27,7 +27,8 @@ function pricePanel10(t,ev){
         ${rows.length>10?'仅展示前 10 趟。':''}跨夜席别与票价请到 12306 核对。</details>`;
     }
   }
-  return (typeof planner11==='object'?planner11.tools():'')+html;
+  const extra=typeof openData12==='function'?'<button class="reviewPrice12" onclick="openData12(\'fare\')">票价历史与有效期 ›</button>':'';
+  return (typeof planner11==='object'?planner11.tools():'')+extra+html;
 }
 async function fetchPrice10(button){
   if(!currentConfirmation()||button.disabled)return;

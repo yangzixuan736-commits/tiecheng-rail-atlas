@@ -4,7 +4,11 @@ const refresh10=(()=>{
  const tables={'feed_info.txt':4096,'trips.txt':1400000,'stop_times.txt':7500000,'stops.txt':400000,'calendar_dates.txt':900000};
  const fallback=national10, built=window.GTFS10;
  let busy=false,loaded=false;
- function activate(data,feed,external){
+ function activate(data,feed,external,restoring=false){
+   // Loading a previously installed feed at startup is not a new revision.
+   if(!restoring&&typeof data12==='object'){
+     try{data12.compareUpdate(national10,feed);}catch{/* A secondary alert cannot invalidate an installed feed. */}
+   }
    national10=feed;window.GTFS10=data;loaded=external;
    if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('schedule11change'));
  }
@@ -27,7 +31,7 @@ const refresh10=(()=>{
  const ready=storage('get').then(data=>{
    if(!data)return;
    const feed=createNational10(data);
-   if(feed.info.version>=fallback.info.version)activate(data,feed,true);
+   if(feed.info.version>=fallback.info.version)activate(data,feed,true,true);
  }).catch(()=>{});
  // Web edition reads only five bounded CSV records. Skip the large shape layer.
  async function unpack(file){
@@ -74,7 +78,7 @@ const refresh10=(()=>{
       ${window.RailAndroid?.scheduleMeta11?'<button type="button" onclick="openSchedule11()">检查更新与 Wi-Fi 设置</button>':'<p>下载 '+sourceLink(page,'最新 GTFS 压缩包')+'，选择原始 ZIP 更新。</p><input aria-label="导入 GTFS 压缩包" type="file" accept=".zip" data-zip10>'}
       ${loaded&&!window.RailAndroid?.scheduleMeta11?'<button type="button" data-reset10>恢复内置时刻</button>':''}
       <p>查价仅向铁路 12306 发送日期和车站电报码。目的地留空时只查当日 G / D / C 始发终到目录。站间记录仅保存在本机。</p>
-      <button type="button" data-clear10>清除联网查价记录</button></details>`;
+      <button type="button" data-clear10>清除联网查价及历史记录</button></details>`;
  }
  async function update(kind,file){
    if(busy)return '正在更新时刻，请稍候';

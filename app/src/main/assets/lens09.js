@@ -124,7 +124,7 @@ async function lensView09(r,refresh){
   <small>${esc(r.taken.replace('T',' '))}${r.unit?'　·　车组 '+esc(r.unit):''}</small></section>
   ${r.spot?'<p class="help">请在前往前重新核实开放情况和拍摄规定。</p>':`
   <label class="lxConsent"><input type="checkbox">在卡片上附时间、地点和车组编号</label>
-  <button class="wide primary" disabled>预览分享卡</button>`}
+  <button class="wide primary" disabled>预览分享卡</button><button class="wide" data-mark12 disabled>制作摄影水印</button>`}
   <div class="grid08"><button class="lxEdit">编辑</button><button class="lxRemove">删除</button></div>
   <div class="lxConfirm" hidden><p>将删除这条本机记录，无法撤销。</p><button class="wide">确认删除</button></div>
   <p role="alert"></p>`,'lensView09');
@@ -140,6 +140,7 @@ async function lensView09(r,refresh){
     if(!d.open)return;
     if(!photo?.startsWith('data:image/jpeg;base64,'))throw Error('photo');
     d.querySelector('img').src=photo;
+    const mark=d.querySelector('[data-mark12]');mark.disabled=false;mark.onclick=()=>watermark12(r,photo,d.querySelector('input').checked);
     const b=d.querySelector('.primary');b.disabled=false;
     b.onclick=async()=>{
       try{

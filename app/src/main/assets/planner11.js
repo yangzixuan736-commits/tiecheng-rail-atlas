@@ -371,7 +371,8 @@ function openPlanner11(tab='direct'){
       <div><b>${l.arr}${plus?'<sup>+'+plus+'</sup>':''}</b><span>${esc(l.to)}</span></div></div>
       <small>${plus?arr+' 到达 · ':''}${P.sourceInfo(l)}</small>
       ${stops.length?'<details><summary>计划中停 '+stops.length+' 站</summary>'+stops.map(esc).join(' · ')+'</details>':''}
-      ${n>1?' <button data-query="'+i+'">带入此段查票</button>':''}</div>`;
+      ${n>1?' <button data-query="'+i+'">带入此段查票</button>':''}
+      ${l.price&&typeof openData12==='function'?'<button data-history="'+i+'">票价历史与有效期 ›</button>':''}</div>`;
   }
   function card(c,id){
     const legs=c.legs,first=legs[0],last=legs.at(-1);
@@ -395,6 +396,7 @@ function openPlanner11(tab='direct'){
       ${compared}
       ${legs.map((l,i)=>(i?gap(l,i):'')+part(l,i,legs.length)).join('')}
       ${note}${actions}
+      ${typeof openCost12==='function'?'<button class="wide" data-cost>全程费用比较 ›</button>':''}
       <details><summary>保存${split()?'整程':multi()?'联程':'乘车卡'}</summary>
       <label class="pfAuto"><input type="checkbox" data-verified>已按实际车票核对车次、日期、时刻</label>
       <button class="wide" data-save disabled>保存到我的行程</button></details>
@@ -430,7 +432,7 @@ function openPlanner11(tab='direct'){
       const price=rail10.fare(q,opts.seat);
       return `<button data-day="${day}" class="${price===min?'pfLow':''}">
         <span>${day.slice(5)} 周${'日一二三四五六'[new Date(day).getUTCDay()]}</span>
-        <b>${price?'¥'+price:'暂无报价'}</b><small>${q?esc(q.code):'查方案'}</small></button>`;
+        <b>${price?'¥'+price:'暂无报价'}</b><small>${q?esc(q.code)+(q.asOf?.includes('已过期')?' · 过期':''):'查方案'}</small></button>`;
     }).join('')}</div>
     <details><summary>12306 报价来源与查询时间</summary>${data.filter(r=>r.cheapest).map(r=>'<p>'+r.day+' · '+P.sourceInfo(r.cheapest)+'</p>').join('')||'本机没有该区间、席别的查价记录。'}</details>`;
   }
@@ -444,7 +446,11 @@ function openPlanner11(tab='direct'){
     if(opts.trainCode&&!/^[A-Z]?\d{1,5}$/.test(opts.trainCode))return say('请核对车次号。');
     if(submit&&P.shouldQuery(opts.day,from,to)){
       say('正在核对指定站对的直达时刻与票价…');
-      try{await rail10.get(opts.day,from,to);}
+      try{
+        const requestedDay=opts.day;
+        await rail10.get(requestedDay,from,to);
+        if(typeof data12==='object')data12.refreshFares(requestedDay,true);
+      }
       catch(e){note=e.message;}
       if(!active())return;
     }
@@ -468,6 +474,7 @@ function openPlanner11(tab='direct'){
       if(token!==generation||!dialog.open)return;
       try{
         await rail10.get(l.day,l.from,l.to);
+        if(typeof data12==='object')data12.refreshFares(l.day,true);
         const next=rail10.route(l.day,l.from,l.to).find(k=>k.code===l.code&&k.trainNo===l.trainNo&&k.dep===l.dep&&k.arr===l.arr);
         seen.push(l.from+' → '+l.to+' '+money(rail10.fare(next,opts.seat)));
       }catch(e){seen.push(e.message);break;}
@@ -517,6 +524,8 @@ function openPlanner11(tab='direct'){
     if('book'in k){booking();return;}
     const item=b.closest('[data-result]'),row=results[+item?.dataset.result];if(!row)return;
     if('price'in k)prices(row,b);
+    if('cost'in k)openCost12({...row,seat:opts.seat});
+    if('history'in k){openData12('fare',{...row.legs[+k.history],seat:opts.seat});return;}
     if('save'in k&&item.querySelector('[data-verified]').checked)save(row);
     if('query'in k){
       const l=row.legs[Number(k.query)];if(!l)return;
@@ -524,9 +533,17 @@ function openPlanner11(tab='direct'){
       question='';needsParse=false;invalidateDraft();closeRailDialog(dialog);go('plan');confirmTrip();
     }
   });
-  const refresh=()=>{if(dialog.open){read();run(false,'已使用更新后的全国计划');}};
+  const refresh=e=>{
+    if(!dialog.open)return;
+    read();run(false,e.type==='fare12change'?'已按最新查价记录重新计算':'已使用更新后的全国计划');
+  };
   window.addEventListener('schedule11change',refresh);
-  dialog.addEventListener('close',()=>{generation++;window.removeEventListener('schedule11change',refresh);},{once:true});
+  window.addEventListener('fare12change',refresh);
+  dialog.addEventListener('close',()=>{
+    generation++;
+    window.removeEventListener('schedule11change',refresh);
+    window.removeEventListener('fare12change',refresh);
+  },{once:true});
   controls();run();
 }
 

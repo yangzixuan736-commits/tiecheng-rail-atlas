@@ -34,7 +34,7 @@ function showRailInfo() {
   const data=window.RAIL_SERVICES,dates=[...new Set([...data.services,...data.datedServices].map(s=>s.date))].sort();
   dialog.setAttribute('aria-label','关于铁程');
   dialog.innerHTML=`<div class="row"><h2>铁程</h2><button aria-label="关闭">${railIcon('close')}</button></div>
-    <p class="help">v0.11 · 杨子木</p><h3>本机资料</h3>
+    <p class="help">v0.12 · 杨子木</p><h3>本机资料</h3>
     <p>线路地图收录 ${fmt(network.count)} 段轨迹，车型馆收录 ${fmt(fleet.length)} 条型号资料。</p>
     <p>${typeof national10==='object'?'全国计划 '+national10.info.version+' 版 · '+fmt(national10.info.count)+' 个车次 · '+fmt(national10.stations.length)+' 站。':''}只用于计划参考。</p>
     <p>京沪高铁时刻样本从 ${dates[0]} 至 ${dates.at(-2)} 每日 6 趟，${dates.at(-1)} 仅 G13 和 G14。均使用北京时间，余票及当天调整请在铁路 12306 核对。</p>
@@ -169,22 +169,33 @@ function openRailLookup() {
 }
 function refreshHubTitle(){
   const title=document.querySelector('.departureTitle h1');
-  if(title)title.textContent=document.querySelector('#todayTrip .todayTicket')?'今日行程':'行程规划';
+  if(!title||title.closest?.('.exploreHome12'))return;
+  const ticket=document.querySelector('#todayTrip .todayTicket');
+  title.textContent=ticket?'今日行程':'行程规划';
+  const slot=document.querySelector('.homeAside .upcoming11');
+  if(ticket)slot?.remove();
+  else if(typeof upcoming11==='function'){
+    const next=upcoming11();
+    if(slot)slot.outerHTML=next;
+    else if(next)document.querySelector('.homeAside .fast12')?.insertAdjacentHTML('beforebegin',next);
+  }
 }
 function railHome() {
   const today=nextDepartureCard();
+  if(typeof dash12==='object'&&dash12.exploring())return dash12.explore(today);
   return `<div class="homeScreen ${today?'has-ticket':''}">
     ${typeof homeSky08==='function'?homeSky08():''}<div class="departureTitle"><div class="radio11"><i></i> TIECHENG　/　RAIL</div><h1>${today?'今日行程':'行程规划'}</h1><span>${formatHeroDate(offsetDate(0))}</span></div>
-    <div id="todayTrip">${today}</div>
+    ${typeof dash12==='object'?dash12.switcher(false):''}<div id="todayTrip">${today}</div>${typeof dataBadge12==='function'?dataBadge12():''}
     <div class="homeGrid"><div class="homeQuery">${form()}</div>
     <aside class="homeAside"><details id="kimiPanel" class="kimiPanel" ${question&&!confirmed?'open':''}>
-      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能出行助手</b><small>说说你想去哪、几点前到达…</small></div>${railIcon('angle')}</summary>
+      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能出行助手</b><small>说说你想去哪、几点前到达…</small></div>${typeof dash12==="object"?dash12.mic():railIcon('angle')}</summary>
       <label>出行需求<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">${esc(question)}</textarea></label>
-      <button class="wide" onclick="localPlan()">整理出行条件</button>
+      <div class="grid08"><button onclick="localPlan()">整理出行条件</button><button onclick="openWeekend12(question)">周末智能规划</button></div>
       <div class="cardTools08"><button onclick="openVision08('ticket')">导入车票</button><button onclick="openVision08('train')">拍照识车</button><button onclick="selectTab('ai')">AI 助手</button></div>${kimiConfig()}</details>
       ${typeof kimiPanel11==='function'?kimiPanel11():reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(hasComparisonCandidates(trip)?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':''}
       ${typeof homeTools09==='function'?homeTools09():typeof homeTools08==='function'?homeTools08():''}
       ${!today&&typeof upcoming11==='function'?upcoming11():''}
+      ${typeof dash12==='object'?dash12.depart():''}
       ${typeof quickLaunch11==='function'?quickLaunch11():''}
       <section id="favList" class="favSection">${favoriteList()}</section>
       ${typeof journalGlance==='function'?journalGlance():''}

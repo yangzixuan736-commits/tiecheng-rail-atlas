@@ -58,7 +58,8 @@ const schedule11=(()=>{
     <button class="wide" data-sched="clear" ${disabled}>清除增量缓存</button>`;
    const web=`<p>网页版可从 ${sourceLink(home+'latest','发布页')} 下载 output_gtfs.zip 后导入。仅选择作者发布的原始压缩包。安卓端可设置启动检查和仅 Wi-Fi 下载。</p>
      <label>导入时刻包<input type="file" accept=".zip" name="localzip" ${disabled}></label>`;
-   root.innerHTML=status+`<p class="result11" aria-live="polite">${esc(note)}</p>`+(native()?android:web)+
+   const centre=typeof data12==='object'&&!document.getElementById('centre12')?'<button class="wide reviewPrice12" onclick="openData12()">每日覆盖与行程变化 ›</button>':'';
+   root.innerHTML=status+`<p class="result11" aria-live="polite">${esc(note)}</p>`+centre+(native()?android:web)+
       (refresh10.external?`<button class="wide" data-sched="reset" ${disabled}>${resetPending?'再次点击确认恢复内置时刻':'恢复内置时刻'}</button>`:'');
  }
  function status(s){note=s;show();}

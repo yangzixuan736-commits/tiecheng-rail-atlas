@@ -14,10 +14,12 @@ function reminderRow(t) {
 function reconcileReminders(trips) {
   if(typeof railStorageReady==='function'&&!railStorageReady('trips'))return;
   if(typeof syncWidget09==='function')syncWidget09(trips);
+  if(typeof sun12==='object'&&!sun12.ready)return;
   const bridge=reminderBridge();
   if (bridge) {
     try {
       const rows=trips.map(reminderRow).filter(Boolean).concat(trips.map(arrivalRow08).filter(Boolean));
+      if(typeof sun12==='object')rows.push(...sun12.alertRows(trips));
       reminderStatuses=JSON.parse(bridge.reconcileDepartureReminders(JSON.stringify(rows)))||{};
     } catch {reminderStatuses={};}
   }

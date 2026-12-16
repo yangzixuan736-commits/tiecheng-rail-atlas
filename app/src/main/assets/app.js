@@ -330,6 +330,7 @@ function persist(rows) {
   try {localStorage.setItem(backupKeys.trips,JSON.stringify(next));}
   catch {msg('本机存储不可用，未保存更改');return false;}
   record=next;
+  if(typeof data12==='object')data12.prune();
   if(typeof carePrune09==='function')carePrune09(record);
   if(typeof passport11==='object')passport11.prune(record);
   rememberRailWrite('trips',next);

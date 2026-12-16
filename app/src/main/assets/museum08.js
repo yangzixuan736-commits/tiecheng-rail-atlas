@@ -19,7 +19,13 @@ function openMuseum08(initial){
  let left=Math.max(0,stock.findIndex(a=>a[0]===initial)),right=left===1?0:1,mode='car',yaw=-.91,pitch=.2,zoom=1;
  let running='',frame=0,elapsed=0,last=0,paused=false,door=0,shift=0,closed=false;
  const textures=new Map();
- let spread=0,lamp=0;
+ let spread=0,lamp=0,part='shell';
+ const parts={
+   shell:['车头','拖动滑杆查看车壳、车门和转向架，部件间距为教学示意。'],
+   under:['转向架','车轮、轴箱、悬挂与构架。拖动部件分离滑杆可抬起车身。'],
+   joint:['连接处','两车之间的贯通道设有柔性折棚，车钩位于其下方。'],
+   roof:['受电弓','升弓示意。上方的滑板与接触线滑动接触，电力从车顶引入。']
+ };
  const texture=i=>{
    if(i>3)return;
    if(!textures.has(i)){
@@ -56,6 +62,7 @@ function openMuseum08(initial){
    const duo=mode==='compare',inside=mode==='inside';
    d.innerHTML=`<div class="m8Wrap">
     <div class="m8Head"><div><small>TRAIN STUDIO　/　3D</small><h2>列车博物馆</h2></div><button data-act="close" aria-label="关闭博物馆">关闭</button></div>
+    <button class="m8Cab12" data-act="cab"><span>沉浸驾驶室 · 京沪印象</span><strong>上车 ›</strong></button>
     <div class="m8Tabs">${['车头','整列','车内','对比'].map((x,i)=>'<button data-act="'+scenes[i]+'" aria-pressed="'+(mode===scenes[i])+'">'+x+'</button>').join('')}</div>
     ${inside?'<div class="m8Seats">'+coach.map((x,i)=>'<button data-cabin="'+i+'" aria-pressed="'+(cabin===i)+'">'+x+'</button>').join('')+'</div>':'<div class="m8Choice">'+selector('left',left,-1)+(duo?selector('right',right,left):'')+'</div>'}
     <div class="m8Columns ${duo?'m8Pair':''}">${stage(left,'left')}${duo?stage(right,'right'):''}</div>
@@ -66,9 +73,12 @@ function openMuseum08(initial){
    if(mode==='car'&&left<4&&!running){
      const controls=document.createElement('div');
      controls.className='grid08 m8Part11';
-     controls.innerHTML=`<label>部件分离<input type="range" min="0" max="100" value="${spread*100}" aria-label="分离车体、车门和转向架"></label><label>灯光方向<input type="range" min="-100" max="100" value="${lamp*100}" aria-label="灯光方向"></label><small>拖动滑杆查看车体、车门和转向架的相对位置，间隔为教学示意。</small>`;
+     const separate=part==='shell'||part==='under';
+     controls.innerHTML=`<div class="m8Details">${Object.keys(parts).map(n=>'<button data-detail="'+n+'" aria-pressed="'+(n===part)+'">'+parts[n][0]+'</button>').join('')}</div>
+       ${separate?'<label>部件分离<input type="range" min="0" max="100" value="'+spread*100+'" aria-label="分离车体、车门和转向架"></label>':''}
+       <label class="${separate?'':'m8Solo'}">灯光方向<input type="range" min="-100" max="100" value="${lamp*100}" aria-label="灯光方向"></label><small>${parts[part][1]}</small>`;
      d.querySelector('.m8Control').after(controls);
-     controls.oninput=()=>{const inputs=controls.querySelectorAll('input');spread=inputs[0].valueAsNumber/100;lamp=inputs[1].valueAsNumber/100;requestDraw();};
+     controls.oninput=()=>{const inputs=controls.querySelectorAll('input');if(separate)spread=inputs[0].valueAsNumber/100;lamp=inputs[inputs.length-1].valueAsNumber/100;requestDraw();};
      controls.onchange=e=>e.stopPropagation();
    }
    for(const canvas of d.querySelectorAll('canvas')){
@@ -85,7 +95,7 @@ function openMuseum08(initial){
    d.scrollTop=0;requestDraw();
  }
  function reset(){
-   running='';paused=false;elapsed=last=shift=door=spread=lamp=0;zoom=1;
+   running='';paused=false;elapsed=last=shift=door=spread=lamp=0;zoom=1;part='shell';
    yaw=mode==='inside'?(cabin?-.58:-1.25):mode==='all'?-.25:mode==='compare'?-1.03:-.91;
    pitch=mode==='inside'?.46:mode==='all'?.16:.2;
  }
@@ -97,6 +107,17 @@ function openMuseum08(initial){
  d.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const act=b.dataset.act;
+   if(act==='cab'){
+     if(running){paused=true;last=0;d.querySelector('[data-act="'+running+'"]').textContent='继续';}
+     openCab12();return;
+   }
+   if(parts[b.dataset.detail]){
+     reset();part=b.dataset.detail;
+     if(part==='under'){yaw=-.34;pitch=.081;spread=.57;}
+     if(part==='joint'){yaw=.4;pitch=.24;}
+     if(part==='roof'){yaw=-.4;pitch=.27;}
+     ui();return;
+   }
    if(act==='close'){closeRailDialog(d);dispose();return;}
    if(scenes.includes(act)||b.dataset.cabin!=null){
      if(b.dataset.cabin!=null)cabin=+b.dataset.cabin;else mode=act;
@@ -155,12 +176,14 @@ function openMuseum08(initial){
    const skin=inside?null:texture(id);
    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
    const nearDoor=running==='door';
-   const center=inside?0:all?(cars-1)*6.1:nearDoor?(modern?-2.5:id===7?-5:7):modern?-3.5:id===4?.2:0;
-   const length=inside?6:all?cars*12.2:nearDoor?4:modern?6.8:13;
-   const height=inside?3.7:all?3:nearDoor?2.3:modern?2.4+spread*2:3.1;
-   const depth=all?215:inside?14:modern?11:23;
+   const under=part==='under',roof=part==='roof',joint=part==='joint';
+   const center=under?-4.16:roof?24.4:joint?6.08:inside?0:all?(cars-1)*6.1:nearDoor?(modern?-2.5:id===7?-5:7):modern?-3.5:id===4?.2:0;
+   const length=under?2:roof?2.9:joint?2.88:inside?6:all?cars*12.2:nearDoor?4:modern?6.8:13;
+   const height=under?1.27:roof?1.82:joint?2.38:inside?3.7:all?3:nearDoor?2.3:modern?2.4+spread*2:3.1;
+   const depth=all?215:inside?14:modern?13:23;
    const scale=zoom*Math.min(w*.9/(length*Math.abs(cy)+(inside?3.6:2.25)*Math.abs(sy)),h*.77/(height+Math.abs(sy*sp)*length*.72));
-   const focus=inside?1.2:modern?.98+spread*.66:1.05;
+   const focus=under?.55:roof?2.08:inside?1.2:modern?.98+spread*.66:1.05;
+   const keyLight=lamp*.085;
    function project(x,y,z,u=0,v=0,light=1){
      x-=center;y-=focus;
      const k=x*sy+z*cy;
@@ -194,7 +217,7 @@ function openMuseum08(initial){
        }
      }
    }
-   function quad(a,b,c,d,col,f){tri(a,b,c,col,f);tri(a,c,d,col,f);}
+   function quad(a,b,c,d,col,f=1){const level=col===null?f:f+keyLight;tri(a,b,c,col,level);tri(a,c,d,col,level);}
    function box(x,y,z,dx,dy,dz,color){
      const p=project(x,y,z),q=project(x+dx,y,z),r=project(x+dx,y+dy,z),s=project(x,y+dy,z);
      const a=project(x,y,z+dz),b=project(x+dx,y,z+dz),c=project(x+dx,y+dy,z+dz),e=project(x,y+dy,z+dz);
@@ -213,6 +236,21 @@ function openMuseum08(initial){
      }
    }
    if(inside)interior();else train();
+   // Project the visible fragments back through the plane of the dark floor.
+   if(!inside&&!all&&!running&&pitch>.04&&!document.body.classList.contains('eco11')){
+     for(let n=0;n<w*h;n++){
+       const f=zbuf[n];if(!f)continue;
+       const dz=depth*(1-1/f),dy=(h*.54-((n/w)|0))/(f*scale),elevation=dy*cp+dz*sp+focus+.18;
+       if(elevation<=.1)continue;
+       const df=depth/(depth-dz+2*elevation*sp);
+       const xx=Math.round(w*.5+(n%w-w*.5)*df/f),yy=Math.round(h*.54-(dy-2*elevation*cp)*df*scale);
+       const ix=4*(xx+yy*w);
+       if(xx<0||xx>=w||yy>=h||yy<0||rgba[ix+3]>90)continue;
+       rgba[ix]=rgba[n*4];rgba[ix+1]=rgba[n*4+1];rgba[ix+2]=rgba[n*4+2];
+       rgba[ix+3]=60/(1+elevation*1.7);
+     }
+   }
+   canvas.parentNode.style.setProperty('--key-pos',50+lamp*42+'%');
    ctx.putImageData(img,0,0);
 
    function train(){
@@ -234,7 +272,22 @@ function openMuseum08(initial){
      for(let j=0;j<cars;j++){
        if(!all&&j>=3)break;
        const x=j*12.2;
-       if(j>0)box(x-6.45,.48,-.57,.7,1.16,1.14,0x233445);
+       if(roof&&j<2)continue;
+       if(under&&j>0)break;
+       if(j>0){
+         box(x-6.45,.48,-.57,.7,1.16,1.14,0x233445);
+         if(!all){
+           const start=x-6.31;
+           box(start,.36,-.19,.35,.12,.38,0x22303d);
+           box(start+.10,.34,-.23,.16,.15,.46,0x465461);
+           for(let i=0;i<8;i++){
+             const k=start+.042*i,r=.6+.07*Math.sin((i+1)*Math.PI/9);
+             box(k,.51,-r,.027,1.16,2*r,0x46525f);
+             box(k,.515,-r-.005,.013,1.14,.012,0x84929e);
+           }
+           for(let sign of [-1,1])box(start,.44,sign*.53,.34,.043,.04,0x151c29);
+         }
+       }
        if(modern&&(j===0||j===cars-1)){
          head(x,j===0?1:-1);
          bogies(x);
@@ -249,19 +302,22 @@ function openMuseum08(initial){
      }
    }
    function head(x,dir){
-     const type=id===3?'CR400AF':stock[id][0],sections=exhibitTypes[type].sections;
+     const type=id===3?'CR400AF':stock[id][0];
+     const detail=!all&&!running&&part==='shell'&&!document.body.classList.contains('eco11')&&window.fineSections12?.[type];
+     const sections=detail||exhibitTypes[type].sections;
      const X=v=>x+dir*v;
      const signed=(n,k)=>Math.sign(n)*Math.pow(Math.abs(n),k);
      let previous;
      for(let j=0;j<sections.length;j++){
        const [u,bottom,top,r]=sections[j],blend=Math.min(1,(u+6.1)/2.0),ring=[];
-       const count=all?14:38;
+       const count=all?14:detail?66:38;
        for(let i=0;i<=count;i++){
          const angle=(i*2/count-1)*Math.PI;
          const y=(top+bottom)*.5+signed(Math.cos(angle),.87-.19*blend)*(top-bottom)*.5;
          const z=signed(Math.sin(angle),.94-.34*blend)*r;
          const px=X(u);
-         ring.push(project(px,y+spread*1.32,z,(u+6.1)/12*2047,i/count*511,.86+.22*Math.cos(angle-.36-lamp*2)));
+         const highlight=Math.pow(Math.max(0,Math.cos(angle-.68-lamp*1.2)),47);
+         ring.push(project(px,y+spread*1.32,z,(u+6.1)/12*2047,i/count*511,.852+.194*Math.cos(angle-.36-lamp*2)+highlight*.15));
          if(!i)continue;
          if(previous)quad(previous[i-1],previous[i],ring[i],ring[i-1],null);
          if(!j||j===sections.length-1)tri(project(px,(top+bottom)/2+spread*1.32,0),ring[i],ring[i-1],j?0x718392:0xbec7ce);
@@ -283,16 +339,62 @@ function openMuseum08(initial){
        add(v,.48,.039,width,1,color);
        add(v+.05,.985,.055,width-.10,.38,0x233747);
        add(v+.068,1.21,.066,width-.136,.115,0x6a899f);
-       add(v+.02,.78,.055,.023,.09,0x8da3ac);
+       add(v+.02,.78,.055,.023,.09,0x384456);
+       add(v+.023,.789,.067,.014,.068,0xd4dbde);
+       add(v+.015,.49,.055,width-.03,.017,0x6f8593);
+       add(v+.032,1.41,.055,.035,.014,0xff9d59);
+       add(v+.045,1.26,.073,.012,.081,0xa8c4de);
      }
    }
    function bogies(x){
-     box(x-3,.14,-.48,6,.23,.96,0x43505f);
+     box(x-3,.14,-.52,6,.23,1.04,0x43505f);
      for(const a of [-4.16,4.16]){
-       box(x+a-.68,.14,-.59,1.36,.23,1.18,0x212c36);
-       if(!all)for(const j of [-.44,.44]){
-         cylinder(x+a+j,.215,-.65,1.30,.215,0x29343f,2,12);
-         cylinder(x+a+j,.215,-.67,1.34,.115,0x555f66,2,10);
+       const base=x+a;
+       if(!under||a>0)box(base-.68,.14,-.56,1.36,.20,1.12,0x212c36);
+       if(all||under&&a>0)continue;
+       const N=under?30:12;
+       for(const j of [-.45,.45]){
+         const q=base+j;
+         cylinder(q,.219,-.706,1.412,.041,0x5d6d80,2,N);
+         for(const side of [-1,1]){
+           const axle=(z,len,r,col,b=N)=>cylinder(q,.219,z*side-len*.5,len,r,col,2,b);
+           axle(.596,.118,.215,0x919ea8);
+           axle(.531,.021,.232,0x596374);
+           axle(.623,.07,.186,0x273341);
+           axle(.65,.035,.113,0x586477);
+           axle(.694,.053,.078,0x152032);
+           if(!under)continue;
+           axle(.369,.056,.141,0x9da9ab);
+           axle(.369,.06,.123,0x536272);
+           axle(.418,.08,.055,0x414757);
+           axle(.736,.035,.062,0x8a9cab);
+           for(let m=0;m<6;m++){
+             const theta=m*Math.PI/3+shift/.215;
+             cylinder(q+.039*Math.cos(theta),.219+.039*Math.sin(theta),side*.76-.01,.020,.009,0x252c39,2,7);
+             cylinder(q+.145*Math.cos(theta),.219+.145*Math.sin(theta),side*.661-.004,.008,.012,0x131e2b,2,7);
+           }
+           const z=side*.669;
+           for(let m=0;m<5;m++)cylinder(q,.328+m*.021,z,.013,.062,0x768c9b,1,12);
+           box(q-.072,.305,z-.07,.144,.024,.14,0x303c47);
+           box(q-.072,.436,z-.07,.144,.034,.14,0x536170);
+         }
+       }
+       if(under)for(const side of [-1,1]){
+         const z=.654*side;
+         box(base-.6,.465,z-.05,1.2,.069,.10,0x36414d);
+         box(base-.61,.5,z-.051,1.22,.013,.102,0x778da0);
+         box(base-.275,.233,z-.05,.55,.098,.10,0x394857);
+         for(const l of [-1,1]){
+           const a=base+l*.217,b=base+l*.328;
+           for(const out of [-1,1]){
+             const d=z+out*.052;
+             quad(project(a,.235,d),project(b,.465,d),project(b-l*.08,.475,d),project(a-l*.089,.326,d),0x445161);
+           }
+         }
+         box(base-.095,.278,z-.06,.19,.192,.12,0x596e82);
+         for(let r=0;r<3;r++)cylinder(base,.535+r*.035,side*.47,.038,.148,r===1?0x252e38:0x414954,1,16);
+         box(base-.26,.645,-.64,.52,.047,1.28,0x566a7f);
+         for(const j of [-.187,-.103,.103,.187])cylinder(base+j,.284,side*.709-.01,.02,.019,0xb3c5d8,2,8);
        }
      }
    }
@@ -305,11 +407,16 @@ function openMuseum08(initial){
        const z=sign*.80;
        box(x-5.97,.835,z-.01,11.94,.049,.02,accent);
        if(green)box(x-5.97,1.46,z-.01,11.94,.032,.02,accent);
-       if(all)box(x-4.85,1.01,z-.01,9.66,.33,.02,0x233749);
+       if(all){
+         box(x-4.85,1.01,z-.01,9.66,.33,.02,0x233749);
+         for(let i=1;i<14;i++)box(x-4.85+i*.69,1.01,z-.02,.081,.33,.04,body);
+       }
        else for(let i=0;i<14;i++){
          const px=x-4.91+i*.71;
          box(px,1,z-.01,.52,.36,.02,0x1f303c);
          box(px+.02,1.18,z+sign*.018-.01,.48,.15,.02,0x53788a);
+         box(px+.04,1.29,z+sign*.031-.005,.44,.023,.01,0x8daec0);
+         box(px,1.37,z-.01,.52,.015,.02,0x7e929d);
        }
      }
      if(!all){
@@ -319,11 +426,37 @@ function openMuseum08(initial){
    }
    function panto(x){
      box(x-.82,1.81,-.43,1.9,.095,.86,0x455869);
-     for(const z of [-.25,.25]){
-       quad(project(x-.61,1.9,z),project(x-.46,1.9,z),project(x+.48,2.37,z),project(x+.34,2.37,z),0xb7c9d7);
-       quad(project(x+.34,2.37,z),project(x+.48,2.37,z),project(x-.29,2.8,z),project(x-.45,2.8,z),0xe0e6e8);
+     if(!all){
+       for(const a of [-.71,.78])for(const side of [-1,1]){
+         const z=side*.309;
+         cylinder(x+a,1.9,z,.152,.032,0x535b6c,1,10);
+         for(let j=0;j<4;j++)cylinder(x+a,1.918+j*.03,z,.013,.052,0x83544f,1,16);
+       }
+       box(x-.82,2.045,-.38,1.72,.041,.76,0x27374b);
+       for(let i=0;i<9;i++)box(x+1.44+i*.096,1.811,-.49,.043,.012,.98,0x737f8b);
+       box(x-2.2,1.81,-.45,.79,.11,.90,0x7f93a3);
+       for(let i=0;i<8;i++)box(x-2.19+i*.092,1.92,-.44,.039,.016,.88,0x355166);
      }
-     box(x-.45,2.78,-.57,.12,.06,1.14,0x22303e);
+     for(const z of [-.25,.25]){
+       const beam=(a,y,b,w,r,c)=>{
+         const len=Math.hypot(b-a,w-y),ux=(w-y)*r/len,uy=(a-b)*r/len;
+         const ring=(p,v)=>[project(x+p+ux,v+uy,z-r),project(x+p+ux,v+uy,z+r),project(x+p-ux,v-uy,z+r),project(x+p-ux,v-uy,z-r)];
+         const A=ring(a,y),B=ring(b,w);
+         for(let j=0;j<4;j++)quad(A[j],A[(j+1)%4],B[(j+1)%4],B[j],c,.7+.135*j);
+       };
+       beam(-.56,2.08,.41,2.42,.034,0xb85335);
+       beam(.41,2.42,-.36,2.8,.023,0xe89a65);
+       beam(.34,2.38,-.45,2.746,.014,0x525c6e);
+       beam(-.23,2.075,.15,2.34,.019,0x7e8f9f);
+       if(!all){
+         for(const [a,y] of [[-.56,2.08],[.41,2.42],[-.36,2.8]])cylinder(x+a,y,z-.057,.114,.054,0x536478,2,12);
+         box(x-.55,2.79,z-.032,.38,.027,.064,0xb4bec8);
+       }
+     }
+     for(const a of [-.484,-.222]){
+       box(x+a,2.80,-.54,.046,.046,1.08,0x273749);
+       for(const sign of [-1,1])quad(project(x+a,2.84,sign*.54),project(x+a,2.80,sign*.54),project(x+a,2.727,sign*.648),project(x+a,2.755,sign*.648),0x40596e);
+     }
    }
    function steam(){
      box(-5.94,.55,-.73,7.6,.23,1.46,0x293238);
