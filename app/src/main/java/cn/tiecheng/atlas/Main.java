@@ -134,6 +134,8 @@ public class Main extends Activity {
         @JavascriptInterface public void takePhoto(String id){runOnUiThread(()->tools.takePhoto(id));}
         @JavascriptInterface public String readImageChunk(String id,int offset){return tools.imageChunk(id,offset);}
         @JavascriptInterface public void refreshTrain(String id,String code,String day){tools.refreshTrain(id,code,day);}
+        @JavascriptInterface public void railData10(String id,String day,String from,String to){tools.railData10(id,day,from,to);}
+        @JavascriptInterface public void updateSchedule10(String id){tools.updateSchedule10(id);}
         @JavascriptInterface public void optionalData(String id,String url){tools.download(id,url);}
         @JavascriptInterface public void vision(String id,String key,String prompt,String jpeg){tools.identify(id,key,prompt,jpeg);}
         @JavascriptInterface public void exportBackup(String text){runOnUiThread(()->backups.exportFile(text));}

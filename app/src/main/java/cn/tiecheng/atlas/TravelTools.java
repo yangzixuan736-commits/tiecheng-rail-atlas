@@ -34,6 +34,8 @@ final class TravelTools {
     private final Activity app;
     private final WebView web;
     private final AtomicBoolean vision = new AtomicBoolean();
+    private final RailData10 railData = new RailData10();
+    private final ScheduleUpdate10 schedule = new ScheduleUpdate10();
     private static final String CITY_STATE="pendingCityFile",CITY_NAME="city-[a-f0-9-]{36}\\.tmp";
     private String cityFile, photoToken;
     private boolean pickerOpen;
@@ -56,6 +58,7 @@ final class TravelTools {
         if(cameraName!=null)state.putString(CAMERA_STATE,cameraName);
     }
     static void clearExpired(Context c){
+        ScheduleUpdate10.clearExpired(c.getCacheDir());
         File[] files=c.getCacheDir().listFiles((dir,f)->f.matches(CITY_NAME));
         long cutoff=System.currentTimeMillis()-2L*86400000L;
         if(files!=null)for(File f:files)if(f.lastModified()<cutoff)f.delete();
@@ -63,8 +66,18 @@ final class TravelTools {
     void refreshTrain(String id,String code,String day){
         if(!closed)new Thread(()->send(id,TrainQuery08.query(code,day)),"tc-times").start();
     }
+    void railData10(String id,String day,String from,String to){
+        if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
+            railData.request(day,from,to,value->send(id,value));
+    }
+    void updateSchedule10(String id){
+        if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
+            schedule.request(app.getCacheDir(),value->send(id,value));
+    }
     void close(){
         closed=true;
+        railData.close();
+        schedule.close();
         HttpURLConnection c=pending;
         if(c!=null)new Thread(c::disconnect,"tc-image-close").start();
         if(cameraName!=null&&!app.isChangingConfigurations())releaseCamera(true);
@@ -72,8 +85,10 @@ final class TravelTools {
     }
     private void send(String id,String value){
         if(id==null||closed)return;
+        // Quote large responses on their worker, leaving only WebView dispatch on the UI thread.
+        String callback="window.toolResult08("+JSONObject.quote(id)+","+JSONObject.quote(value)+")";
         app.runOnUiThread(()->{
-            if(!closed)web.evaluateJavascript("window.toolResult08("+JSONObject.quote(id)+","+JSONObject.quote(value)+")",null);
+            if(!closed)web.evaluateJavascript(callback,null);
         });
     }
     private void toast(String s){

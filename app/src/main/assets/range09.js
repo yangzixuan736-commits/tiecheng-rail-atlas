@@ -1,17 +1,17 @@
 // Date-bound rail discovery. Only stopping stations can be starting points,
-// destinations or meeting places. No quotes, speed-derived times or ticket stock.
+// destinations or meeting places. A plan cannot establish seat availability.
 const range09=(()=>{
- const city=name=>stationBook[stationIndex.get(stationName(name))]?.[1]||stationName(name);
+ const city=name=>typeof rail10==='object'?rail10.city(rail10.normalize(name)):stationBook[stationIndex.get(stationName(name))]?.[1]||stationName(name);
  function point(name){
    const station=stationBook[stationIndex.get(stationName(name))];
    if(station&&Number.isFinite(station[3])&&Number.isFinite(station[4]))return station.slice(3,5);
    const stop=window.RAIL_SERVICES?.stations?.find(s=>s.name===name);
-   return stop?[stop.lon,stop.lat]:null;
+   return stop?[stop.lon,stop.lat]:typeof national10==='object'?national10.points[name]||null:null;
  }
  function dayLegs(runs,day,from,after=-1,back=false){
    const out=[];
    for(const r of runs){
-     if(r.date!==day||!/^G\d+$/.test(r.code))continue;
+     if(r.date!==day||!/^[GDC]\d+$/.test(r.code))continue;
      for(let i=0;i<r.stops.length-1;i++){
        const a=r.stops[i],dep=serviceMinutes(a.dep);
        if(dep===null||dep<=after||(!back&&city(a.name)!==from))continue;
@@ -19,7 +19,7 @@ const range09=(()=>{
          const b=r.stops[j],arr=serviceMinutes(b.arr);
          if(arr===null||arr<=dep||(back&&city(b.name)!==from)||city(a.name)===city(b.name))continue;
          out.push({day,code:r.code,from:a.name,to:b.name,dep:a.dep,arr:b.arr,start:dep,end:arr,
-           min:arr-dep,url:r.url,city:city(b.name)});
+           min:arr-dep,via:r.stops.slice(i+1,j).map(s=>s.name),url:r.url,city:city(b.name)});
        }
      }
    }
@@ -34,31 +34,32 @@ const range09=(()=>{
    const short=legs.filter(l=>l.min<=60*h).sort((a,b)=>a.min-b.min||a.end-b.end);
    return distinct(short,l=>l.city);
  }
- function pairs(legs,others,back){
-   const stops=new Map(),out=[];
+ // Keep the best pair per result while scanning. Busy hubs can have hundreds
+ // of departures per direction. Never materialize their Cartesian product.
+ function pairs(legs,others,back,compare,rate=()=>0){
+   const stops=new Map(),best=new Map();
    for(const b of others){
      const n=back?b.from:b.to;
      if(!stops.has(n))stops.set(n,[]);
      stops.get(n).push(b);
    }
+   const diff=back&&legs.length&&others.length?(Date.parse(others[0].day)-Date.parse(legs[0].day))/60000:0;
    for(const a of legs)for(const b of stops.get(a.to)||[]){
-     if(a.code===b.code&&a.day===b.day)continue;
-     if(back&&a.from!==b.to)continue;
-     const stay=(Date.parse(b.day)-Date.parse(a.day))/60000+b.start-a.end;
+     if(a.code===b.code&&a.day===b.day||back&&a.from!==b.to)continue;
+     const stay=diff+b.start-a.end;
      if(back&&stay<120)continue;
-     out.push({a,b,stay,delta:Math.abs(a.min-b.min),gap:Math.abs(a.end-b.end)});
+     const row={a,b,stay,delta:Math.abs(a.min-b.min),gap:Math.abs(a.end-b.end),rank:rate(a,b)};
+     const k=back?a.city:a.to;
+     if(!best.has(k)||compare(row,best.get(k))<0)best.set(k,row);
    }
-   return out;
+   return [...best.values()].sort(compare);
  }
  function meet(a,b,waitFirst=false){
-   const all=pairs(a,b,false);
-   all.sort((x,y)=>(waitFirst?x.gap-y.gap||x.delta-y.delta:x.delta-y.delta||x.gap-y.gap)||x.a.end-y.a.end);
-   return distinct(all,x=>x.a.to);
+   return pairs(a,b,false,(x,y)=>(waitFirst?x.gap-y.gap||x.delta-y.delta:x.delta-y.delta||x.gap-y.gap)||x.a.end-y.a.end);
  }
- function weekend(out,back,hours){
-   const all=pairs(out.filter(t=>t.min<=hours*60),back.filter(t=>t.min<=hours*60),true);
-   all.sort((x,y)=>y.stay-x.stay||(x.a.min+x.b.min)-(y.a.min+y.b.min));
-   return distinct(all,x=>x.a.city);
+ function weekend(out,back,hours,rate){
+   return pairs(out.filter(t=>t.min<=hours*60),back.filter(t=>t.min<=hours*60),true,
+     (x,y)=>x.rank-y.rank||y.stay-x.stay||(x.a.min+x.b.min)-(y.a.min+y.b.min),rate);
  }
  function cost(limit,extra,fare){
    const cents=v=>/^\d{1,7}(\.\d{1,2})?$/.test(String(v))?Math.round(Number(v)*100):null;
@@ -165,11 +166,18 @@ function openRange09(tab='circle'){
  const q=s=>d.querySelector(s),form=q('.raForm'),body=q('.raBody');
  const today=offsetDate(0),first=offsetDate((6-new Date(today).getUTCDay()+7)%7);
  const s={a:R.city(trip.from||'北京南'),b:R.city(trip.to||'上海虹桥'),day:trip.day>=today?trip.day:today,
-   start:first,back:new Date(Date.parse(first)+86400000).toISOString().slice(0,10),limit:'',extra:'',hours:'5',year:'',time:4,rank:'fair',build:-1};
- const runs=withUpdates08(window.RAIL_SERVICES).filter(r=>r.code.startsWith('G'));
- const cities=[...new Set(runs.flatMap(r=>r.stops.map(s=>R.city(s.name))))];
+   start:first,back:new Date(Date.parse(first)+86400000).toISOString().slice(0,10),limit:'',extra:'',hours:'5',year:'',time:4,rank:'fair',mode:'GDC',seat:'0',target:''};
+ const runs=withUpdates08(window.RAIL_SERVICES);
+ const feed=national10;
+ let choices=[],plot,seq=0,groups=[],size=10;
  const fees=new Map();
- let choices=[],plot;
+ const status=document.createElement('div');
+ status.setAttribute('role','status');status.className='status10';body.before(status);
+ const note=t=>{status.textContent=t;};
+ const control=()=>q('form');
+ function read(){
+   if(control())for(const [key,val] of new FormData(control()))s[key]=val.trim();
+ }
  const ctl=(name,label,type='text',attr='')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(s[name])}" ${attr}></label>`;
  const town=(name,label)=>ctl(name,label,'text','maxlength="24" list="raCities"');
  const date=(name,label)=>ctl(name,label,'date','min="'+today+'" required');
@@ -190,9 +198,14 @@ function openRange09(tab='circle'){
        html+=options('hours','单程上限',[2,3,4,5,6,8].map(v=>[v,v+' 小时']))+date('start','周末出发')+date('back','返程日')+ctl('limit','总预算（元）','number',money+' placeholder="选填"')+ctl('extra','其他开销（元）','number',money+' placeholder="住宿等"');
      }else html+=date('day','乘车日');
      if(tab==='meet')html+=options('rank','优先考虑',[['fair','乘车时长接近'],['near','到站时间接近']]);
-     html=`<form class="raInputs">${html}<datalist id="raCities">${cities.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist><button class="primary">更新方案</button></form>`;
-     if(tab==='circle')html+=picks('time',[[1,'1 小时'],[2,'2 小时'],[4,'4 小时']],s.time);
-   }else if(tab==='build')html=picks('stage',[[-1,'全部'],[0,'已运营'],[1,'建设'],[2,'规划']],s.build);
+     html+=options('mode','车次类型',[['G','高铁 G'],['GDC','G / D / C'],['all','全部计划']]);
+     if(tab==='weekend')html+=options('seat','预算席别',rail10.seats.map((t,i)=>[i,t]));
+     html+=ctl('target',tab==='meet'?'会合城市（选填）':'目的地（选填）','text','list="raCities" maxlength="24" placeholder="全部城市"');
+     const cities=[...new Set([...stationBook.map(s=>s[1]),...national10.stations.map(rail10.city)])];
+     html=`<form class="raInputs">${html}<datalist id="raCities">${cities.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist><div class="action10"><button class="primary">更新方案</button><button type="button" data-target10>联网查时刻与票价</button></div></form>`;
+     if(tab==='circle')html+=picks('time',[[1,'1 小时'],[2,'2 小时'],[4,'4 小时'],[8,'8 小时']],s.time);
+     html+='<div class="feed10"></div>';
+   }else if(tab==='build')html='';
    else{
      const years=[...new Set(record.filter(r=>r.footprint&&r.day<=today).map(r=>r.day.slice(0,4)))].sort().reverse();
      html=options('year','足迹年份',[['','所有年份'],...years.map(y=>[y,y+' 年'])]);
@@ -201,7 +214,7 @@ function openRange09(tab='circle'){
    const f=q('form');
    if(f){
      f.onsubmit=e=>{e.preventDefault();refresh();};
-     f.oninput=()=>{body.innerHTML='<p>条件已修改，请更新方案。</p>';};
+     f.oninput=()=>{note('');size=10;seq++;body.innerHTML='<p>条件已修改，请更新方案。</p>';};
      f.onchange=()=>{if(f.checkValidity())refresh();};
    }
    if(tab==='heat')q('select').onchange=e=>{s.year=e.target.value;refresh();};
@@ -209,12 +222,21 @@ function openRange09(tab='circle'){
  }
  function leg(l){
    const i=choices.push(l)-1;
+   const price=rail10.priceText(l,tab==='weekend'?s.seat:undefined);
    return `<div class="raLeg"><div><b>${esc(l.code)}　${l.dep} → ${l.arr}</b>
      <small>${esc(l.from)} → ${esc(l.to)} · ${serviceDuration(l.min)}</small>
-     <small>${l.day}　${sourceLink(l.url,'12306 时刻')}</small></div>
-     <button data-route="${i}">带入首页</button></div>`;
+     <small>${l.day}　${sourceLink(l.url,l.reference?'计划时刻':'12306')}</small></div>
+     <button data-route="${i}">带入首页</button></div>
+     ${l.via?.length?'<details class="via10"><summary>'+(l.plannedStops?'计划':'')+'中停 '+l.via.length+' 站</summary>'+l.via.map(esc).join(' · ')+'</details>':''}
+     ${price?'<strong>'+price+'</strong><small>12306 成人票 · '+l.asOf+' 查询</small>':l.asOf?'<small>该席别暂无报价</small>':''}`;
+ }
+ function quotes(...legs){
+   if(legs.some(l=>!/^([GDC])\d+$/.test(l.code)))return '<small>保留资料中的原始车次号。此类列车暂不支持自动查价。</small><button class="quote10" data-book>去 12306 查询 ↗</button>';
+   const i=groups.push(legs)-1;
+   return `<button class="quote10" data-price10="${i}">${legs.every(l=>l.asOf)?'刷新':'查询'}${legs.length>1?tab==='meet'?'双方':'往返':''}时刻与票价</button>`;
  }
  function refresh(){
+   seq++;
    const f=q('form');
    if(f){
      if(!f.reportValidity())return;
@@ -236,19 +258,7 @@ function openRange09(tab='circle'){
      draw();
    }
    if(tab==='build'){
-     const projects=[
-       ['已运营','京沪高铁','北京南','上海虹桥',[[116.37,39.86],[116.89,36.67],[117.29,34.26],[118.79,31.97],[121.32,31.2]],'2026-12-09 · 新华网','https://www.xinhuanet.com/fortune/20261209/28ae8113f2f440efb4aa8d5c58dd18ab/c.html','已通车，调图后请按出行日期核对车次。'],
-       ['建设','川藏铁路雅林段','雅安','林芝',[[103,30],[101.96,30],[100.27,30],[97.17,31.14],[95.76,29.86],[94.36,29.65]],'2020-09-29 · 国家发改委批复','https://zfxxgk.ndrc.gov.cn/web/iteminfo.jsp?id=17267','雅安至林芝段于 2020 年开工。图示为主要节点，批复不代表开通。'],
-       ['规划','京港（台）通道 · 规划示例','北京','香港',[[116.4,39.9],[115.98,36.46],[115.81,32.89],[116,29.7],[114.93,25.83],[114.17,22.3]],'2016 年 · 中长期铁路网规划','https://www.ndrc.gov.cn/xxgk/zcfb/ghwb/201607/t20160720_962188_ext.html','只展示规划文件中的京港方向。部分区段已经通车，各段进度不同。']
-     ];
-     let cards='';
-     projects.forEach(([status,name,a,b,path,label,url,note],i)=>{
-       if(s.build!==-1&&s.build!==i)return;
-       points.push({label:a,p:path[0],index:i},{label:b,p:path.at(-1),index:i});
-       lines.push({path,index:i,dash:[[],[8,5],[2,5]][i],width:3});
-       cards+=`<article><b>${['实线','虚线','点线'][i]} · ${status}　${name}</b><p>${note}</p>${sourceLink(url,label)}</article>`;
-     });
-     return display('铁路建设 · 资料选读','仅展示三则公开资料对应的线路或通道示意。规划采用历史文件口径，未接入实时工程进度。',cards);
+     plot=null;return renderConstruction10(body);
    }
    if(tab==='heat'){
      const stats=R.heat(record,s.year);
@@ -266,68 +276,137 @@ function openRange09(tab='circle'){
    if(tab==='meet'&&a===b)return fail('请选择两个不同的出发城市。');
    if(weekend&&(![0,6].includes(new Date(day).getUTCDay())||![0,6].includes(new Date(s.back).getUTCDay())||s.back<day||Date.parse(s.back)-Date.parse(day)>86400000))return fail('请选择同一个周六或周日出发、同日或本周日返回的行程。');
    const now=railCalendar(),cutoff=date=>date===offsetDate(0)?now.getUTCHours()*60+now.getUTCMinutes():-1;
-   const legs=R.dayLegs(runs,day,a,cutoff(day));
-   let cards='',title='',explain='';
+   const target=R.city(s.target).replace(/市$/,'');
+   if(target&&(a===target||tab==='meet'&&b===target))return fail('目的地应与出发城市不同。');
+   q('.feed10').innerHTML=refresh10.summary(day,s.mode);
+   const load=(from,date,back=false)=>rail10.legs(date,from,back,cutoff(date),s.mode,
+       R.dayLegs(runs,date,from,cutoff(date),back)).filter(l=>!target||R.city(back?l.from:l.to)===target);
+   const legs=load(a,day);
+   let cards='',title='',explain='',rows;
+   groups=[];
    if(tab==='circle'){
-     const rows=R.reach(legs,s.time);
+     rows=R.reach(legs,s.time);
      title=s.time+' 小时内 · '+rows.length+' 个目的地';
-     explain='按车上时间筛选，每城仅列最快一趟。';
-     for(const l of rows){
-       arc(l,0);cards+=`<article><b>${esc(l.city)}</b>${leg(l)}</article>`;
-     }
+     explain='按车上时间筛选，每城列最快一趟。';
+     for(const l of rows)arc(l,0);
+     for(const l of rows.slice(0,size))cards+=`<article><b>${esc(l.city)}</b>${leg(l)}${quotes(l)}</article>`;
    }else if(tab==='meet'){
-     const rows=R.meet(legs,R.dayLegs(runs,day,b,cutoff(day)),s.rank==='near');
+     rows=R.meet(legs,load(b,day),s.rank==='near');
      title=rows.length+' 座可会合车站';
-     explain='按同一到达站配对。蓝线为甲方，紫线为乙方。';
-     for(const {a:x,b:y,delta,gap} of rows){
-       arc(x,0);arc(y,2);
-       cards+=`<article><b>${esc(x.to)} · 乘车时长差 ${delta} 分钟</b><p>${gap?(x.end<y.end?'甲':'乙')+'方先到，需等 '+gap+' 分钟':'预计同时到站'}</p>${leg(x)}${leg(y)}</article>`;
+     explain='同站会合 · 蓝线为甲方，紫线为乙方。';
+     for(const r of rows){arc(r.a,0);arc(r.b,2);}
+     for(const {a:x,b:y,delta,gap} of rows.slice(0,size)){
+       cards+=`<article><b>${esc(x.to)} · 时长差 ${delta} 分钟</b><p>${gap?(x.end<y.end?'甲':'乙')+'方先到，需等 '+gap+' 分钟':'预计同时到站'}</p>${leg(x)}${leg(y)}${quotes(x,y)}</article>`;
      }
    }else{
-     const rows=R.weekend(legs,R.dayLegs(runs,s.back,a,cutoff(s.back),true),+s.hours);
+     const cap=s.limit===''?Infinity:Number(s.limit)-Number(s.extra);
+     const score=(l,r)=>{
+       const price=rail10.sum(l,r,s.seat);
+       if(price===null)return Infinity;
+       return price<=cap?0:2+price;
+     };
+     rows=R.weekend(legs,load(a,s.back,true),+s.hours,score);
      title=rows.length+' 个周末往返目的地';
-     explain='仅列原站往返、当地停留至少两小时的组合。各城优先展示停留最久一组，停留时间含出入站。报价请手填，未接入票价。';
-     for(const {a:x,b:y,stay} of rows){
-       arc(x,0);
-       const key=JSON.stringify([day,s.back,x.code,y.code,x.from,x.to]),price=fees.get(key)||'';
+     explain='原站往返，停留至少两小时。优先列有报价且符合预算的组合，再按停留时长排序。';
+     for(const r of rows)arc(r.a,0);
+     for(const {a:x,b:y,stay} of rows.slice(0,size)){
+       const key=JSON.stringify([day,s.back,s.seat,x.code,y.code,x.from,x.to]);
+       const total=rail10.sum(x,y,s.seat),price=total??fees.get(key)??'';
        cards+=`<article><b>${esc(x.city)} · 停留 ${serviceDuration(stay)}</b>${leg(x)}${leg(y)}
-         <label>核实的往返票价（元）<input type="number" ${money} data-fee="${esc(key)}" value="${esc(price)}" placeholder="输入两张票价之和"></label>
-         <strong>${s.limit?R.cost(s.limit,s.extra,price):'填写总预算可计算余额'}</strong></article>`;
+         ${total?'<strong>'+rail10.seats[s.seat]+'往返 ¥'+total+'</strong>':'<details><summary>报价不全 · 可手动补充</summary><label>两张票合计（元）<input type="number" '+money+' data-fee="'+esc(key)+'" value="'+esc(price)+'"></label></details>'}
+         <strong data-cost>${s.limit?R.cost(s.limit,s.extra,price):'填写总预算可计算余额'}</strong>${quotes(x,y)}</article>`;
      }
    }
-   const absent=[...new Set(weekend?[day,s.back]:[day])].filter(date=>!runs.some(r=>r.date===date));
+   if(rows.length>size)cards+='<button data-more10 class="wide">再看 '+Math.min(10,rows.length-size)+' 个结果</button>';
    if(!cards){
-     title=absent.length?'未收录 '+absent.join('、')+' 的 G 字头时刻':'现有样本中没有匹配组合';
-     cards='<article>请调整城市、时间或补充车次。仅使用已核实的经停站，未匹配不代表没有车。<div class="raLinks"><button data-add>查单趟车次</button><button data-book>去 12306 ↗</button></div></article>';
-     if(!weekend&&day===offsetDate(0)&&runs.some(r=>r.date===offsetDate(1))){
-       const later=R.dayLegs(runs,offsetDate(1),a);
-       const count=tab==='circle'?R.reach(later,s.time).length:R.meet(later,R.dayLegs(runs,offsetDate(1),b),s.rank==='near').length;
-       if(count)cards='<button data-tomorrow class="wide primary">查看明天 · '+offsetDate(1).slice(5)+' · '+count+' 个结果</button>'+cards;
-     }
+     title='当前条件下没有匹配方案';
+     cards='<article>可改用 G / D / C、增大时长或指定城市联网核对。未匹配不代表没有列车。<div class="raLinks"><button data-add>查单趟车次</button><button data-book>去 12306 ↗</button></div></article>';
+     if(!weekend&&day===offsetDate(0))cards='<button data-tomorrow class="wide primary">查看明天 · '+offsetDate(1).slice(5)+'</button>'+cards;
    }
-   display(title,explain+' '+day+(weekend?' 至 '+s.back:'')+' · 铁路 12306 本机 G 字头样本，已排除今天已过发车时间的车。虚线仅连接端点，余票请另查。',cards);
+   if(weekend&&s.back>national10.info.denseLast)explain+=' 返程日资料较少。';
+   display(title,explain+' '+day+(weekend?' 至 '+s.back:'')+' · 仅同日上下车，已排除过点车次。虚线连接端点。票价随日期浮动，余票以 12306 为准。',cards);
  }
+ async function directory10(button){
+   const token=seq,from=R.city(s.a).replace(/市$/,''),other=tab==='meet'?R.city(s.b).replace(/市$/,''):'';
+   const day=tab==='weekend'?s.start:s.day;
+   if(!from||tab==='meet'&&(!other||other===from))return note('请核对出发城市。');
+   button.disabled=true;note('正在查询 12306 始发终到目录…');
+   try{
+     const rows=await rail10.terminals(day,from,other,s.mode);
+     if(token!==seq||!d.open)return;
+     note(rows.length?(other?'双方始发车的共同终点':'出发城市始发车的终点')+' · '+rows.length+' 站。点选后查该城市的时刻和票价。这里只列 G / D / C 目录，沿途停靠另查。':'该目录没有匹配的始发终到站。可输入目的地直接联网查经停车。');
+     const list=document.createElement('div');list.className='terminals10';
+     for(const [name] of rows){
+       const pick=document.createElement('button');pick.textContent=name;
+       pick.onclick=()=>{control().elements.target.value=name;size=10;refresh();button.click();};
+       list.append(pick);
+     }
+     status.append(list);
+   }catch(e){if(token===seq)note(e.message);}
+   finally{button.disabled=false;}
+ }
+ async function lookup(button,legs){
+   if(!legs.length)return;
+   const n=seq,caption=button.textContent;
+   if(legs.some(l=>!l.from||!l.to))return note('未匹配城市，请输入完整车站名。');
+   button.disabled=true;button.textContent='正在向 12306 查价…';note('正在向 12306 查询所选日期和区段…');
+   const results=await Promise.allSettled(legs.map(l=>rail10.get(l.day,l.from,l.to)));
+   button.disabled=false;button.textContent=caption;
+   if(n!==seq||!d.open)return;
+   const fail=results.find(r=>r.status==='rejected');
+   const count=results.reduce((v,r)=>v+(r.value||0),0);
+   const message=(count?'12306 返回 '+count+' 条同城站间记录，已按条件重排。':'')+
+      (fail?fail.reason.message:!count?'未返回可核验的同日动车组记录，保留计划参考。':'具体票价按上下车站及席别匹配。');
+   const detail=legs.filter(l=>l.code).map(l=>{
+     const next=rail10.route(l.day,l.from,l.to).find(x=>x.code===l.code);
+     return l.code+' '+(next?rail10.priceText(next,tab==='weekend'?s.seat:undefined)||'暂无所选席别票价':'未返回该区段票价');
+   });
+   note([message,...detail].join(' '));refresh();status.scrollIntoView({block:'nearest'});
+ }
+ async function change(kind,file){
+   note(kind==='reset'?'正在恢复…':'正在更新全国铁路时刻，完成前仍可使用原版…');
+   const text=await refresh10.update(kind,file);if(!d.open)return;
+   read();render();note(text);
+ }
+ form.addEventListener('change',e=>{if(e.target.matches('[data-zip10]')&&e.target.files?.[0])change('web',e.target.files[0]);});
  body.oninput=e=>{
    const el=e.target;if(!el.dataset.fee)return;
    fees.set(el.dataset.fee,el.value);
-   el.closest('article').querySelector('strong').textContent=s.limit?R.cost(s.limit,s.extra,el.value):'填写总预算可计算余额';
+   el.closest('article').querySelector('[data-cost]').textContent=s.limit?R.cost(s.limit,s.extra,el.value):'填写总预算可计算余额';
  };
  d.addEventListener('click',e=>{
    const button=e.target.closest('button');if(!button)return;
    const k=button.dataset;
-   if(k.page){tab=k.page;render();d.scrollTop=0;}
-   if(k.time){s.time=+k.time;render();}
-   if(k.stage){s.build=+k.stage;render();}
+   if(k.page){read();note('');size=10;tab=k.page;render();d.scrollTop=0;}
+   if(k.time){read();note('');size=10;s.time=+k.time;render();}
+   if('more10'in k){const top=d.scrollTop;size+=10;refresh();d.scrollTop=top;}
+   if('price10'in k)lookup(button,groups[+k.price10]||[]);
+   if('target10'in k){
+     if(!control()?.reportValidity())return;
+     read();
+     if(!s.target){directory10(button);return;}
+     const stop=v=>rail10.station(v.replace(/市$/,''));
+     const a=stop(s.a),b=stop(s.b),to=stop(s.target),day=tab==='weekend'?s.start:s.day;
+     if(!a||!to||tab==='meet'&&!b||R.city(a)===R.city(to)||tab==='meet'&&(R.city(a)===R.city(b)||R.city(b)===R.city(to)))return note('请核对出发和到达城市。');
+     const tasks=[{day,from:a,to}];
+     if(tab==='meet')tasks.push({day,from:b,to});
+     if(tab==='weekend')tasks.push({day:s.back,from:to,to:a});
+     lookup(button,tasks);
+   }
+   if('sync10'in k)change('sync');
+   if('reset10'in k)change('reset');
+   if('clear10'in k){rail10.clear();note('已清除本机联网查价记录。');refresh();}
    if('tomorrow'in k){s.day=offsetDate(1);render();d.scrollTop=0;}
    if('book'in k)booking();
    if('add'in k){closeRailDialog(d);timetableLookup08();}
    if('route'in k){
      const l=choices[Number(k.route)];if(!l)return;
-     trip={from:l.from,to:l.to,day:l.day,train:l.code,serviceDate:l.day,deadline:''};
+     trip={from:l.from,to:l.to,day:l.day,train:l.code,serviceDate:l.verified?l.day:'',deadline:''};
      question='';needsParse=false;invalidateDraft();closeRailDialog(d);go('plan');confirmTrip();
    }
  });
  render();
+ const initial=seq;refresh10.ready.then(()=>{if(d.open&&initial===seq&&feed!==national10)render();});
  if(window.ResizeObserver){
    const resize=new ResizeObserver(draw);resize.observe(d);
    d.addEventListener('close',()=>resize.disconnect(),{once:true});

@@ -34,7 +34,7 @@ function showRailInfo() {
   const data=window.RAIL_SERVICES,dates=[...new Set([...data.services,...data.datedServices].map(s=>s.date))].sort();
   dialog.setAttribute('aria-label','关于铁程');
   dialog.innerHTML=`<div class="row"><h2>铁程</h2><button aria-label="关闭">${railIcon('close')}</button></div>
-    <p class="help">v0.9 · 杨子木</p><h3>本机资料</h3>
+    <p class="help">v0.10 · 杨子木</p><h3>本机资料</h3>
     <p>线路地图收录 ${fmt(network.count)} 段轨迹，车型馆收录 ${fmt(fleet.length)} 条型号资料。</p>
     <p>京沪高铁时刻样本从 ${dates[0]} 至 ${dates.at(-2)} 每日 6 趟，${dates.at(-1)} 仅 G13 和 G14。均使用北京时间，余票及当天调整请在铁路 12306 核对。</p>
     <p>${metroCatalog().length} 个城市轨道网络。${Object.keys(window.STATION_PHOTOS||{}).length} 个铁路站有图片资料链接，${Object.keys(window.BUS_DATA?.byStation||{}).length} 个铁路站收录附近公交。</p>

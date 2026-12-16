@@ -14,11 +14,12 @@
 
 京广高铁轨迹由 HDX 中国铁路快照中的 OSM 轨道整理而成，见 `daybook.js` 的 `jingguangTrack08`。已收录保定东至正定机场、高邑西至邢台东、安阳东至明港东、武汉至广州南四段。缺少轨迹的区段留空。上述 OSM 衍生数据库适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，署名 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。
 
-## 0.9 的地图和旅途工具
+## 地图和旅途工具
 
-- 出行圈、双人会合、周末旅行及热力图使用本仓库的站点和底图资料。虚线连接端点，线路及行程统计来自已收录的 12306 车次记录或用户登记的乘车区段。日期、车次、票价及实际开行情况需在铁路 12306 核实。预算只使用用户填写的费用。
+- 全国计划来自 [wensimehrp (Jeremy Gao) · Chinese Railway GTFS](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261214-231133)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。上游时刻通过 RailGo-Parser 获取。提取五张表、压缩字段、整理跨午夜停靠并建立运行日和车站索引。坐标含 OSM 数据和推算点，详见 [来源、许可和复现说明](tools/national10/README.md)。
+- 出行圈、双人会合、周末旅行及热力图使用上述站点与底图资料。虚线连接端点。车次和票价可按用户选择向铁路 12306 查询，结果只作参考。
 - 京沪高铁车窗导览见 `views09.js`。16 个观察点依据铁路沿线地名和工程常识编排，以车站或邻近区段为参照，经过时间按停靠时刻和上述 OSM 轨迹长度插算。介绍中的延伸阅读为用户主动打开的外部检索入口。
-- 建设专题见 `range09.js`。运营线路示例参考[新华网的京沪高铁报道](https://www.xinhuanet.com/fortune/20261209/28ae8113f2f440efb4aa8d5c58dd18ab/c.html)，建设项目示例参考[国家发展改革委关于川藏铁路雅安至林芝段的批复](https://zfxxgk.ndrc.gov.cn/web/iteminfo.jsp?id=17267)，规划示例采用[2016 年《中长期铁路网规划》](https://www.ndrc.gov.cn/xxgk/zcfb/ghwb/201607/t20160720_962188_ext.html)中的京港方向。图形为主要节点示意，项目状态以资料所述时期为准，不反映各区段的最新进度。
+- 建设资料见 `projects10.js`。2026-12-15 轨道快照来自 © OpenStreetMap 贡献者，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。对 8,214 个带名线段分组、简化和量化，保留原始 way 编号。地区检索参考公有领域 Natural Earth。文献涵盖国家发展改革委、国家铁路局、中国中铁及新华网等资料，日期和链接见各卡片。历史文件、示意线和社区标注不表示当前实时工程状态。
 - 晚点与末班地铁工具使用用户录入的时间及下文所列车次和京沪城轨公开资料。少走路方案按已收录的站点坐标和线路站序计算。电梯、出入口开放情况与无障碍路径需由用户向运营方确认。
 - 离线旅行包、摄影地图与足迹地图沿用相应底图和站点资料的来源及许可。旅行包内引用的第三方地图、照片及交通数据仍适用各自许可，导出文件不改变其授权条件。
 

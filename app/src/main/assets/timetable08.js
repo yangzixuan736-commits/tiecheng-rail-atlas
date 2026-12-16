@@ -40,7 +40,8 @@ function withUpdates08(db={}){
 }
 function pinTrain08(t){
   const updated=userTrains08.find(r=>r.date===t.day&&r.code===t.train);
-  const leg=updated&&serviceLeg(updated,t);
+  const quote=typeof rail10==='object'&&t.train&&rail10.route(t.day,rail10.normalize(t.from),rail10.normalize(t.to)).find(r=>r.code===t.train);
+  const leg=quote||updated&&serviceLeg(updated,t);
   if(leg)t.card={dep:leg.dep,arr:leg.arr,arrDay:t.day,...t.card};
   return t;
 }
