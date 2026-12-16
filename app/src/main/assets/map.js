@@ -172,6 +172,9 @@ function mountMap(canvas){
   // Keep the footprint visible as an outer band when the selected trip follows the same rails.
   const overlap=selection||activeRun()||searchLeg;
   if(mapLayers.footprints)drawFootprints(ctx,(path,color,width,dash)=>layer(path,color==='#82529b'?'#c39afe':'#1b1c40',width+(overlap?5:0),dash));
+  if((selection||activeRun()||searchLeg)&&typeof preferences09==='object'&&preferences09.glow&&!preferences09.oled){
+    ctx.shadowBlur=8*d;ctx.shadowColor=selection?'#ff578e':'#35dbff';
+  }
   if(selection&&!activeRun())for(const t of network.tiles){if(intersects(b,t)&&intersects(selection,t)){const p=chunk(t).groups.get(picked);if(p){layer(p,'#2b142d',5.8);layer(p,selectionInk,3.2);}}}
   drawServiceTrack(ctx,layer);drawSearchLeg(ctx,layer);
   ctx.restore();const taken=[];ctx.font='600 11px system-ui';ctx.textBaseline='middle';

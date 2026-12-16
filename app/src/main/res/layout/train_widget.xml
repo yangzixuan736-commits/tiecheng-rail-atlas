@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical"
+ android:id="@+id/widget_box" android:background="@drawable/widget_panel" android:padding="12dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+   <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold"
+    android:id="@+id/widget_service" android:text="铁程 · 乘车卡" android:textColor="#7eeaff" android:maxLines="1" android:ellipsize="end"/>
+   <Chronometer android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#ffcf86"
+    android:id="@+id/widget_timer" android:textStyle="bold" android:textSize="15sp" android:visibility="gone"/>
+ </LinearLayout>
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="19sp" android:textStyle="bold"
+  android:textColor="#ffffff" android:layout_marginTop="4dp" android:id="@+id/widget_route" android:text="选择一张乘车卡" android:maxLines="1" android:ellipsize="end"/>
+ <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="#c2dbf8"
+  android:layout_marginTop="5dp" android:id="@+id/widget_note" android:text="打开我的行程，选择桌面与锁屏" android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>

@@ -35,7 +35,8 @@ function showCollection08(){
   const list=collection08();
   const d=toolDialog08('我的识车收藏',`<p class="help">由你确认的型号，仅保存在本机，不代表实际乘坐过。</p>
     ${list.map((n,i)=>`<div class="row item08"><b>${esc(n)}</b><button data-remove="${i}">移除</button></div>`).join('')||'<p>还没有收藏的车型。</p>'}
-    <button class="primary wide" id="recognizeTrain08">识别列车照片</button>`,'collection08');
+    <button class="primary wide" id="recognizeTrain08">识别列车照片</button>
+    ${typeof openLens09==='function'?'<button class="wide" onclick="closeRailDialog(this.closest(\'dialog\'));openLens09()">铁路摄影册</button>':''}`,'collection08');
   d.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
     if(saveCollection08(list.filter((_,i)=>i!==Number(b.dataset.remove)))){closeRailDialog(d);showCollection08();}
   });
@@ -91,6 +92,7 @@ function openVision08(mode='ticket'){
     </div>
     <img class="preview08" alt="待发送的图片" hidden>
     <button class="wide mask08" hidden>遮挡隐私信息 · 仅本机处理</button>
+    ${!ticket&&typeof lensEdit09==='function'?'<button class="wide addLens09" hidden>存入摄影册 · 可手动填型号</button>':''}
     <label class="key08">Kimi 中国区密钥 · 仅本次会话<input type="password" placeholder="${key?'已填写，可替换':'输入 API Key'}" autocomplete="off" spellcheck="false"></label>
     <p class="help">选择图片仅在本机预览。点击发送会将整张预览图提交至 Moonshot，可能产生 API 费用。</p>
     <button class="wide primary send08" disabled>发送给 Kimi 识别</button>
@@ -99,6 +101,15 @@ function openVision08(mode='ticket'){
   let jpeg='',revision=0;
   const file=d.querySelector('input[type=file]'),choose=d.querySelector('.choose08'),send=d.querySelector('.send08'),preview=d.querySelector('.preview08'),status=d.querySelector('.status08'),pass=d.querySelector('input[type=password]'),details=d.querySelector('details'),box=details.querySelector('div');
   const mask=d.querySelector('.mask08'),take=d.querySelector('.take08'),camera=d.querySelector('.cameraFile08');
+  const album=d.querySelector('.addLens09');
+  if(album)album.onclick=()=>{
+    if(!jpeg||send.disabled)return;
+    lensEdit09({photo:jpeg,model:box.querySelector('input')?.value||''},()=>{
+      if(d.open)closeRailDialog(d);
+      const lens=document.getElementById('lens09');
+      if(lens?.open)lens.dispatchEvent(new Event('lenschange'));else openLens09();
+    });
+  };
   pass.oninput=()=>changeKimiKey(pass.value);pass.onblur=()=>{pass.value='';pass.placeholder=key?'已填写，可替换':'输入 API Key';};
   mask.onclick=()=>{
     if(!jpeg||send.disabled)return;
@@ -122,10 +133,12 @@ function openVision08(mode='ticket'){
   });
   async function pick(get){
     const rev=++revision;
+    if(album)album.hidden=true;
     jpeg='';send.disabled=true;mask.hidden=true;preview.hidden=true;preview.removeAttribute('src');status.textContent='正在读取图片…';details.open=false;review({});
     try{
       const val=await jpeg08(await get());
       if(rev!==revision||!d.open)return;
+      if(album)album.hidden=false;
       jpeg=val;preview.src=jpeg;preview.hidden=false;mask.hidden=typeof maskImage08!=='function';send.disabled=false;status.textContent='已在本机准备好图片，尚未发送。';
     }catch{if(rev===revision)status.textContent='未读取到图片，请选择 8 MB 以内的 JPG、PNG 或 WebP。';}
   }
@@ -139,13 +152,14 @@ function openVision08(mode='ticket'){
     if(!key){status.textContent='请先填写密钥，或使用下方手动录入。';pass.focus();return;}
     if(!jpeg||send.disabled)return;
     const rev=revision;send.disabled=true;choose.disabled=true;mask.disabled=true;if(take)take.disabled=true;status.textContent='Kimi 正在识别，请稍候…';
+    if(album)album.disabled=true;
     try{
       const obj=await identify08(mode,jpeg);
       if(rev!==revision||!d.open)return;
       review(obj);details.open=true;details.querySelector('summary').textContent=ticket?'核对车票信息':'核对识别结果';
       status.textContent='请逐项核对，确认后才会保存。';status.scrollIntoView({block:'start'});
     }catch{if(rev===revision)status.textContent='识别未完成，请核对网络、密钥和模型权限，也可手动填写。';}
-    finally{send.disabled=!jpeg;choose.disabled=false;mask.disabled=false;if(take)take.disabled=false;}
+    finally{send.disabled=!jpeg;choose.disabled=false;mask.disabled=false;if(take)take.disabled=false;if(album)album.disabled=false;}
   };
   d.addEventListener('close',()=>{revision++;jpeg='';preview.removeAttribute('src');pass.value='';},{once:true});
 }
@@ -179,6 +193,13 @@ function modelReview08(d,box,obj){
   <div class="chips08">${alternatives.map(n=>'<button>'+esc(n)+'</button>').join('')}</div>
   <label>确认型号<input maxlength="38" value="${esc(model)}"></label><p role="alert"></p><button class="wide primary">确认收藏</button>`;
   const input=box.querySelector('input');
+  if(d.querySelector('.addLens09')){
+    const save=document.createElement('button');save.className='wide';
+    save.textContent='用此型号制作摄影卡';
+    save.onclick=()=>d.querySelector('.addLens09').click();
+    save.hidden=d.querySelector('.preview08').hidden;
+    box.appendChild(save);
+  }
   box.querySelectorAll('.chips08 button').forEach(b=>b.onclick=()=>input.value=b.textContent);
   box.querySelector('.primary').onclick=()=>{
     const value=input.value.trim().toUpperCase();

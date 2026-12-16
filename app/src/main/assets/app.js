@@ -330,6 +330,7 @@ function persist(rows) {
   try {localStorage.setItem(backupKeys.trips,JSON.stringify(next));}
   catch {msg('本机存储不可用，未保存更改');return false;}
   record=next;
+  if(typeof carePrune09==='function')carePrune09(record);
   rememberRailWrite('trips',next);
   try{reconcileReminders(record);}catch{msg('行程已保存，系统提醒尚未同步');}
   return true;

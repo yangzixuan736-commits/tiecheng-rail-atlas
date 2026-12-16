@@ -74,6 +74,7 @@ function nextDepartureCard(data){
    <div><small>发车时间</small><strong>${esc(card.dep||'待填写')}</strong></div></div>
    <p>${esc(t.train||'车次待填')}　→　${esc(displayStation(t.to))}</p>
    ${journeyClock(t,card,now)}
+   ${typeof todayBar09==='function'?todayBar09(t,card):''}
    <div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
    <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div></div>`;
 }

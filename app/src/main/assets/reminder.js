@@ -13,6 +13,7 @@ function reminderRow(t) {
 }
 function reconcileReminders(trips) {
   if(typeof railStorageReady==='function'&&!railStorageReady('trips'))return;
+  if(typeof syncWidget09==='function')syncWidget09(trips);
   const bridge=reminderBridge();
   if (bridge) {
     try {

@@ -127,6 +127,8 @@ public class Main extends Activity {
         super.onDestroy();
     }
     public class Bridge {
+        @JavascriptInterface public boolean pinRailWidget() { return RailWidget.request(Main.this); }
+        @JavascriptInterface public boolean widgetCard(String data){return RailWidget.update(Main.this,data);}
         @JavascriptInterface public void stationFile(String text){runOnUiThread(()->tools.city(text));}
         @JavascriptInterface public void chooseImage(String id){runOnUiThread(()->tools.choose(id));}
         @JavascriptInterface public void takePhoto(String id){runOnUiThread(()->tools.takePhoto(id));}

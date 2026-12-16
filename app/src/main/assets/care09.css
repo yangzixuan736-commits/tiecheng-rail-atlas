@@ -1,0 +1,75 @@
+/* Trip assistant uses the active palette and adapts to narrow dialogs. */
+#care09 {
+  color:var(--ink);background:var(--paper);overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;--care-warn:var(--warning,#feb969);
+  --care-glass:color-mix(in srgb,var(--accent) 9%,var(--surface));
+}
+#care09 .toolHeader08{background:var(--paper);z-index:2}
+#care09 .careLeg{
+  display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);
+  background:var(--surface);border-radius:16px;line-height:1.45;
+}
+#care09 .careLeg b{
+  font-size:1.25em;color:var(--accent);max-width:40%;padding-right:14px;
+  border-right:1px dashed var(--line);font-weight:750
+}
+#care09 .careLeg span{font-weight:650}
+#care09 small,#care09 label,#care09 .careHint,#care09 .careLine{color:var(--muted);font-size:.87em;font-weight:500}
+#care09 .careTabs{
+  display:grid;grid-template-columns:1fr 1.36fr 1fr 1.36fr 1fr;gap:2px;
+  margin:12px 0;background:var(--surface);border:1px solid var(--line);padding:3px;border-radius:14px
+}
+#care09 .careTabs button{
+  padding:5px 0;line-height:1.35;font-size:.88em;color:var(--muted);
+  background:none;min-width:0;min-height:43px;border-radius:10px
+}
+#care09 .careTabs button[aria-pressed=true]{
+  background:var(--surface2);background:var(--care-glass);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)
+}
+#care09 [role=alert]:not(:empty){color:var(--care-warn);padding:9px 0}
+#care09 .careMain h3{margin:17px 0 12px;font-size:1.12em}
+#care09 .careMain>label{margin:10px 0}
+#care09 .careMain label {min-width:0;grid-template-columns:minmax(0,1fr);gap:5px}
+#care09 input,#care09 select{min-width:0;max-width:100%;font-size:1.07em;min-height:46px;height:auto}
+#care09 .careHint,#care09 .careLine {line-height:1.6;margin:11px 0}
+#care09 .careReadout,#care09 article,#care09 .careCount{
+  background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:12px 14px;margin:10px 0;
+}
+#care09 .careReadout,#care09 .careRoute article:first-child{
+  background:linear-gradient(130deg,var(--care-glass),var(--surface))
+}
+#care09 .careReadout strong{display:block;font-size:1.34em;color:var(--accent);margin:4px 0 10px}
+#care09 .careReadout[data-grade=tight] strong{color:var(--care-warn)}
+#care09 .careReadout div{display:flex;gap:8px;justify-content:space-between;font-size:.92em;flex-wrap:wrap}
+#care09 .careReadout div+div{margin-top:4px}
+#care09 .careReadout p,#care09 article p,#care09 details p{margin:8px 0 0;font-size:.89em;color:var(--muted)}
+#care09 article b{display:block;margin-top:3px;color:var(--ink)}
+#care09 .careRoute article:first-child small{color:var(--accent)}
+#care09 .carePeople article div{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}
+#care09 .carePeople article div button{font-size:.88em}
+#care09 [data-armed]{color:var(--care-warn)}
+#care09 .careCount{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+#care09 .careCount b{font-size:1.15em;color:var(--accent)}
+#care09 .careCount progress{width:100%;accent-color:var(--accent);height:10px}
+#care09 .careChecks>div{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line)}
+#care09 .careChecks label{display:flex;align-items:center;gap:11px;min-height:48px;flex:1 1 0;font-size:1em;color:var(--ink);cursor:pointer}
+#care09 .careChecks input{
+  width:22px;height:22px;min-height:0;flex-shrink:0;accent-color:var(--accent);
+  padding:0;margin:0;appearance:auto
+}
+#care09 .careChecks input:checked+span{color:var(--muted);text-decoration:line-through}
+#care09 .careChecks button{font-size:.85em}
+#care09 .careAdd{display:flex;align-items:flex-end;gap:9px;margin:13px 0 0}
+#care09 .careAdd label{flex:1}
+#care09 .careAdd button{margin:0;min-height:46px}
+#care09 a,#care09 summary{color:var(--accent)}
+#care09 input:focus-visible,#care09 select:focus-visible,#care09 button:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+body[data-theme=silver] #care09{--care-warn:#a13e04;color-scheme:light}
+@media (max-width:360px){
+  #care09 .careMain .grid08{gap:6px}
+  #care09 .careTabs button{font-size:.82em}
+  #care09 .careReadout,#care09 article{padding:10px}
+  #care09 input,#care09 select{font-size:1em;padding:6px}
+}

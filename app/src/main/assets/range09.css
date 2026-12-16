@@ -1,0 +1,22 @@
+#range09{--ra1:#132942;--ra2:#26455f;--ra3:#80ecff;--ra4:#acc7dd;overflow-wrap:anywhere}
+body[data-theme=silver] #range09{--ra1:#eaf1fb;--ra2:#c4d3e6;--ra3:#065881;--ra4:#405979}
+#range09 .raPicks,#range09 .raLinks{display:flex;gap:4px;margin:6px 0 14px}
+#range09 .raPicks button,#range09 .raLinks button,#range09 .raLeg button{font-size:13px;padding:5px 2px;flex:1;min-width:0;color:var(--ra4);background:var(--ra1);border:1px solid var(--ra2);min-height:42px}
+#range09 .raPicks [aria-pressed=true]{color:var(--ra3);border-color:currentColor}
+#range09 .raInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+#range09 .raInputs button{grid-column:1/-1}
+#range09 label,#range09 select,#range09 input{min-width:0;width:100%;max-width:100%;color:inherit}
+#range09 select,#range09 input{background:var(--ra1);font-size:14px;padding:6px;border:1px solid var(--ra2)}
+#range09 canvas{display:block;width:100%;height:200px;border:1px solid var(--ra2);border-radius:16px}
+#range09 .raBody h3{font-size:17px;margin:14px 0 9px}
+#range09 .raBody article{font-size:14px;border-radius:16px;background:var(--ra1);border:1px solid var(--ra2);padding:13px;margin:12px 0}
+#range09 .raBody small,#range09 .raBody p{color:var(--ra4);font-size:13px;display:block;margin:6px 0;line-height:1.6}
+#range09 .raBody strong,#range09 .raBody a,#range09 article>b{color:var(--ra3)}
+#range09 .raBody strong{display:block;margin-top:7px}
+#range09 .raLeg{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--ra2);padding-top:10px;margin-top:8px}
+#range09 .raLeg button{flex:none;padding:7px;color:var(--ra3)}
+#range09 .raRank{display:grid;align-items:center;gap:7px;grid-template-columns:1.6fr 1fr auto;margin-top:10px}
+#range09 meter{width:100%;height:12px}
+#range09 meter::-webkit-meter-optimum-value{background:linear-gradient(to right,#148bd5,#3fe6ec)}
+@media(max-width:360px){#range09 .raPicks button,#range09 select,#range09 input{font-size:12px}#range09 .raInputs{gap:5px}#range09 .raPicks{gap:2px}}
+

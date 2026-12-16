@@ -28,7 +28,7 @@ function personalTools08(){
     ${quick08('seat','查座位','openSeat08()')}
     ${quick08('fleet','识车收藏','showCollection08()')}
     ${quick08('metro','城市离线包','hubShortcut08(true)')}
-  </div>${journalTools()}`;
+  </div>${typeof myTools09==='function'?myTools09():''}${journalTools()}`;
 }
 function aiPage08(){
   return `<div class="aiScreen08"><div class="aiGlow08">${railIcon('ai')}</div>

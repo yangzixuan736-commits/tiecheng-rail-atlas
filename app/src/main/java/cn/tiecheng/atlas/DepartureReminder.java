@@ -168,6 +168,7 @@ public class DepartureReminder extends BroadcastReceiver {
                         .setContentTitle(title).setContentText("解锁后查看乘车卡").build();
                     Notification n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setContentTitle(title).setContentText(text).setContentIntent(tap)
+                        .setStyle(new Notification.BigTextStyle().bigText(arrival?text:text+"\n出行检查 · 核对出发站、证件、充电器和随身行李"))
                         .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden)
                         .setAutoCancel(true).setShowWhen(true).setTimeoutAfter(Math.max(1000,row.getLong("departure")-System.currentTimeMillis())).build();
                     notifications(c).notify(id,1,n);

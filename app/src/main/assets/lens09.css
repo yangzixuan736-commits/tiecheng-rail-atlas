@@ -1,0 +1,62 @@
+.lx09 {
+  --lx-bg:#112945;--lx-edge:#264965;--lx-text:#c1daed;
+  --lx-accent:#62e5ff;--lx-hit:#093c55;--lx-warm:#fed38a;
+  overflow-wrap:anywhere;
+}
+body[data-theme=silver] .lx09 {
+  --lx-bg:#edf4fa;--lx-edge:#bbcbdb;--lx-text:#3c5572;
+  --lx-accent:#005c81;--lx-hit:#d6eff9;--lx-warm:#854605;
+}
+body[data-theme=green] .lx09 {
+  --lx-bg:#153b34;--lx-edge:#3b5d48;--lx-text:#e1e1bd;
+  --lx-accent:#efcc8c;--lx-hit:#35472f;
+}
+.lx09 small,.lxCredit {font-size:12px;line-height:1.6;color:var(--lx-text);display:block}
+.lx09 h3 {margin:14px 0 7px;font-size:17px;line-height:1.5}
+.lx09 .lxHero {background:linear-gradient(130deg,#17618730,transparent 70%),var(--lx-bg);border:1px solid var(--lx-edge);border-radius:18px;padding:15px}
+.lx09 .lxHero>small:first-child {font-size:11px;letter-spacing:1.6px;color:var(--lx-accent)}
+.lx09 .lxStats {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:13px 0 10px;color:var(--lx-text);font-size:13px}
+.lx09 .lxStats div+div {border-left:1px solid var(--lx-edge)}
+.lx09 .lxStats b {display:block;font-size:25px;color:var(--lx-accent);font-variant-numeric:tabular-nums}
+.lx09 .lxTabs {display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 10px;gap:3px;background:var(--lx-bg);border-radius:14px;padding:4px}
+.lx09 .lxTabs button {padding:5px 1px;font-size:14px;background:transparent;color:var(--lx-text)}
+.lx09 button[aria-pressed=true],.lx09 button[aria-pressed=true]:disabled {background-color:var(--lx-hit);box-shadow:inset 0 0 0 1px var(--lx-accent);color:var(--lx-accent);opacity:1}
+.lx09 .lxShot {width:100%;display:block;border-radius:13px;object-fit:contain;background:#070f1a;margin:10px 0;max-height:43vh}
+#lensShare09 .lxShot {max-height:58vh}
+.lx09 .lxGallery,.lx09 .lxMenu {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.lx09 .lxMenu button,.lx09 .lxGallery button {padding:12px;text-align:left;background:var(--lx-bg);border:1px solid var(--lx-edge);border-radius:13px;display:flex;flex-direction:column;gap:3px;align-items:start}
+.lx09 .lxGallery button {padding:6px 6px 11px}
+.lx09 .lxGallery img {width:100%;aspect-ratio:1.42;object-fit:cover;border-radius:9px}
+.lx09 .lxGallery b,.lx09 .lxGallery small {padding:0 4px;white-space:normal;font-weight:500}
+.lx09 .lxGallery b {margin-top:6px;color:var(--lx-accent);font-size:14px}
+.lx09 .lxMenu svg {height:29px;width:29px;color:var(--lx-accent);margin-bottom:7px}
+.lx09 .lxMenu button:nth-child(even) svg {color:var(--lx-warm)}
+.lx09 .lxMenu b {font-size:15px}
+.lx09 .lxMenu small {font-weight:400}
+.lx09 .lxLevel {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.lx09 .lxHero .lxLevel b {font-size:24px;color:var(--lx-accent)}
+.lx09 .lxLevel span {font-size:14px;color:var(--lx-text)}
+.lx09 progress {display:block;margin:7px 0;accent-color:var(--lx-accent);width:100%;height:9px}
+.lx09 canvas {width:100%;display:block;background:#060f1a;border-radius:15px}
+.lx09 label {margin:12px 0 4px}
+.lx09 .lxConsent {display:flex;align-items:center;gap:9px;min-height:44px}
+.lx09 .lxConsent input {height:20px;width:20px;flex:none}
+.lx09 .lxPick,.lx09 .lxBadges {display:flex;flex-wrap:wrap;gap:5px}
+.lx09 .lxPick button {font-size:13px;padding:6px 10px}
+.lx09 .lxBadges span {color:var(--lx-text);font-size:12px;padding:6px 9px;background:var(--lx-bg);border-radius:14px}
+.lx09 .lxBadges span.won {color:var(--lx-warm)}
+.lx09 .lxRemove,.lx09 .lxConfirm button {color:var(--lx-warm);background:var(--lx-bg)}
+.lx09 .lxRail {background:var(--lx-bg);border-radius:16px;padding:13px 18px;margin:12px 0}
+.lx09 .lxRail span {display:block;padding:6px 8px 6px 25px;position:relative;line-height:20px;font-weight:600}
+.lx09 .lxRail span:not(:last-child):after{content:'';position:absolute;top:16px;left:5px;height:100%;width:2px;background:var(--lx-accent)}
+.lx09 .lxRail span:before{content:'';position:absolute;top:10px;left:0;height:8px;width:8px;background:var(--lx-accent);border-radius:9px;border:2px solid var(--lx-hit)}
+.lx09 .lxPuzzle {margin:12px 0;aspect-ratio:1.5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.lx09 .lxPuzzle button {border-radius:0;padding:0;min-height:0;background-size:300% 200%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #09234166}
+.lx09 .lxPuzzle button[aria-pressed=true] {box-shadow:inset 0 0 0 4px #ffd767}
+.lx09 .lxArea button:disabled {opacity:.65}
+.lx09 .lxResult:not(:empty) {padding:12px;background:var(--lx-bg);margin:10px 0;border-radius:12px;color:var(--lx-accent);font-size:14px}
+.lx09 .lxCredit a {color:var(--lx-accent)}
+.lx09 .lxResult small {margin:7px 0}
+.lx09 .lxBack {font-size:14px}
+@media(max-width:355px){.lx09 .lxMenu,.lx09 .lxGallery{gap:6px}.lx09 .lxMenu button{padding:10px}}
+

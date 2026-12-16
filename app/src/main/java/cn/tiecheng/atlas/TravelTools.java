@@ -135,7 +135,7 @@ final class TravelTools {
     }
     void city(String html){
         if(closed||html==null||html.length()>2000000||!html.startsWith("<!doctype html>"))return;
-        if(cityFile!=null){toast("请先完成当前城市包的保存");return;}
+        if(cityFile!=null){toast("请先完成当前离线包的保存");return;}
         // Cache only this generated document while Android's picker owns the screen.
         // If the process is reclaimed, the state bundle holds just a file name.
         cityFile="city-"+UUID.randomUUID()+".tmp";
@@ -144,12 +144,12 @@ final class TravelTools {
             try(OutputStream out=new FileOutputStream(temp)){
                 out.write(html.getBytes(StandardCharsets.UTF_8));
             }catch(IOException|RuntimeException e){
-                temp.delete();app.runOnUiThread(()->cityFile=null);toast("未能生成城市包");return;
+                temp.delete();app.runOnUiThread(()->cityFile=null);toast("未能生成离线包");return;
             }
             app.runOnUiThread(()->{
                 if(closed||app.isFinishing()||app.isDestroyed()){temp.delete();return;}
                 Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/html").addCategory(Intent.CATEGORY_OPENABLE);
-                i.putExtra(Intent.EXTRA_TITLE,"铁程-离线城市交通.html");
+                i.putExtra(Intent.EXTRA_TITLE,html.contains("<title>铁程 · 离线旅行包")?"铁程-离线旅行包.html":"铁程-离线城市交通.html");
                 try{app.startActivityForResult(i,CITY);pickerOpen=true;}
                 catch(RuntimeException e){cityFile=null;temp.delete();toast("无法选择保存位置");}
             });
@@ -172,7 +172,7 @@ final class TravelTools {
         if(req==IMAGE&&token==null){toast("应用已重新打开，请重新选择图片");return;}
         new Thread(()->{
             if(req==CITY){
-                if(temp==null||!temp.isFile()||temp.length()==0){toast("城市包已失效，请重新导出");return;}
+                if(temp==null||!temp.isFile()||temp.length()==0){toast("离线包已失效，请重新导出");return;}
                 try(InputStream in=new FileInputStream(temp);
                     OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")){
                     if(out==null)throw new IOException("missing output");
@@ -181,7 +181,7 @@ final class TravelTools {
                     out.flush();
                 }catch(IOException|RuntimeException e){toast("保存失败，请检查存储空间");return;}
                 finally{temp.delete();}
-                toast("城市包已保存，浏览器可离线打开");
+                toast("离线包已保存，浏览器可离线打开");
             }else{
                 String value;
                 try(InputStream in=app.getContentResolver().openInputStream(uri)){
@@ -296,7 +296,7 @@ final class TravelTools {
                     (!picture&&!meteo))throw new IOException("invalid endpoint");
                 c=(HttpURLConnection)target.openConnection();
                 c.setInstanceFollowRedirects(false);c.setUseCaches(false);
-                c.setRequestProperty("User-Agent","TiechengRailAtlas/0.8 (https://github.com/yangzixuan736-commits/tiecheng-rail-atlas)");
+                c.setRequestProperty("User-Agent","TiechengRailAtlas/0.9 (https://github.com/yangzixuan736-commits/tiecheng-rail-atlas)");
                 c.setConnectTimeout(10000);c.setReadTimeout(18000);
                 if(c.getResponseCode()!=200)throw new IOException("http");
                 try(InputStream in=c.getInputStream()){

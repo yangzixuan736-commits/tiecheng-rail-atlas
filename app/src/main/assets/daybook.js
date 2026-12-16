@@ -142,6 +142,7 @@ function boardingCard(t) {
     ${typeof journeyClock==='function'?journeyClock(t,c):''}
     <div class="diaryNumbers"><div><small>车厢</small><b>${esc(c.carriage||'待填')}</b></div><div><small>座位</small><b>${esc(c.seat||'待填')}</b></div><div><small>检票口</small><b>${esc(c.gate||'待填')}</b></div></div>
     <p class="footnote">检票口以车站大屏为准。${c.verified?'出发时间取自当日该车次本站时刻。':''}</p>
+    ${typeof cardBar09==='function'?cardBar09(t):''}
     ${typeof cardTools08==='function'?cardTools08(t):''}
     ${typeof stationAccess==='function'?stationAccess(t.to):''}
     <details class="diaryDetails"><summary>编辑乘车卡</summary>
