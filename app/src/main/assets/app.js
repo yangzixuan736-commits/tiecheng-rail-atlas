@@ -6,7 +6,7 @@ const view=document.querySelector('#view'), nav=document.querySelector('nav');
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function railCalendar(n=0){return new Date(Date.now()+8*3600000+n*86400000);}
 function offsetDate(n){return railCalendar(n).toISOString().slice(0,10);}
-let page='plan',detail=-1,chosen=0,renderer,query='',key='',reply='',busy=false,question='',trip={from:'',to:'',day:offsetDate(0),train:''},record=[];
+let page='plan',detail=-1,chosen=0,renderer,query='',key='',reply='',busy=false,question='',trip={from:'北京南',to:'上海虹桥',day:offsetDate(0),train:'',deadline:''},record=[];
 // Only replace a list if this view still represents the stored data.
 const railSnapshots=new Map();
 function loadRailList(kind) {
@@ -42,15 +42,18 @@ function rememberRailWrite(kind,rows) {
 }
 record=loadRailList('trips');
 favoriteRoutes=loadRailList('favorites');
-const icons=['<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>','<path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>','<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4m8-4v4M4 11h16"/>'];
 function navDraw(){
- const tabs=[['plan','出发','<path d="M3 17l9-12h8l-4 9H8m3-6h6m-4 9H3"/>'],['atlas','地图',icons[0]],['fleet','车型馆','<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M8 21l2-3m6 3-2-3M8 7h8"/>'],['trips','行程',icons[2]]];
- nav.innerHTML=tabs.map(([id,title,icon])=>'<button class="'+(page===id?'active':'')+'" aria-current="'+(page===id?'page':'false')+'" onclick="selectTab(\''+id+'\')"><svg class="icon" viewBox="0 0 24 24">'+icon+'</svg>'+title+'</button>').join('');
+  const tabs=[['plan','出发'],['atlas','地图'],['transit','接驳'],['fleet','车型馆'],['trips','行程']];
+  nav.innerHTML=tabs.map(([id,title])=>
+    `<button class="${page===id?'active':''}" aria-current="${page===id?'page':'false'}" onclick="selectTab('${id}')">${railIcon(id)}${title}</button>`
+  ).join('');
 }
-function selectTab(id){savedMapOrigin=null;returnToRun=false;go(id);}
+function selectTab(id){if(id==='transit'&&page!=='transit')hubPage=null;savedMapOrigin=null;returnToRun=false;go(id);}
 function go(p){modelIndex=-1;mapBig=false;document.body.style.overflow='';page=p;detail=-1;render();window.scrollTo(0,0);}
 function inspectLine(i,t=0){if(i===0&&runs().length){showJinghuOnMap();applyRun(lines[0].trains[t%2]);return;}detail=i;chosen=t;page='atlas';render();window.scrollTo(0,0);}
-window.backToHome=()=>{const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true;}if(page==='plan'&&savedMapOrigin!==null){const origin=savedMapOrigin;savedMapOrigin=null;if(typeof origin==='number')inspectLine(origin,chosen);else go('atlas');return true;}if(page==='fleet'&&returnToRun){returnToRun=false;go('atlas');return true;}if(mapBig){toggleMap();return true;}if(page==='fleet'&&modelIndex>=0){modelBack();return true;}if(page==='atlas'&&detail<0&&typeof sheetDetent!=='undefined'&&sheetDetent>0){setRailSheet(sheetDetent-1);return true;}if(detail>=0){go('atlas');return true;}if(page!=='plan'){go('plan');return true;}return false;};
+window.backToHome=()=>{const dialog=document.querySelector('#hubPhoto[open]')||document.querySelector('dialog[open]');
+if((dialog?.id==='hubDialog'||(!dialog&&page==='transit'))&&transitBack())return true;
+if(dialog){dialog.close();return true;}if(page==='plan'&&savedMapOrigin!==null){const origin=savedMapOrigin;savedMapOrigin=null;if(typeof origin==='number')inspectLine(origin,chosen);else go('atlas');return true;}if(page==='fleet'&&returnToRun){returnToRun=false;go('atlas');return true;}if(mapBig){toggleMap();return true;}if(page==='fleet'&&modelIndex>=0){modelBack();return true;}if(page==='atlas'&&detail<0&&typeof sheetDetent!=='undefined'&&sheetDetent>0){setRailSheet(sheetDetent-1);return true;}if(detail>=0){go('atlas');return true;}if(page!=='plan'){go('plan');return true;}return false;};
 let toastTimer;function msg(s){const t=document.querySelector('#toast');t.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',2400);}
 function plate(i,full){const l=lines[i];return '<div class="plate '+(full?'modelview':'')+'"><div class="plateTitle"><div class="k">ROLLING STOCK　/　'+String(i+1).padStart(2,'0')+'</div><h2>'+l.family+' · '+l.model+'</h2></div><canvas id="train" aria-label="'+l.model+' 三维外形示意"></canvas><div class="plateFoot">'+(full?'<span>拖动旋转 · 外形示意</span><div class="controls"><button aria-label="缩小" onclick="renderer.zoom(-.15)">−</button><button aria-label="放大" onclick="renderer.zoom(.15)">＋</button><button onclick="renderer.reset()">复位</button></div>':'<span>动力分散式高速动车组</span><button onclick="inspectLine(0);document.querySelector(\'.modelview\').scrollIntoView()">探索 3D 车型 ↗</button>')+'</div></div>';}
 function lists(){
@@ -118,17 +121,7 @@ function useRoute() {
   invalidateDraft();
   go('plan');
 }
-function form() {
-  return `<div class="field stack departForm">
-    <div class="stations"><label>出发站<input id="from" maxlength="30" onfocus="cityPicker('from',this.value)" placeholder="如 北京南" value="${esc(trip.from)}" oninput="editTrip('from',this.value);cityPicker('from',this.value)"></label>
-    <button aria-label="交换出发站和到达站" onclick="swap()">⇄</button>
-    <label>到达站<input id="to" maxlength="30" onfocus="cityPicker('to',this.value)" placeholder="如 上海虹桥" value="${esc(trip.to)}" oninput="editTrip('to',this.value);cityPicker('to',this.value)"></label></div>
-    <div class="stationTools"><button onclick="cityPicker('from',trip.from)">辨认出发站</button><button onclick="cityPicker('to',trip.to)">辨认到达站</button></div><div id="cityPicker"></div><datalist id="railStations">${[...new Set(lines.flatMap(plannerStations))].map(s=>'<option value="'+esc(s)+'"></option>').join('')}</datalist>
-    <div class="stations"><label>出发日期<input id="day" type="date" min="${offsetDate(0)}" value="${esc(trip.day)}" oninput="editTrip('day',this.value)"></label>
-    <label>当日最晚到达（选填）<input id="deadline" type="time" value="${esc(trip.deadline)}" oninput="editTrip('deadline',this.value)"></label></div>
-    <div class="dateCoverage" id="dateCoverage">${dateEvidenceStatus()}</div><details ${trip.train?'open':''}><summary>指定车次（选填）</summary><label>意向车次<input id="intentTrain" maxlength="12" value="${esc(trip.train)}" oninput="editTrip('train',this.value)"></label></details>
-    <div id="planActions" class="stack">${planActions()}</div></div>`;
-}
+function form() {return railPlannerForm();}
 function plan(){return departureHome();}
 function kimiConfig() {
   return `<details id="config"><summary>连接 Kimi <span id="keyState">${key?'· 本次已填写':''}</span></summary>
@@ -165,8 +158,8 @@ function conditions(t) {
     '当日最晚到达：'+(t.deadline||'不限'), t.train && '意向车次：'+t.train].filter(Boolean).join('\n');
 }
 function planActions() {
-  if (!confirmed) return (needsParse ? '<p class="footnote">请先整理刚输入的需求，再核对下方条件。</p>' : '<p class="footnote">请核对具体车站、日期及到达时限后确认。</p>')+
-    '<button class="primary" '+(needsParse?'disabled':'')+' onclick="confirmTrip()">确认条件并匹配线路</button>';
+  if(!confirmed)return (needsParse?'<p class="footnote">请先整理出行需求，再核对车站与时间。</p>':'')+
+    `<button class="primary searchTrains" ${needsParse?'disabled':''} onclick="confirmTrip()">${railIcon('search')}查询车次</button>`;
   const found = matchingLines();
   return compareBlock(trip)+favoriteCardButton(trip)+'<h3>已确认 · 相关线路</h3>' + (found.length ? found.map(l => {
     const i=lines.indexOf(l);
@@ -175,7 +168,7 @@ function planActions() {
   }).join('') : '<p>线路图鉴暂未匹配到这对车站。</p>')+
     '<p class="footnote">在 12306 按出发日期和车站查询，再核对到达时间、经停站和余票。</p>'+
     '<div class="actions"><button onclick="copyConditions()">复制查询条件</button><button class="primary" onclick="booking()">去 12306 ↗</button></div>'+
-    '<div class="actions"><button onclick="saveTrip()">保存行程</button><button '+(busy?'disabled':'')+' onclick="askAI()">'+(busy?'正在获取建议…':serviceEvidence(trip).confirmed.length?'问 AI ✦':'核对查询条件')+'</button></div>';
+    '<div class="actions"><button onclick="saveTrip()">保存行程</button><button '+(busy?'disabled':'')+' onclick="askAI()">'+(busy?'正在获取建议…':hasComparisonCandidates(trip)?'问 AI ✦':'核对查询条件')+'</button></div>';
 }
 function tripIsValid(t) {
   try {
@@ -203,6 +196,7 @@ function confirmTrip() {
   }
   confirmed = true;
   render();
+  document.getElementById('serviceCompare')?.scrollIntoView({block:'nearest'});
 }
 function swap() {
   [trip.from,trip.to]=[trip.to,trip.from];
@@ -270,7 +264,7 @@ function localPlan() {
 async function askAI() {
   if (busy||!currentConfirmation()) return;
   // With no dated options the answer is fully determined by the local timetable.
-  if(!serviceEvidence(trip).confirmed.length){
+  if(!hasComparisonCandidates(trip)){
     reply=conditions(trip)+'\n\n'+groundedReply('',trip);
     render();
     document.getElementById('aiReply')?.scrollIntoView({block:'nearest'});
@@ -295,7 +289,7 @@ window.receiveAI=s=>{
   busy=false;
   if (confirmed && pendingRevision===draftRevision) reply=groundedReply(s,trip);
   if (page==='plan') {
-    if (confirmed) render();
+    if (confirmed) {render();document.getElementById('aiReply')?.scrollIntoView({block:'nearest'});}
     else refreshPlanActions();
   }
 };
@@ -353,8 +347,9 @@ function trips() {
 }
 
 function removeTrip(id){if(persist(record.filter(t=>t.id!==id))){render();msg('已移除行程');}}
-function render(){document.body.classList.toggle('map-mode',page==='atlas'&&detail<0);if(mapUI){mapUI.dispose();mapUI=null;}if(renderer)renderer.dispose();renderer=null;navDraw();view.innerHTML=page==='atlas'?(detail<0?mapContent():lineDetail()):page==='fleet'?(modelIndex<0?museum():specimen()):page==='plan'?plan():trips();const map=document.querySelector('#national');if(map)mapUI=mountMap(map);const model=document.querySelector('#specimen3d');if(model){const f=fleet[modelIndex];renderer=drawTrain(model,/^CR(300|400|450)AF/.test(f.n)?0:1,true,f.n);}const c=document.querySelector('#train');if(c)renderer=drawTrain(c,Math.max(detail,0),detail>=0);}
+function render(){document.body.dataset.page=page;document.body.classList.toggle('map-mode',page==='atlas'&&detail<0);if(mapUI){mapUI.dispose();mapUI=null;}if(renderer)renderer.dispose();renderer=null;navDraw();view.innerHTML=page==='atlas'?(detail<0?mapContent():lineDetail()):page==='fleet'?(modelIndex<0?museum():specimen()):page==='plan'?plan():page==='transit'?hubPageContent():trips();const map=document.querySelector('#national');if(map)mapUI=mountMap(map);const model=document.querySelector('#specimen3d');if(model){const f=fleet[modelIndex];renderer=drawTrain(model,/^CR(300|400|450)AF/.test(f.n)?0:1,true,f.n);}const c=document.querySelector('#train');if(c)renderer=drawTrain(c,Math.max(detail,0),detail>=0);}
 render();
+mountRailHeader();
 if(railSnapshots.size<2)msg('部分本机记录读取异常，已暂停写入并保留原数据');
 reconcileReminders(record);
 startRailCalendar();

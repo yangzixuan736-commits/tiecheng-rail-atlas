@@ -1,5 +1,12 @@
 let sheetDetent=0;
 const sheetStops=['收起','半展开','全展开'];
+function mapLayerButton(name,compact=false){
+ const color=railInk[railKinds.indexOf(name)]||(name==='footprints'?'#c39afe':'#d7f5ff');
+ const title=compact&&name==='highSpeed'?'高铁':mapLayerNames[name];
+ return `<button type="button" data-map-layer="${name}" style="--swatch:${color}" aria-pressed="${mapLayers[name]}"
+   onclick="setMapLayer(this.dataset.mapLayer,this.getAttribute('aria-pressed')!=='true')">
+   <i aria-hidden="true"></i>${title}${compact?'':'<span aria-hidden="true"></span>'}</button>`;
+}
 function railSheetTitle(){
  const run=activeRun();
  if(nearbyOptions.length)return ['附近轨道',nearbyOptions.length+' 条候选'+(nearbyStation?' · 车站':'' )];
@@ -13,11 +20,19 @@ function railMapScreen(){
  const [title,segment]=railSheetTitle();
  return `<div class="railFrame" data-stop="${sheetDetent}">
   <div class="atlasStage"><canvas id="national" aria-label="中国铁路地图，可拖动平移、双指缩放"></canvas>
-  <div class="atlasBar"><button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>中国铁路地图</strong><span>搜索</span></button><button class="atlasInfo" onclick="openMapKey()" aria-label="图例与地图来源">图例</button></div>
-  <div class="atlasBottom"><small id="mapLevel">全国 · 主要干线</small><div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div></div></div>
+  <div class="atlasBar">
+   <button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>搜索线路、车站或车次</strong></button>
+   <button class="atlasInfo${Object.values(mapLayers).includes(false)?' filtered':''}" onclick="openMapKey()" aria-label="地图图层、图例与来源"><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>图层</button>
+  </div>
+  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}</div>
+  <div class="atlasBottom">
+   <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>
+   <div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div>
+  </div></div>
   <section class="railSheet" aria-label="线路与车站面板">
    <button class="railGrip" aria-controls="railSheetBody" aria-expanded="${sheetDetent>0}" aria-label="${sheetStops[sheetDetent]}，点击切换面板高度"><i></i><span class="railSummary"><strong id="sheetName">${esc(title)}</strong><span id="sheetSegment">${esc(segment)}</span><em aria-hidden="true">${sheetDetent===2?'⌄':'⌃'}</em></span></button>
    <div class="railSheetBody" id="railSheetBody" ${sheetDetent===0?'inert':''}>
+    <div id="stationAccess">${stationAccess(selectedLocalStation||selectedStop)}</div>
     <div id="railLabel">${picked<0&&!searchLeg&&!selectedLocalStation&&!nearbyOptions.length?'':railDescription()}</div>
     <label class="sheetSearch"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="railQuery" type="search" autocomplete="off" aria-label="搜索线路、车站、车次或区段" placeholder="京沪高铁、车站、车次或两站区段" value="${esc(railTerm)}" oninput="sheetSearchChanged(this.value)"></label>
     <div id="railResults">${results()}</div>
@@ -47,6 +62,7 @@ function chooseSheetStation(i){
  const station=stationBook[stationIndex.get(name)];
  const lon=corridor?.lon??station?.[3],lat=corridor?.lat??station?.[4];
  if(!Number.isFinite(lon)||!Number.isFinite(lat)){msg('该站坐标尚未收录');return;}
+ if(typeof setMapLayer==='function'&&!mapLayers.stations)setMapLayer('stations',true);
  Object.assign(camera,{lon,lat,z:Math.max(22,camera.z||1)});
  selectedStop=name;
  refreshRailSheet(1);
@@ -68,6 +84,7 @@ function refreshRailSheet(level){
  const [name,segment]=railSheetTitle();f.querySelector('#sheetName').textContent=name;f.querySelector('#sheetSegment').textContent=segment;
  const hasSelection=picked>=0||activeRun()||selectedLocalStation||nearbyOptions.length||searchLeg;
  f.querySelector('#railLabel').innerHTML=hasSelection?railDescription():'';
+ f.querySelector('#stationAccess').innerHTML=stationAccess(selectedLocalStation||selectedStop);
  f.querySelector('#sheetStops').innerHTML=sheetStationRows();
  f.querySelector('.railSheetBody').scrollTop=0;
  setRailSheet(level??(hasSelection?1:0));

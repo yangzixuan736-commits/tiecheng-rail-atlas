@@ -72,7 +72,11 @@ public class Main extends Activity {
         web = new WebView(this);
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         web.setSaveEnabled(false);
-        web.setBackgroundColor(0xfff4f3ec);
+        web.setBackgroundColor(0xff061122);
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(0xff061122);
+            getWindow().setNavigationBarColor(0xff081526);
+        }
         setContentView(web);
         if (android.os.Build.VERSION.SDK_INT >= 35) web.setOnApplyWindowInsetsListener((view,insets)->{
             android.graphics.Insets pad=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());

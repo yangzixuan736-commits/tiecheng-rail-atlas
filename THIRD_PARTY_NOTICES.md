@@ -40,3 +40,126 @@
 - CRH5A · CRH5A-5108 at Baotou Railway Station (Feb 2026).jpg · zjz · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) · [原图](https://commons.wikimedia.org/wiki/File:CRH5A-5108_at_Baotou_Railway_Station_(Feb_2026).jpg)
 - CRH6A · CRH6A-A-0487.jpg · MspreilsCN · [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) · [原图](https://commons.wikimedia.org/wiki/File:CRH6A-A-0487.jpg)
 - HXD3D · HXD3D 0055 at Liucun (20210504110602).jpg · N509FZ · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) · [原图](https://commons.wikimedia.org/wiki/File:HXD3D_0055_at_Liucun_(20210504110602).jpg)
+
+
+## 新版界面与站点资料
+
+首页背景 night-rail.png 是 AI 生成的界面插画，未用作车站、车型实拍或地理资料。
+
+## 城市轨道交通资料
+
+开源版 `metrodata.js` 数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。该数据文件本身是可直接读取的衍生数据库，不受代码的 MIT 许可证覆盖。
+
+- 线路以 2026 年 12 月 12 日的 OpenStreetMap 路线关系与停靠节点为基础，使用 [Overpass 镜像](https://maps.mail.ru/osm/tools/overpass/api/interpreter) 分区提取。乌鲁木齐 1 号线的 21 个车站用项目原有的 2026 年 10 月 10 日 OSM 中国铁路数据来定位，另行按站序排列。
+- 提取时筛选具名站点、合并方向相反和重复的线路记录，保留分支和部分不同交路，并对同名线路加上起讫站。站名以中文为主，部分繁体地名转换为简体。线路颜色优先使用 OSM 的线路色，缺失时采用应用配色。经纬度为 WGS84，线路对象的 `id` 字段对应 OSM 关系编号（如有）。
+- 共有 64 个城市或地区入口、439 条线路条目、9,191 个站序点。跨市线路可能在多个入口列出，换乘站会随所属线路重复计数。条目包含轻轨、市域轨道、磁浮等，数量不能用于推算全国地铁运营城市、独立线路或车站总数。
+- 站序只供离线查询，线路节点间的连线表示停靠顺序。部分站点、跨线运行、快慢车、临时封站及新开区段可能缺失或与现场不同。换乘通道、实际停靠和运营安排以当地交通运营方公告为准。
+
+## 车站周边公交
+
+公交站点及线路编号 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，取自 Geofabrik 公开下载的[分区数据](https://download.geofabrik.de/asia/china.html)与[台湾地区数据](https://download.geofabrik.de/asia/taiwan.html)。公交衍生数据库 `busdata.js` 按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 共享，可在保留署名、许可并遵循相同方式共享等许可条款的前提下再分发。每个条目保留指向原始 OSM 节点的链接。
+
+- 采用 2026 年 12 月 9 日的 34 个分区站点图层。在已有坐标的火车站周围查找直线距离 1 公里内、有名称的公交站和客运站。每个火车站只显示最近的 8 个不同站名。同名站牌按最短距离合并，方向可能不同。
+- 线路号来自 2026 年 12 月 11 日的部分 OSM 公交及无轨电车线路关系。仅收录站牌节点明确出现在对应线路成员中的编号。取数限于可读取的分区文件末段，部分省份和站点缺少线路号。相同名称的站牌合并线路，因此可能包含不同上下客方向。
+- 开放地图可能存在位置偏差、站名变更、线路缺漏及运营状态过期。距离按 WGS84 经纬度计算，实际步行距离会受出入口和道路影响。请核对现场站牌或当地公交运营方发布的信息。
+
+## 铁路车站图片
+
+2026 年 12 月 12 日整理。共收录 2,081 个铁路车站的图片来源链接，其中 90 站附有可离线查看的缩略图，覆盖京沪高铁 23 个车站。其他车站可以通过应用中的外部搜索入口查询相关图片。
+
+图源包括 [维基共享资源](https://commons.wikimedia.org/)、[Wikidata P18](https://www.wikidata.org/wiki/Property:P18) 以及中文和英文维基百科列出的开放图片。索引优先按站名结合位置、车站代码或铁路车站说明匹配。仅有链接的条目由程序整理，未逐一人工核图，部分页面展示站台、列车或站内设施。车站改建后外观和入口可能改变，乘车请以现场指引为准。
+
+离线图片采用维基共享资源原站提供的 500 像素缩略图，未进行二次修图。图片的版权和许可归原作者及相应权利人，独立于代码的 MIT 许可。点击站名查看作品原始标题、作者、拍摄时间与许可记录。
+
+| 车站及照片 | 作者 | 图片许可 |
+|---|---|---|
+| [万象站 · 候车大厅](https://commons.wikimedia.org/wiki/File:Laos-China-Railway_Station_in_Vientiane.jpg) | Dominik Landwehr | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [上海站 · 南广场](https://commons.wikimedia.org/wiki/File:Shanghai_Railway_Station_South_Square.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [上海南站 · 站房实拍](https://commons.wikimedia.org/wiki/File:SHNout.jpg) | Jucember | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [上海松江站 · 南区站房](https://commons.wikimedia.org/wiki/File:Facade_%28South_Area%29%2C_Shanghai_Songjiang_Railway_Station_20260516.jpg) | Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [上海虹桥站 · 车站北侧](https://commons.wikimedia.org/wiki/File:Shanghai_Hongqiao_Railway_Station_north_side.JPG) | bergmann | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [上海西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:West_Shanghai_railway_station_20100905.jpg) | bergmann | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [丹阳北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201705_Danyangbei_Station.jpg) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [乌鲁木齐站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20231217_Urumqi_Railway_Station_01.jpg) | Windmemories | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [兰州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Lanzhou_station_01.jpg) | Chen Zhao | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| [北京站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Beijing_Railway_Station_from_East_Footbridge_%2820210521183213%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [北京东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Beijing_East_Railway_Station2.jpg) | 钉钉 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [北京丰台站 · 站房实拍](https://commons.wikimedia.org/wiki/File:South_facade_of_Beijing_Fengtai_Railway_Station_%2820251222091435%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [北京北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Beijing_North_Railway_Station_2.jpg) | whatleydude | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| [北京南站 · 站房全景](https://commons.wikimedia.org/wiki/File:Beijing_South_Station_%28cropped%29.jpg) | Max Farrell | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [北京朝阳站 · 站房实拍](https://commons.wikimedia.org/wiki/File:West_facade_of_Beijing_Chaoyang_Railway_Station_%2820260914154907%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [北京西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Beijing_West_Railway_Station_%2820250616174243%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南京站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20220522_%E5%8D%97%E4%BA%AC%E7%AB%99%E5%8D%97%E5%B9%BF%E5%9C%BA%E4%B8%8E%E7%AB%99%E6%88%BF.jpg) | 长安街上的灯 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南京南站 · 站房航拍](https://commons.wikimedia.org/wiki/File:20211222_%E5%8D%97%E4%BA%AC%E5%8D%97%E7%AB%99%E7%AB%99%E6%88%BF_%E8%88%AA%E6%8B%8D.jpg) | 长安街上的灯 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [南宁站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E5%8D%97%E5%AE%81%E7%81%AB%E8%BD%A6%E7%AB%99_-_panoramio.jpg) | Chunjie | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [南昌站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Nanchang_Railway_Station.JPG) | Marchrius | Public domain |
+| [合肥站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Hefei_Railway_Station_20250608.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [呼和浩特站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20230608_%E1%A0%AC%E1%A0%A5%E1%A0%AC%E1%A0%A1%E1%A0%AC%E1%A0%A3%E1%A0%B2%E1%A0%A0_%E1%A0%A5%E1%A0%B7%E1%A0%B2%E1%A0%A1%E1%A0%AD%E1%A0%A1_%E5%91%BC%E5%92%8C%E6%B5%A9%E7%89%B9%E7%AB%99.jpg) | Yumeto | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [哈尔滨站 · 站房实拍](https://commons.wikimedia.org/wiki/File:South_facade_of_Harbin_Railway_Station_%2820230721081450%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [天津站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Tianjin_Station_03.jpg) | David Dong | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| [天津北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Tianjin_North_Railway_Station.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [天津南站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Tianjin_South_Railway_Station.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [天津西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E7%82%AB%E5%BD%A9%E6%B4%A5%E9%97%A80%E5%A4%A9%E6%B4%A5%E8%A5%BF%E7%AB%99%E5%85%A8%E6%99%AFPanorama_of_Tianjin_West_Railway_Station.jpg) | kele_jb1984 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| [太原站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Taiyuan_Railway_Station_20250926.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [安庆站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Anqing_Railway_Station_20200113-1.jpg) | Gmbsfd | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [安康站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E5%AE%89%E5%BA%B7%E7%AB%99%E7%AB%99%E6%88%BF.jpg) | Liuxingy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [安顺站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Anshun_Railway_Station_2014.04.28_18-00-34.jpg) | Zhangzhugang | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [定远站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Dingyuan_Railway_Station.jpg) | Whisper of the heart | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [宿州东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Suzhoudong_Railway_Station_20260307.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [常州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201812_Changzhou_Station_South_Building_West_Side_View.jpg) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [常州北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201706_Changzhoubei_Station.jpg) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [广州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Guangzhou_Railway_Station_2013.11.16_07-27-58.jpg) | Zhangzhugang | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [广州东站 · 站房外观](https://commons.wikimedia.org/wiki/File:Exterior%2C_Guangzhoudong_Railway_Station_20240602.jpg) | Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [广州北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Guangzhou_North_Railway_Station.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [广州南站 · 空中视角](https://commons.wikimedia.org/wiki/File:Aerial_View_%28E%29%2C_Guangzhounan_Railway_Station_20250209.jpg) | Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [廊坊站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Langfang_Railway_Station.jpg) | Bohao Zhao | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| [徐州东站 · 东站房](https://commons.wikimedia.org/wiki/File:Xuzhoudong_Railway_Station_East_Building.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [德州东站 · 站内大厅](https://commons.wikimedia.org/wiki/File:Dezhoudong_Railway_Station_2.jpg) | Suginami | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [成都站 · 改建前站房](https://commons.wikimedia.org/wiki/File:Chengdu_Railway_Station_South_Square.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [成都东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Chengdu_East_Railway_Station_2011-05-08.jpg) | TowerCard | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [拉萨站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E6%8B%89%E8%90%A8%E7%81%AB%E8%BD%A6%E7%AB%99.jpg) | Coolmanjackey | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [无锡站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E6%97%A0%E9%94%A1%E7%AB%99%E5%8C%97%E5%B9%BF%E5%9C%BA_2.jpg) | EditQ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [无锡东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201603_Facade_of_Wuxidong_Station.JPG) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [昆山南站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201907_Facade_of_Kunshannan_Station.jpg) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [昆明站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E9%AB%98%E5%A4%84%E4%BF%AF%E7%9E%B0%E6%98%86%E6%98%8E%E7%AB%99%E5%8C%97%E9%9D%A2.jpg) | Liuxingy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [曲阜东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Facade_%28E%29%2C_Qufudong_Railway_Station_20260502.jpg) | Tim Wu | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [杭州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E5%9F%8E%E7%AB%99%E7%81%AB%E8%BD%A6%E7%AB%99%E6%9B%B4%E6%96%B0%E6%94%B9%E9%80%A0%E5%90%8E%E6%AD%A3%E9%9D%A23050.JPG) | MasaneMiyaPA | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [杭州东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201604_Facade_of_Hangzhoudong_Station.JPG) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [枣庄站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Zaozhuang_Railway_Station.jpg) | Zhou Guanhuai | [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| [武昌站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Wuchang_Railway_Station_2016.jpg) | Doraemon.tvb | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [武汉站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Wuhan_Railway_Station.jpg) | Arnie97 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [汉口站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Hankou_Railway_Station.jpg) | Zhangmoon618 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [沈阳站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Shenyang_Railway_Station_East_Square.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [沧州西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Cangzhouxi_Railway_Station_20260322.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [泰安站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E6%B3%B0%E5%AE%89%E9%AB%98%E9%93%81%E7%AB%99_-_Tai%E2%80%98an_High-Speed_Rail_Station_-_2012.06_-_panoramio.jpg) | rheins | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| [济南站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Jinan_Railway_Station_2015.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [济南西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:201908_Jinanxi_Railway_Station.jpg) | SCJiang | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [海口站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Haikou_Railway_Station_2018.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [深圳站 · 站房实拍](https://commons.wikimedia.org/wiki/File:East_fa%C3%A7ade_of_Shenzhen_Railway_Station_%2820190806114727%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [深圳东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Shenzhen_East_Railway_Station.JPG) | Livewireshock | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [深圳北站 · 东广场](https://commons.wikimedia.org/wiki/File:Shenzhen_North_Railway_Station_East_Square.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [滁州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Chuzhou_Railway_Station%2C_Jun_28_2023.png) | A Chinese ID | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [滕州东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Tengzhoudong_Railway_Station_20260307.jpg) | 1969社论 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [石家庄站 · 站房实拍](https://commons.wikimedia.org/wiki/File:East_facade_of_Shijiazhuang_Railway_Station_%2820240119134732%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [福州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:North_fa%C3%A7ade_of_Fuzhou_Railway_Station_%2820201003143738%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [苏州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E5%B7%9E%E7%AB%99%E5%8D%97%E5%B9%BF%E5%9C%BA.jpg) | 蓝芷怡 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [苏州北站 · 站房远景](https://commons.wikimedia.org/wiki/File:20230328_Suzhoubei_Railway_Station.jpg) | Windmemories | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [蚌埠南站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20240809_Bengbunan_Zhan.jpg) | Yumeto | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [西宁站 · 站房实拍](https://commons.wikimedia.org/wiki/File:New_Xining_Railway_Station.jpg) | Baycrest | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| [西安站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Xi%27an_Railway_Station_2024.jpg) | xiquinhosilva | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| [西安北站 · 站房实拍](https://commons.wikimedia.org/wiki/File:South_Facade_of_Xi%E2%80%99an_Bei_Railway_Station_on_Jan_20%2C_2020_11-09-49.jpeg) | 来斤小仓鼠吧 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [贵阳站 · 站房实拍](https://commons.wikimedia.org/wiki/File:202508_Guiyang_Railway_Station.jpg) | SCJiang | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [郑州站 · 站房实拍](https://commons.wikimedia.org/wiki/File:East_station_building_of_ZZH_in_20190320_01.jpg) | Windmemories | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [郑州东站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20211221_Zhengzhoudong_Railway_Station.jpg) | Windmemories | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [重庆站 · 历史站房](https://commons.wikimedia.org/wiki/File:Chongqing_Railway_Station_2014.04.21_09-43-48.jpg) | Zhangzhugang | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [重庆北站 · 南广场](https://commons.wikimedia.org/wiki/File:Front_South_Square_of_Chongqingbei_Railway_Station.jpg) | Junyi Lou | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [重庆西站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20250521_Chongqingxi_Zhan.jpg) | Yumeto | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [银川站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Yinchuan_Railway_Station_%2820171006104644%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [镇江南站 · 站前道路与站房](https://commons.wikimedia.org/wiki/File:201407_Zhenjiangnan_Railway_Station.jpg) | MNXANL | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [长春站 · 站房实拍](https://commons.wikimedia.org/wiki/File:South_facade_of_Changchun_Railway_Station_%2820230726143219%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [长沙站 · 站房实拍](https://commons.wikimedia.org/wiki/File:West_fa%C3%A7ade_of_Changsha_Railway_Station_%2820181106153758%29.jpg) | N509FZ | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [长沙南站 · 西广场](https://commons.wikimedia.org/wiki/File:%E9%95%BF%E6%B2%99%E5%8D%97%E7%AB%99%E8%A5%BF%E5%B9%BF%E5%9C%BA.jpg) | 小林子冲 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [阿克苏站 · 站房实拍](https://commons.wikimedia.org/wiki/File:20240323_Facade_of_Akesu_Railway_Station_02.jpg) | Windmemories | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [阿勒泰站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Aletai_Railway_Station_4.jpg) | Pazakui | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| [青岛站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E9%9D%92%E5%B2%9B%E7%AB%99%E4%B8%9C%E4%BE%A7%E5%85%A8%E6%99%AF.jpg) | Li Chao | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| [香港西九龙站 · 站房俯瞰](https://commons.wikimedia.org/wiki/File:Hong_Kong_West_Kowloon_Station_view_201810.jpg) | Wpcpey | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |

@@ -41,20 +41,40 @@ function planRun(compare=false){
  if(compare)document.querySelector('#serviceCompare')?.scrollIntoView({block:'start'});
 }
 function jumpHub(lon,lat){clearRail();Object.assign(camera,{lon,lat,z:42});mapUI.draw();}
-function drawServiceTrack(ctx,layer){const r=activeRun();if(!r||!r.path?.length)return;const path=new Path2D();r.path.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](x,y));layer(path,'#fff9e8',5.6);layer(path,'#a52d40',3.2);}
+function drawServiceTrack(ctx,layer){const r=activeRun();if(!r||!r.path?.length)return;const path=new Path2D();r.path.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](x,y));layer(path,'#2b142d',5.8);layer(path,selectionInk,3.2);}
 function visibleStations(lo,hi){const rows=[];for(let x=Math.floor(lo[0]);x<=hi[0];x++)for(let y=Math.floor(lo[1]);y<=hi[1];y++)for(const p of railLayers.stations[x+','+y]||[])if(p[1]>=lo[0]&&p[1]<=hi[0]&&p[2]>=lo[1]&&p[2]<=hi[1])rows.push(p);return rows;}
 function mapStops(ctx,project,W,H,lo,hi){const r=activeRun(),marked=[],boxes=[];
  const general=camera.z>=13?visibleStations(lo,hi):[];const calls=r?runStations(r).map(s=>[s.name,s.lon,s.lat]):[];
  const calling=new Set(r?r.stops.map(s=>s.name):[]);
- const candidates=[...calls.sort((a,b)=>Number(calling.has(b[0]))-Number(calling.has(a[0]))).map(p=>[p,true]),...general.map(p=>[p,false])];
+ const ends=new Set(r?[r.stops[0].name,r.stops.at(-1).name]:[]);
+ const priority=([name])=>name===selectedStop?3:ends.has(name)?2:calling.has(name)?1:0;
+ const candidates=[...calls.sort((a,b)=>priority(b)-priority(a)).map(p=>[p,true]),...general.map(p=>[p,false])];
  for(const [[name,lon,lat],special] of candidates){const [x,y]=project(lon,lat);if(x<-6||x>W+6||y<-6||y>H+6)continue;
- const stop=calling.has(name),focus=special?name===selectedStop:name===selectedLocalStation;
+ const stop=calling.has(name),focus=special?name===selectedStop:officialName(name)===officialName(selectedLocalStation||selectedStop);
  if(!special&&marked.some(m=>Math.abs(m.x-x)<(camera.z<60?16:6)&&Math.abs(m.y-y)<(camera.z<60?16:6)))continue;
- const radius=focus?6:special?(stop?4.4:3):2.3;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=special&&stop?'#9b263e':'#fffdf0';ctx.fill();ctx.strokeStyle=special?'#9b263e':'#43665c';ctx.lineWidth=1.4;ctx.stroke();
- marked.push({name,x,y,special});
+ const radius=focus?6:special?(stop?4.4:3):2.8;
+ ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+ ctx.fillStyle=focus?'#fff':special&&stop?selectionInk:'#071729';ctx.fill();
+ ctx.strokeStyle=special&&!stop?selectionInk:'#d9f6ff';ctx.lineWidth=1.5;ctx.stroke();
+ marked.push({name,x,y,special,stop,focus});
+ }
+ // Give endpoints first choice, then use either side of the remaining stops.
+ for(const {name,x,y,special,stop,focus} of marked){
  if(!focus&&special&&!stop&&camera.z<10)continue;
- const width=ctx.measureText(name).width,rect=[x+5,y-6,x+width+8,y+6];if(!focus&&boxes.some(b=>rect[0]<b[2]&&rect[2]>b[0]&&rect[1]<b[3]&&rect[3]>b[1]))continue;
- boxes.push(rect);ctx.lineWidth=3;ctx.strokeStyle='#fffcef';ctx.strokeText(name,x+6,y);ctx.fillStyle=special?'#78263a':'#264c40';ctx.fillText(name,x+6,y);}
+ const width=ctx.measureText(name).width;
+ const positions=[[x+8,y],[x-width-8,y]];
+ if(special&&stop)positions.push([x-width/2,y-14],[x-width/2,y+14]);
+ for(const [tx,ty] of positions){
+  const rect=[tx-2,ty-7,tx+width+2,ty+7];
+  if(rect[0]<1||rect[2]>W-1||rect[1]<1||rect[3]>H-1)continue;
+  if(boxes.some(b=>rect[0]<b[2]&&rect[2]>b[0]&&rect[1]<b[3]&&rect[3]>b[1]))continue;
+  if(!focus&&!ends.has(name)&&marked.some(m=>m.x>rect[0]-4&&m.x<rect[2]+4&&m.y>rect[1]-4&&m.y<rect[3]+4))continue;
+  boxes.push(rect);
+  ctx.lineWidth=3;ctx.strokeStyle='#05101f';ctx.strokeText(name,tx,ty);
+  ctx.fillStyle=special?'#ffd8e2':'#ecf8ff';ctx.fillText(name,tx,ty);
+  break;
+ }
+ }
  return marked;
 }
 

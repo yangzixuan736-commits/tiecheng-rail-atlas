@@ -97,6 +97,7 @@ function focusFootprint(id) {
     box[0]=Math.min(box[0],x);box[2]=Math.max(box[2],x);
     box[1]=Math.min(box[1],y);box[3]=Math.max(box[3],y);
   }
+  if(typeof setMapLayer==='function')setMapLayer('footprints',true);
   go('atlas');
   clearRail();
   mapUI.fit(box.map(n=>n*10000));
@@ -124,8 +125,10 @@ function boardingCard(t) {
     <div class="diaryWhen"><strong>${esc(c.dep||'待填时间')}</strong><span>${esc(t.day||'日期待确认')} 出发</span></div>
     <h2>${esc(t.from)} → ${esc(t.to)}</h2>
     ${c.arr?'<p class="diaryArrival">到达　'+esc(c.arrDay)+'　'+esc(c.arr)+'</p>':''}
+    ${typeof journeyClock==='function'?journeyClock(t,c):''}
     <div class="diaryNumbers"><div><small>车厢</small><b>${esc(c.carriage||'待填')}</b></div><div><small>座位</small><b>${esc(c.seat||'待填')}</b></div><div><small>检票口</small><b>${esc(c.gate||'待填')}</b></div></div>
     <p class="footnote">检票口以车站大屏为准。${c.verified?'出发时间取自当日该车次本站时刻。':''}</p>
+    ${typeof stationAccess==='function'?stationAccess(t.to):''}
     <details class="diaryDetails"><summary>编辑乘车卡</summary>
     <form class="stack" onsubmit="return saveBoardingCard(${id},this)"><div class="diaryGrid">
     <label>出发时间<input type="time" name="dep" value="${esc(c.dep)}" oninput="suggestArrivalDate(this.form,${id})"></label>

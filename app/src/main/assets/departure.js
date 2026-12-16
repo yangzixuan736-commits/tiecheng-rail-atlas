@@ -22,9 +22,11 @@ function toggleFavoriteRoute(from,to){
  msg(i<0?'已收藏这条路线':'已移除收藏');
 }
 function favoriteList(){
+ if(!favoriteRoutes.length)return '';
+
  const action=favoriteRoutes.length?'<button class="manageFav" onclick="manageFavorites=!manageFavorites;document.querySelector(\'#favList\').innerHTML=favoriteList()">'+(manageFavorites?'完成':'管理')+'</button>':'';
- return '<div class="favHead"><h2>常用路线</h2>'+action+'</div>'+(favoriteRoutes.length?
- '<div class="favRows">'+favoriteRoutes.map((r,i)=>'<div class="favRow"><button class="favRoute" onclick="selectFavorite('+i+')"><b>'+esc(r.from)+'</b><i>→</i><b>'+esc(r.to)+'</b><span>选日期 ›</span></button>'+(manageFavorites?'<button class="favRemove" onclick="toggleFavoriteRoute(favoriteRoutes['+i+'].from,favoriteRoutes['+i+'].to)">移除</button>':'')+'</div>').join('')+'</div>':'<p class="favEmpty">确认出行条件后，点「收藏路线」即可在这里按日期查车。</p>');
+ return '<div class="favHead"><h2>常用路线</h2>'+action+'</div>'+
+ '<div class="favRows">'+favoriteRoutes.map((r,i)=>'<div class="favRow"><button class="favRoute" onclick="selectFavorite('+i+')"><b>'+esc(r.from)+'</b><i>→</i><b>'+esc(r.to)+'</b><span>选日期 ›</span></button>'+(manageFavorites?'<button class="favRemove" onclick="toggleFavoriteRoute(favoriteRoutes['+i+'].from,favoriteRoutes['+i+'].to)">移除</button>':'')+'</div>').join('')+'</div>';
 }
 function selectFavorite(i){const r=favoriteRoutes[i];if(r)routeDateDialog(r.from,r.to,offsetDate(0),'常用路线');}
 function returnTrip(id){
@@ -58,23 +60,25 @@ function routeDateDialog(from,to,initialDay,title){
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.appendChild(d);d.showModal();
 }
 function displayStation(s){return String(s||'').replace(/站$/,'')+'站';}
-function nextDepartureCard(){
- const today=offsetDate(0),items=record.filter(t=>t.day===today).map(t=>({t,time:daybookDefaults(t).dep})).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
- if(!items.length)return '';
- const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
- const item=items.find(x=>x.t.id===chosenTodayId)||items.find(x=>x.time>=now)||items[items.length-1],t=item.t,c=daybookDefaults(t);
- const choices=items.length>1?'<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector(\'#todayTrip\').innerHTML=nextDepartureCard()">'+items.map(x=>'<option value="'+Number(x.t.id)+'" '+(x===item?'selected':'')+'>'+esc(x.time||'时间待填')+' · '+esc(x.t.from)+' → '+esc(x.t.to)+'</option>').join('')+'</select>':'';
- return '<div class="todayTicket"><div class="todayTop"><b>今日乘车</b><span>'+esc(today)+'</span></div>'+choices+'<div class="todayLead"><div><small>出发站</small><strong>'+esc(displayStation(t.from))+'</strong></div><div><small>发车时间</small><strong>'+esc(c.dep||'待填写')+'</strong></div></div><p>'+esc(t.train||'车次待填')+'　→　'+esc(displayStation(t.to))+'</p><div class="todayBottom"><span>车厢 <b>'+esc(c.carriage||'—')+'</b>　座位 <b>'+esc(c.seat||'—')+'</b></span><button onclick="openHomeCard('+Number(t.id)+')">打开乘车卡 ›</button></div></div>';
+function nextDepartureCard(data){
+ if(!record.length)return '';
+ const {items,selected,today,now}=data||currentJourneys();
+ if(!selected)return '';
+ const {t,card}=selected;
+ const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard()">
+   ${items.map(item=>`<option value="${Number(item.t.id)}" ${item===selected?'selected':''}>${item.t.day===today?'':esc(item.t.day.slice(5))+' '}${esc(item.card.dep||'时间待填')} · ${esc(item.t.from)} → ${esc(item.t.to)}</option>`).join('')}</select>`:'';
+ return `<div class="todayTicket" data-today-id="${Number(t.id)}">
+   <div class="todayTop"><b>${t.day===today?'今日乘车':'跨日乘车'}</b><span>${esc(t.day)} 出发</span></div>
+   ${choices}
+   <div class="todayLead"><div><small>出发站</small><strong>${esc(displayStation(t.from))}</strong></div>
+   <div><small>发车时间</small><strong>${esc(card.dep||'待填写')}</strong></div></div>
+   <p>${esc(t.train||'车次待填')}　→　${esc(displayStation(t.to))}</p>
+   ${journeyClock(t,card,now)}
+   <div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
+   <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div></div>`;
 }
 function openHomeCard(id){go('trips');document.getElementById('trip-card-'+id)?.scrollIntoView({block:'start'});}
-function departureHome(){
- const today=nextDepartureCard();
- return '<div id="todayTrip">'+today+'</div><div class="departureTitle"><h1>'+(today?'规划下一程':'出发')+'</h1><span>'+esc(offsetDate(0))+'</span></div>'+form()+
- '<section id="favList" class="favSection">'+favoriteList()+'</section>'+
- '<details id="kimiPanel" class="kimiPanel" '+(question&&!confirmed?'open':'')+'><summary>用 Kimi 规划行程</summary><label>说说你想怎么走<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">'+esc(question)+'</textarea></label><button onclick="localPlan()">整理出行条件</button>'+kimiConfig()+'</details>'+
- (reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(serviceEvidence(trip).confirmed.length?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':'');
-}
-
+function departureHome(){return railHome();}
 
 // Refresh the date-sensitive home card after midnight or when returning to the app.
 let lastHomepageDay='';
@@ -103,15 +107,24 @@ function refreshCalendarDay(){
   }
   if(page!=='plan'){lastHomepageDay=day;return;}
   const block=document.querySelector('#todayTrip'),stamp=document.querySelector('.departureTitle span');
-  if(block)block.innerHTML=nextDepartureCard();if(stamp)stamp.textContent=day;
-  const headline=document.querySelector('.departureTitle h1');if(headline)headline.textContent=record.some(t=>t.day===day)?'规划下一程':'出发';
+  if(block){
+   block.innerHTML=nextDepartureCard();
+   document.querySelector('.homeScreen')?.classList.toggle('has-ticket',Boolean(block.firstElementChild));
+  }
+  if(stamp)stamp.textContent=formatHeroDate(day);
+  refreshHubTitle();
+  const strip=document.getElementById('dateStrip');
+  if(strip)strip.innerHTML=railDateStrip();
   const date=document.querySelector('#day');if(date)date.min=day;
  }
  lastHomepageDay=day;
 }
+let railClockTimer;
 function startRailCalendar(){
+ clearTimeout(railClockTimer);
+ if(document.hidden)return;
  refreshCalendarDay();
- const untilMidnight=86400000-(Date.now()+8*3600000)%86400000;
- setTimeout(startRailCalendar,untilMidnight+100);
+ refreshJourneyClocks();
+ railClockTimer=setTimeout(startRailCalendar,60000-Date.now()%60000+50);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendarDay();});
+document.addEventListener('visibilitychange',startRailCalendar);

@@ -1,0 +1,102 @@
+// connectionMinute represents a local wall-clock time in minutes. Use the
+// same basis for now, even when the phone is set to another time zone.
+function journeyMinute() {
+  return Math.floor(railCalendar().getTime()/60000);
+}
+
+function journeyStatus(t,card,now) {
+  const departure=connectionMinute(t.day,card.dep);
+  const arrival=connectionMinute(card.arrDay,card.arr);
+  if(departure===null)return {phase:'unknown'};
+  if(now<departure)return {phase:'upcoming',remaining:departure-now};
+  if(arrival===null || arrival<=departure)return {phase:'departed'};
+  if(now>=arrival)return {phase:'finished'};
+  const percent=Math.floor(100*(now-departure)/(arrival-departure));
+  return {phase:'travel',remaining:arrival-now,percent};
+}
+
+function journeyStop(t,card,now) {
+  if(!t.train || card.arrDay!==t.day || (t.serviceDate && t.serviceDate!==t.day))return '';
+  const db=window.RAIL_SERVICES;
+  if(!db)return '';
+  const matches=run=>run.date===t.day && run.code===t.train;
+  const run=db.services?.find(matches)||db.datedServices?.find(matches);
+  if(!run)return '';
+  const leg=serviceLeg(run,t);
+  if(!leg || leg.dep!==card.dep || leg.arr!==card.arr)return '';
+  const start=run.stops.findIndex(stop=>stop.name===leg.from);
+  const end=run.stops.findIndex(stop=>stop.name===leg.to);
+  for(const stop of run.stops.slice(start+1,end+1)){
+    const arrival=connectionMinute(t.day,stop.arr);
+    if(arrival===null)return '';
+    if(now<arrival)return '下一站 '+stop.name+' · '+stop.arr+' 到';
+    const departure=connectionMinute(t.day,stop.dep);
+    if(departure!==null && now<departure)return '计划停靠 '+stop.name+' · '+stop.dep+' 开';
+  }
+  return '';
+}
+
+function journeyClockContent(t,card,now) {
+  const state=journeyStatus(t,card,now);
+  if(state.phase==='unknown')return '';
+  let heading='',track='';
+  if(state.phase==='finished')heading='计划行程已结束';
+  if(state.phase==='departed')heading='已过计划发车时间';
+  if(state.phase==='upcoming'){
+    const days=Math.floor(state.remaining/1440),minutes=state.remaining%1440;
+    heading='距发车 '+(days?days+'天':'')+(minutes?serviceDuration(minutes):'');
+  }
+  if(state.phase==='travel'){
+    heading='距到达 '+serviceDuration(state.remaining);
+    const detail=journeyStop(t,card,now)||'计划到达 '+(card.arrDay===t.day?'':card.arrDay.slice(5)+' ')+card.arr;
+    track=`<div class="journeyTrack" role="progressbar" aria-label="计划时间进度" aria-valuenow="${state.percent}">
+      <i style="width:${state.percent}%"></i></div>
+      <div class="journeyMeters"><span>${esc(detail)}</span><b>${state.percent}%</b></div>`;
+  }
+  return `<div class="journeyReading"><strong>${esc(heading)}</strong><small>按时刻估算</small></div>${track}`;
+}
+
+function journeyClock(t,card,now=journeyMinute()) {
+  const content=journeyClockContent(t,card,now);
+  if(!content)return '';
+  return `<div class="journeyClock" data-journey-id="${Number(t.id)}">${content}</div>`;
+}
+
+function currentJourneys() {
+  const today=offsetDate(0),now=journeyMinute(),items=[];
+  for(const t of record){
+    if(t.day!==today && !(t.day<today && t.card?.arrDay>=today))continue;
+    const card=daybookDefaults(t),status=journeyStatus(t,card,now);
+    if(t.day===today || status.phase==='travel')items.push({t,card,phase:status.phase});
+  }
+  items.sort((a,b)=>a.t.day.localeCompare(b.t.day)||(a.card.dep||'99').localeCompare(b.card.dep||'99'));
+  const selected=items.find(x=>x.t.id===chosenTodayId) || items.find(x=>x.phase==='travel') ||
+    items.find(x=>x.phase==='upcoming') || items.at(-1);
+  return {items,selected,today,now};
+}
+
+function refreshJourneyClocks() {
+  if(page==='plan'){
+    const block=document.getElementById('todayTrip');
+    if(!block)return;
+    const data=currentJourneys(),id=data.selected?.t.id;
+    const ticket=block.querySelector('[data-today-id]');
+    const listed=block.querySelector('select')?.options.length || (ticket?1:0);
+    const changed=(ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
+    if(changed && !block.contains(document.activeElement)){
+      block.innerHTML=nextDepartureCard(data);
+      if(typeof refreshHubTitle==='function')refreshHubTitle();
+      document.querySelector('.homeScreen')?.classList.toggle('has-ticket',Boolean(data.selected));
+      return;
+    }
+  }else if(page!=='trips')return;
+  const clocks=document.querySelectorAll('[data-journey-id]');
+  if(!clocks.length)return;
+  const trips=new Map(record.map(t=>[t.id,t])),now=journeyMinute();
+  for(const clock of clocks){
+    const t=trips.get(Number(clock.dataset.journeyId));
+    if(!t)continue;
+    const content=journeyClockContent(t,daybookDefaults(t),now);
+    if(clock.innerHTML!==content)clock.innerHTML=content;
+  }
+}

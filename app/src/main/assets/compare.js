@@ -30,17 +30,33 @@ function serviceMargin(c) {
   const n=c.marginMinutes;
   return n===null?'未设到达时限':n===0?'正好按时到达':n>0?'提前 '+n+' 分钟':'超出 '+(-n)+' 分钟';
 }
-let compareSelection={key:'',codes:[]};
-function selectedComparables(t,rows) {
-  const key=JSON.stringify([t.day,stationName(t.from||''),stationName(t.to||''),rows.map(c=>c.code)]);
-  const preferenceChanged=compareSelection.train!==t.train&&!compareSelection.codes.includes(t.train);
-  if(compareSelection.key!==key || preferenceChanged) {
-    const preferred=rows.find(c=>c.code===t.train);
-    const initial=preferred?[preferred,...rows.filter(c=>c!==preferred)]:rows;
-    compareSelection={key,codes:initial.slice(0,2).map(c=>c.code)};
+const comparisonOrders={arr:'最早到达',duration:'用时最短',dep:'最早出发'};
+let compareSelection={};
+function comparisonView(t,rows) {
+  const key=JSON.stringify([t.day,stationName(t.from||''),stationName(t.to||''),t.deadline||'',rows.map(c=>[c.date,c.code])]);
+  if(compareSelection.key!==key)compareSelection={key,order:'arr',onTime:false,codes:null};
+  const state=compareSelection;
+  if(state.train!==t.train && !state.codes?.includes(t.train))state.codes=null;
+  state.train=t.train;
+  // Sort a copy. The timetable also drives rebooking, diagnostics and reminders.
+  const visible=rows.filter(c=>!state.onTime||c.marginMinutes>=0);
+  if(state.order==='duration')visible.sort((a,b)=>a.durationMinutes-b.durationMinutes);
+  if(state.order==='dep')visible.sort((a,b)=>a.dep.localeCompare(b.dep));
+  // Automatic choices follow the sort. Keep explicit picks even when temporarily hidden.
+  let selected=state.codes?visible.filter(c=>state.codes.includes(c.code)):[];
+  if(!selected.length) {
+    const preferred=visible.find(c=>c.code===t.train);
+    selected=visible.slice(0,2);
+    if(preferred&&!selected.includes(preferred))selected[1]=preferred;
   }
-  compareSelection.train=t.train;
-  return rows.filter(c=>compareSelection.codes.includes(c.code));
+  return {visible,selected};
+}
+function selectedComparables(t,rows) {
+  return comparisonView(t,rows).selected;
+}
+function hasComparisonCandidates(t) {
+  const rows=serviceEvidence(t).confirmed;
+  return rows.length>0 && selectedComparables(t,rows).length>0;
 }
 function compareRow(label,rows,value) {
   return '<tr><th scope="row">'+label+'</th>'+rows.map(c=>'<td>'+value(c)+'</td>').join('')+'</tr>';
@@ -49,42 +65,82 @@ function compareTable(rows,historical,t) {
   const outcome=c=>{
     const n=c.marginMinutes;
     if(n==null)return '<small class="cmpOutcome">到达 '+esc(c.arr)+'</small>';
-    return '<small class="cmpOutcome '+(n<0?'cmpMiss':'')+'">'+(n===0?'✓ 正好按时':n>0?'✓ 提前 '+n+' 分钟':'△ 晚到 '+(-n)+' 分钟')+'</small>';
+    const status=n===0?'✓ 正好按时':n>0?'✓ 提前':'△ 晚到';
+    const margin=n===0?'':' <span>'+Math.abs(n)+' 分钟</span>';
+    return '<small class="cmpOutcome '+(n<0?'cmpMiss':'')+'"><span>'+status+'</span>'+margin+'</small>';
   };
   const th='<thead><tr><th scope="col">车次</th>'+rows.map(c=>'<th scope="col">'+esc(c.code)+outcome(c)+'</th>').join('')+'</tr></thead>';
   const time=(label,timeKey,stationKey)=>compareRow(label,rows,c=>'<b class="cmpTime">'+esc(c[timeKey])+'</b><small>'+esc(c[stationKey])+'</small>');
   const stops=c=>c.intermediateStops.length?'<details><summary>'+c.intermediateStops.length+' 站</summary>'+c.intermediateStops.map(esc).join('、')+'</details>':'直达';
   const use=c=>{const chosen=c.code===t.train&&c.date===t.serviceDate;
-    return '<button onclick="chooseComparedService(\''+esc(c.code)+'\')" '+(chosen?'disabled':'')+'>'+(chosen?'已选定':'选此车次')+'</button>';};
+    return '<button type="button" data-service="'+esc(c.code)+'" onclick="chooseComparedService(this.dataset.service)" '+(chosen?'disabled':'')+'>'+(chosen?'已选定':'选此车次')+'</button>';};
   return '<table class="cmpTable" aria-label="同向车次对照表"><colgroup><col class="cmpLabelCol">'+rows.map(()=>'<col>').join('')+'</colgroup>'+th+'<tbody>'+
-    time('发车','dep','from')+time('到达','arr','to')+compareRow('历时',rows,c=>serviceDuration(c.durationMinutes))+
+    time('发车','dep','from')+time('到达','arr','to')+compareRow('历时',rows,c=>serviceDuration(c.durationMinutes).replace('小时','小时<wbr>'))+
     compareRow('中停',rows,stops)+compareRow('来源',rows,c=>'<a href="'+esc(c.url)+'" aria-label="'+esc(c.code+' '+c.date+' 铁路12306时刻表')+'">12306 ↗</a><small>'+esc(c.date)+'</small>')+
     (historical?'':compareRow('行程',rows,use))+'</tbody></table>';
 }
-function chooseCompareColumn(el) {
+function updateComparison(el,action) {
   const evidence=serviceEvidence(trip),historical=!evidence.confirmed.length;
   const rows=historical?evidence.references:evidence.confirmed;
-  const selected=selectedComparables(trip,rows).map(c=>c.code);
-  if(!rows.some(c=>c.code===el.value))return;
-  if(el.checked && !selected.includes(el.value) && selected.length<3) selected.push(el.value);
-  else if(!el.checked && selected.length>1) selected.splice(selected.indexOf(el.value),1);
-  compareSelection.codes=selected;
   const panel=el.closest('.cmpPanel');
-  for(const box of panel.querySelectorAll('input')) {
-    box.checked=selected.includes(box.value);
-    box.disabled=box.checked?selected.length===1:selected.length===3;
+  if(!panel||!rows.length)return;
+  const {selected,visible}=comparisonView(trip,rows);
+  if(action==='column') {
+    if(!visible.some(c=>c.code===el.value))return;
+    const codes=selected.map(c=>c.code);
+    if(el.checked&&!codes.includes(el.value)&&codes.length<3)codes.push(el.value);
+    if(!el.checked&&codes.length>1&&codes.includes(el.value))codes.splice(codes.indexOf(el.value),1);
+    compareSelection.codes=codes;
+  } else if(action==='order') {
+    if(!Object.hasOwn(comparisonOrders,el.value)||compareSelection.order===el.value)return;
+    compareSelection.order=el.value;
+  } else {
+    compareSelection.onTime=action==='filter'&&el.checked&&serviceMinutes(trip.deadline)!==null;
   }
-  panel.querySelector('.cmpMatrix').innerHTML=compareTable(selectedComparables(trip,rows),historical,trip);
-  if(!historical){draftRevision++;reply='';document.getElementById('aiReply')?.remove();}
+  const focus=el.dataset.control,restore=document.activeElement===el;
+  panel.innerHTML=comparisonContents(rows,historical,trip);
+  if(restore){
+    const next=Array.from(panel.querySelectorAll('[data-control]')).find(item=>item.dataset.control===focus);
+    if(next&&!next.disabled)next.focus({preventScroll:true});
+  }
+  if(!historical) {
+    draftRevision++;
+    reply='';
+    document.getElementById('aiReply')?.remove();
+    const button=document.querySelector('button[onclick="askAI()"]');
+    if(button&&!busy)button.textContent=hasComparisonCandidates(trip)?'问 AI ✦':'核对查询条件';
+  }
+}
+function chooseCompareColumn(el) {
+  updateComparison(el,'column');
+}
+function comparisonContents(rows,historical,t) {
+  const {visible,selected}=comparisonView(t,rows),codes=selected.map(c=>c.code);
+  const order=Object.entries(comparisonOrders).map(([value,label])=>
+    '<button type="button" data-control="'+value+'" value="'+value+'" aria-pressed="'+(compareSelection.order===value)+'" onclick="updateComparison(this,\'order\')">'+label+'</button>'
+  ).join('');
+  const timed=serviceMinutes(t.deadline)!==null;
+  const onTime=compareSelection.onTime;
+  const toggle=timed?'<label class="cmpToggle"><input type="checkbox" data-control="onTime" '+(onTime?'checked ':'')+
+    'onchange="updateComparison(this,\'filter\')">只看按时到达</label>':'';
+  const status=onTime?'符合时限 '+visible.length+' / '+rows.length+' 趟':(historical?'历史参考 ':'已核对 ')+rows.length+' 趟';
+  const controls=(rows.length>1?'<div role="group" aria-label="车次排序" class="cmpSort">'+order+'</div>':'')+
+    '<div class="cmpFilterRow"><span role="status">'+status+'</span>'+toggle+'</div>';
+  if(!visible.length) {
+    return controls+'<div class="cmpEmpty">没有能在 '+esc(t.deadline)+' 前或准时到达的车次。'+
+      '<button type="button" data-control="onTime" onclick="updateComparison(this,\'reset\')">显示全部</button></div>';
+  }
+  const filters=visible.map(c=>{
+    const on=codes.includes(c.code),disabled=on?codes.length===1:codes.length===3;
+    return '<label class="'+(on?'cmpOn':'')+'"><input type="checkbox" data-control="'+esc(c.code)+'" value="'+esc(c.code)+'" '+(on?'checked ':'')+(disabled?'disabled ':'')+'onchange="chooseCompareColumn(this)">'+esc(c.code)+'</label>';
+  }).join('');
+  const checks=visible.length>1?'<fieldset class="cmpChecks"><legend>勾选对比 · 最多 3 趟</legend>'+filters+'</fieldset>':'';
+  const chosenHidden=!historical&&t.serviceDate===t.day&&!codes.includes(t.train);
+  const note=chosenHidden?'<p class="cmpSelectionNote">行程仍选定 '+esc(t.train)+'，可在表内改选。</p>':'';
+  return controls+checks+note+'<div class="cmpMatrix">'+compareTable(selected,historical,t)+'</div>';
 }
 function comparisonPanel(rows,historical,t) {
-  const selected=selectedComparables(t,rows),codes=selected.map(c=>c.code);
-  const filters=rows.map(c=>{
-    const on=codes.includes(c.code),disabled=on?codes.length===1:codes.length===3;
-    return '<label><input type="checkbox" value="'+esc(c.code)+'" '+(on?'checked ':'')+(disabled?'disabled ':'')+'onchange="chooseCompareColumn(this)">'+esc(c.code)+'</label>';
-  }).join('');
-  return '<div class="cmpPanel"><fieldset class="cmpChecks"><legend>勾选要比较的车次（最多 3 趟）</legend>'+filters+'</fieldset>'+
-    '<div class="cmpMatrix">'+compareTable(selected,historical,t)+'</div></div>';
+  return '<div class="cmpPanel">'+comparisonContents(rows,historical,t)+'</div>';
 }
 function diagnoseServiceQuery(t,ev=serviceEvidence(t)) {
   const db=window.RAIL_SERVICES||{},all=[...(db.services||[]),...(db.datedServices||[])];
@@ -158,12 +214,13 @@ function compareBlock(t) {
   const cards=rows.length?comparisonPanel(rows,!exact,t):'';
   const d=diagnoseServiceQuery(t,ev);
   return '<section class="cmpSection" id="serviceCompare">'+heading+diagnosisView(d)+(exact?
-    '<p class="help">已核对 '+rows.length+' 趟，按该区间到达时间排列。</p>'+cards:
+    cards:
     rows.length?'<details class="cmpReference"><summary>历史时刻参考 · '+esc(ev.referenceDate)+'</summary><p class="help">以下仅供对照该资料日期的停站与时刻。</p>'+cards+'</details>':'')+'</section>';
 }
 function chooseComparedService(code) {
   if (!confirmed) return;
-  const c=serviceEvidence(trip).confirmed.find(s=>s.code===code);
+  const rows=serviceEvidence(trip).confirmed;
+  const c=rows.length&&selectedComparables(trip,rows).find(s=>s.code===code);
   if (!c) return;
   trip.train=c.code;trip.serviceDate=c.date;
   draftRevision++;reply='';
@@ -171,8 +228,9 @@ function chooseComparedService(code) {
   document.querySelector('#serviceCompare')?.scrollIntoView({block:'center'});
 }
 function selectedDeadlineNote(t,ev,candidates) {
+  if(!candidates.length&&ev.confirmed.length)return '当前没有符合到达时限的车次。可调整时限、显示全部或到 12306 查看其他车次。';
   if(!candidates.length||!candidates.every(c=>c.marginMinutes!==null&&c.marginMinutes<0))return '';
-  const first=candidates[0];
+  const first=ev.confirmed.find(c=>candidates.includes(c));
   const advice=ev.confirmed.some(c=>c.marginMinutes!==null&&c.marginMinutes>=0)?
     '同区间有已收录车次能按时到达，可在比较表中勾选。':'可调整最晚到达时间，或到 12306 查询其他列车。';
   return '已勾选的车次均超过 '+t.deadline+' 的到达时限，最早是 '+first.code+' '+first.arr+' 到达，晚 '+(-first.marginMinutes)+' 分钟。'+advice;
@@ -201,7 +259,7 @@ function groundedReply(raw,t) {
   let distinction='';
   if (others.length) {
     const fastest=Math.min(...candidates.map(x=>x.durationMinutes));
-    const first=candidates[0];
+    const first=ev.confirmed.find(item=>candidates.includes(item));
     if (c.durationMinutes===fastest) distinction='该车在已勾选方案中用时最短。';
     else if (c===first) distinction='该车在已勾选方案中最早到达。';
     else distinction='与最快方案相比，多用 '+(c.durationMinutes-fastest)+' 分钟。';

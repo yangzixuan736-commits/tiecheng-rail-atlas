@@ -1,22 +1,218 @@
-.cmpSection{margin:15px 0;border-top:1px solid var(--line);padding-top:15px}
-.cmpDate,.cmpChecks legend{font-size:12px;color:var(--muted)}
-.cmpDate{margin:3px 0 9px}
-.cmpChecks{border:0;margin:7px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.cmpChecks legend{padding:0;margin-bottom:4px}
-.cmpChecks label{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:6px;background:#e6ebdd;min-height:32px;cursor:pointer}
-.cmpChecks input{accent-color:var(--green);width:15px;height:15px;margin:0;padding:0}
-.cmpTable{border-collapse:collapse;table-layout:fixed;width:100%;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.35;background:#fffef7}
-.cmpTable .cmpLabelCol{width:36px}
-.cmpTable th,.cmpTable td{border:1px solid var(--line);padding:5px 2px;text-align:center;vertical-align:top;overflow-wrap:anywhere}
-.cmpTable thead{background:#21483e;color:white}
-.cmpTable thead th{font-size:16px}
-.cmpTable thead th:first-child,.cmpTable tbody th{font-size:11px;vertical-align:middle}
-.cmpTable tbody th{color:var(--muted);background:#f0f2e8}
-.cmpTable small{display:block;font-size:11px}
-.cmpTable .cmpTime{font-size:16px;line-height:1.2}
-.cmpTable summary{font-size:12px;cursor:pointer;padding:0}
-.cmpTable .cmpLate{color:#973a27}
-.cmpTable button{min-height:32px;padding:3px 5px;font-size:11px;background:var(--green);color:white}
-.cmpTable button:disabled{background:#e4ead8;color:var(--green)}
-.cmpReference{margin:8px 0}.cmpReference>summary{font-size:13px}
-.cmpDiagnosis{border-inline-start:3px solid #ac7540;background:#f5efdd;color:#3f4737;padding:9px 11px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.cmpDiagnosis p{margin:3px 0}.cmpDiagnosis button{min-height:32px;margin:6px 5px 0 0;padding:4px 8px;font-size:12px}.cmpDiagnosis summary{font-size:12px;padding:5px 0}.diagnosisStops{padding:6px 0;border-top:1px solid var(--line);font-size:12px}.diagnosisStops a{font-size:11px}
+.cmpSection {
+  --cmp-cyan: var(--accent, #53e1ff);
+  --cmp-warm: var(--warning, #ffc270);
+  --cmp-raised: var(--surface2, #11263b);
+  min-width: 0;
+  margin-block: 16px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.cmpSection .cmpDate {
+  margin: 4px 0 14px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cmpSort {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, #0a1b2d);
+}
+.cmpSort button {
+  min-height: 38px;
+  padding: 4px 2px;
+  font-size: clamp(12px,3.3vw,14px);
+  color: var(--muted);
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.cmpSort button[aria-pressed=true] {
+  background: #48ccf21a;
+  border-color: #47dcff55;
+  color: var(--cmp-cyan);
+}
+.cmpFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 6px;
+  margin: 4px 0;
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cmpSection .cmpToggle, .cmpChecks label {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+}
+.cmpSection .cmpToggle input, .cmpSection .cmpChecks input {
+  flex: none;
+  accent-color: var(--cmp-cyan);
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+.cmpChecks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(29%,96px),1fr));
+  gap: 6px;
+  min-inline-size: 0;
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.cmpChecks legend {
+  padding: 0;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cmpChecks label {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  font-size: 14px;
+  background: var(--surface, #0a1b2d);
+}
+.cmpChecks .cmpOn {
+  background: #48ccf20f;
+  border-color: #47dcff66;
+  color: var(--cmp-cyan);
+}
+.cmpChecks input:focus-visible,.cmpToggle input:focus-visible {
+  outline: 2px solid var(--cmp-cyan);
+  outline-offset: 2px;
+}
+.cmpMatrix {
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+}
+.cmpTable {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--surface, #0a1b2d);
+}
+.cmpTable .cmpLabelCol {width: 37px}
+.cmpTable th,.cmpTable td {
+  padding: 7px 2px;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.cmpTable tr + tr, .cmpTable tbody {border-top: 1px solid var(--line)}
+.cmpTable tr > * + * {border-inline-start: 1px solid var(--line)}
+.cmpTable thead {
+  background: var(--cmp-raised);
+  color: var(--ink);
+}
+.cmpTable thead th {
+  font-size: 17px;
+  font-weight: 750;
+  vertical-align: top;
+}
+.cmpTable thead th:first-child, .cmpTable tbody th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+.cmpTable small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.cmpTable .cmpOutcome {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 .25em;
+  font-weight: 600;
+  color: var(--cmp-cyan);
+}
+.cmpOutcome span {white-space: nowrap}
+.cmpTable thead th:first-child:nth-last-child(4) ~ th .cmpOutcome {flex-direction: column}
+.cmpTable tbody tr:nth-child(3) td {word-break: keep-all}
+.cmpTable .cmpMiss {color: var(--cmp-warm)}
+.cmpTable .cmpTime {
+  font-size: clamp(16px,4.4vw,21px);
+  line-height: 1.15;
+  letter-spacing: .02em;
+}
+.cmpTable summary {
+  padding: 3px 0;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--cmp-cyan);
+}
+.cmpSection a {color: var(--cmp-cyan);text-underline-offset: 2px}
+.cmpTable button,.cmpEmpty button,.cmpDiagnosis button {
+  min-height: 37px;
+  font-size: 12px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid #57dafc55;
+  background: #48ccf215;
+  color: var(--cmp-cyan);
+  box-shadow: none;
+}
+.cmpTable button:disabled {
+  color: var(--muted);
+  background: var(--cmp-raised);
+  border-color: var(--line);
+}
+.cmpEmpty,.cmpSelectionNote {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin-block: 7px;
+}
+.cmpEmpty button {flex: none}
+.cmpReference {margin: 8px 0}
+.cmpReference > summary {font-size: 13px;color: var(--cmp-warm)}
+.cmpDiagnosis {
+  border-inline-start: 2px solid var(--cmp-warm);
+  background: #ffb1460d;
+  border-radius: 0 10px 10px 0;
+  color: var(--ink);
+  padding: 10px 12px;
+  margin: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cmpDiagnosis strong {color: var(--cmp-warm)}
+.cmpDiagnosis p {margin: 3px 0}
+.cmpDiagnosis button {margin: 6px 5px 0 0}
+.cmpDiagnosis summary {font-size: 12px;padding: 8px 0}
+.diagnosisStops {padding: 8px 0;border-top: 1px solid var(--line);font-size: 12px}
+@media(max-width:360px) {
+  .cmpTable .cmpLabelCol {width: 31px}
+  .cmpTable button {font-size: 11px;padding-inline: 4px}
+  .cmpTable .cmpOutcome {font-size: 10px}
+  .cmpChecks label {gap: 4px;font-size: 13px}
+}

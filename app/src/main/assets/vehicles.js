@@ -173,7 +173,13 @@ function exhibitButton(key,selected){
 function openExhibit(key){if(exhibitAngle==='free')exhibitAngle='close';openModel(fleet.findIndex(f=>f.n===key));}
 function markExhibitAngle(){document.querySelectorAll('[data-view-angle]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewAngle===exhibitAngle)));}
 function exhibitEntry(){
- return '<section class="exhibitPortal"><div class="portalTitle"><div><div class="k">ROLLING STOCK STUDIO</div><h2>头车三维展台</h2></div><span>选车型进入 ↘</span></div><div class="exhibitChoices">'+Object.keys(exhibitTypes).map(k=>exhibitButton(k,'')).join('')+'</div></section>';
+ const cards=Object.keys(exhibitTypes).map(key=>
+   `<button class="exhibitChoice" onclick="openExhibit('${key}')">
+     <img src="${photos[key].img}" alt="${key} 系列实拍" decoding="async">
+     <span>${key}</span><small>${esc(key==='CRH380A'?'和谐号':exhibitTypes[key].name.split(' · ').at(-1))}</small>
+   </button>`);
+ return `<section class="exhibitPortal"><div class="portalTitle"><h2>3D 识车</h2><span>旋转模型 · 对照实拍</span></div>
+   <div class="exhibitChoices">${cards.join('')}</div></section>`;
 }
 // Photo landmarks use pixels in the original Commons image; model landmarks
 // use the same longitudinal and circumferential coordinates as the body texture.

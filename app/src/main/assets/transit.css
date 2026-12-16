@@ -1,0 +1,105 @@
+/* Station access and metro */
+#hubDialog {
+  padding:0 16px 20px;width:min(97vw,640px);max-height:92vh;max-height:92dvh;
+  overscroll-behavior:contain;background:#081629;
+}
+.hubModalHead {position:sticky;z-index:2;top:0;padding:12px 0;background:#081629}
+.hubModalHead button,.hubSectionTitle button,.metroQuery button,.hubTabs button,.stationAccess {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.transitRoot {font-size:14px;min-width:0}
+.transitRoot h2 {font-size:19px;margin:0}
+.transitRoot small,.hubSectionTitle span {color:var(--muted);font-size:12px;font-weight:500}
+.hubTabs {display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#0c1f33;border:1px solid #254868;padding:4px;border-radius:15px;margin-bottom:16px}
+.hubTabs button {background:none;color:#abc0d8;font-size:15px}
+.hubTabs button[aria-pressed=true] {background:#16405d;color:var(--accent);box-shadow:inset 0 0 0 1px #2781a0}
+.hubSearch {display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid #274868;border-radius:13px;padding:0 14px;color:var(--accent)}
+.hubSearch input,.metroQuery input {background:transparent;padding:0;border:0;margin:0;min-height:46px;font-size:15px}
+.hubQuick,.hubSearchResults,#metroSuggest {display:flex;gap:7px;flex-wrap:wrap}
+.hubQuick,.hubSearchResults:not(:empty),#metroSuggest:not(:empty){margin:11px 0 14px}
+.hubQuick button,.hubSearchResults button,#metroSuggest button {font-size:12px;font-weight:520;min-height:37px;padding:7px 11px}
+.hubSearchResults button small {margin-left:6px}
+.hubSearchResults,#metroSuggest {max-height:220px;overflow:auto}
+.hubHero {
+  position:relative;overflow:hidden;border-radius:18px;border:1px solid #2a5479;
+  background:linear-gradient(115deg,#0e3b5f,#0e2139 85%);isolation:isolate;color:white;
+  display:flex;align-items:flex-end;padding:17px;min-height:126px;
+}
+.hubHero.hasImage {min-height:clamp(196px,54vw,365px)}
+.hubHero>button {position:absolute;top:11px;right:11px;min-height:37px;font-size:12px;background:#041124bf;color:#e6f7ff;border:1px solid #aadfff5c}
+#hubPhoto {width:min(94vw,700px);padding:0 12px 3px;background:#081629}
+#hubPhoto img {width:100%;max-height:65vh;display:block;object-fit:contain;border-radius:9px}
+#hubPhoto h2 {font-size:16px}
+.photoCredit {display:flex;gap:14px;align-items:flex-start}
+.photoCredit>a {flex:none}
+.hubHero.hasImage img,.hubHero:after {position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.hubHero.hasImage:after {content:"";background:linear-gradient(0deg,#031022fc 0%,#081831b0 30%,transparent 70%)}
+.hubHero:not(.hasImage):after {content:"";opacity:.36;background:repeating-radial-gradient(ellipse 95% 90% at 106% 103%,transparent 0 17px,#2a8cac 18px,transparent 19px);mask-image:linear-gradient(90deg,transparent 10%,black)}
+.hubHero h2 {font-size:27px;line-height:1.32;letter-spacing:1px;margin:3px 0 10px}
+.hubHero small {color:#e0f3ff;text-shadow:0 1px 7px #020b18}
+.hubHero a {font-size:13px;font-weight:650;display:inline-block;text-decoration:none;color:#a7f4ff;margin:0 16px 0 0}
+.hubCredit {font-size:12px;color:var(--muted);margin:9px 1px 16px;overflow-wrap:anywhere}
+.hubSectionTitle {display:flex;justify-content:space-between;gap:8px;align-items:center;margin:12px 0 7px;min-height:42px}
+.hubSectionTitle>a,.hubSectionTitle button,.hubList a {color:var(--accent);font-size:13px;background:none;padding:4px 0;text-decoration:none}
+.hubSectionTitle .icon,.hubList .icon {width:16px;height:16px}
+.hubSectionTitle .citySwitch {font-weight:750;font-size:23px;color:var(--ink)}
+.hubList {border-radius:15px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.hubList>button,.hubList>div {display:flex;align-items:center;text-align:left;gap:9px;width:100%;padding:12px 13px;border-radius:0;background:transparent}
+.hubList>*+* {border-top:1px solid var(--line)}
+.hubList>p {font-size:13px;color:var(--muted);padding:13px;margin:0}
+.hubList .hubMore {color:var(--accent);font-size:13px;justify-content:space-between}
+.hubList span,.metroStep span {flex:1;min-width:0}
+.hubList b,.metroStep b {font-size:15px}
+.hubList span small,.metroStep span small {display:block;margin-top:3px;line-height:1.6}
+.hubList i,.metroLineBtn i,.metroWalk i {display:inline-block;flex:none;width:5px;height:19px;border-radius:5px;background:var(--rail);vertical-align:middle}
+.metroWalk i {margin-right:7px}
+.stationAccess,#railLabel button.stationAccess {color:var(--accent);border:1px solid #295474;background:#10314a;margin:10px 0 5px;width:100%;font-size:13px;min-height:44px}
+.stationAccess .icon {width:18px;height:18px}
+.stationAccess .icon:last-child {margin-left:auto}
+.cityNetworks {display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px}
+.cityNetworks button {padding:10px 5px;background:var(--surface);border:1px solid var(--line)}
+.cityNetworks b {font-size:15px;display:block}
+.metroQuery {display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:9px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid #284965;border-radius:15px}
+.metroQuery label {min-width:0}
+.metroQuery input {min-height:32px;font-weight:650;font-size:16px}
+.metroQuery label:last-child,.metroQuery label:last-child input {text-align:right}
+.metroQuery button {min-height:42px;border-radius:50%;color:var(--accent)}
+.metroPlot {position:relative;margin:14px 0 10px;border:1px solid var(--line);border-radius:17px;overflow:hidden;background-color:#0a1c32;background-image:linear-gradient(#31577735 1px,transparent 1px),linear-gradient(90deg,#31577735 1px,transparent 1px);background-size:26px 26px;scroll-margin-top:72px}
+.metroPlot svg {display:block;width:100%;max-height:48vh}
+.busPlot svg {max-height:250px}
+.busNum {flex:none;font-size:12px;display:grid;place-items:center;border:1px solid #5de4ff;border-radius:50%;background:#15455d;height:23px;width:23px}
+.hubList>div a {flex:none;font-size:12px}
+.hubList .busStop {align-items:flex-start}
+.busStop details {margin:4px 0 0;font-size:13px}
+.busStop summary {cursor:pointer;color:#b3e4ff}
+.busStop p,.metroAdvice p {margin:6px 0 0}
+.hubList .busStop>span>small a {padding:0}
+.hubList .busStop>a {padding:8px}
+.metroPlot>small {position:absolute;bottom:3px;right:7px;color:#8ca9c4;font-size:10px}
+.metroLines {display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px}
+.metroLineBtn {display:flex;gap:9px;text-align:left;align-items:center;font-size:14px;font-weight:600;background:#10233a;padding:12px 10px;min-height:48px}
+.metroLineBtn span {min-width:0;overflow-wrap:anywhere}
+.metroStep {position:relative;scroll-margin:82px 0}
+.metroStep:before {content:"";position:absolute;inset:0 auto 0 18px;width:3px;background:var(--rail);pointer-events:none}
+.metroStep>button {display:flex;align-items:center;width:100%;gap:11px;text-align:left;background:none;min-height:55px;padding:7px 4px}
+.metroStep button>small {width:31px;height:31px;line-height:27px;text-align:center;border-radius:50%;border:2px solid var(--rail);position:relative;background:#0e2137;color:#edf6ff}
+.metroStep button[aria-expanded=true] {background:#102a42}
+.metroStep em {font-style:normal;font-size:12px;color:var(--accent)}
+.metroStep>div {display:flex;gap:8px;padding:8px 10px 9px 44px}
+.metroStep>div button {flex:1;color:var(--accent);font-size:13px}
+.metroAdvice {margin-top:12px;padding:15px;background:#0f2841;border:1px solid #2c506f;border-radius:14px}
+.metroAdvice>b {font-size:17px;color:var(--accent)}
+.metroAdvice>small {margin-left:12px}
+.metroAdvice>div {display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--muted)}
+.metroAdvice button {background:none;padding:4px 0;min-height:34px}
+.metroAdvice details p {font-size:13px;color:#b5cce4}
+.metroAdvice summary {font-size:14px;cursor:pointer}
+@media(min-width:760px){
+  .transitRoot {max-width:730px;margin:0 auto}
+  .metroLines {grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+}
+@media(max-width:350px){
+  .hubTabs button {font-size:13px;padding:7px 4px}
+  .metroLines {grid-template-columns:1fr 1fr}
+  .hubQuick button {padding:6px 7px}
+}
