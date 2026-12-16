@@ -292,7 +292,7 @@ function commitBackupMerge(plan){
  }
 }
 function backupControls(){
- return '<section class="backupBlock"><div><h2>本地备份</h2><p>收藏路线、行程卡和乘车足迹</p></div><div class="backupActions"><button onclick="shield16.lockTrips()">加密导出</button><button onclick="exportRailBackup()">明文导出</button><button onclick="pickRailBackup()">导入备份</button></div><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><button class="wide" onclick="openVault15()">候补、换乘、车组与 GPS 备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
+ return '<section class="backupBlock"><div><h2>本地备份</h2><p>收藏路线、行程卡和乘车足迹</p></div><div class="backupActions"><button onclick="shield16.lockTrips()">加密导出</button><button onclick="exportRailBackup()">明文导出</button><button onclick="pickRailBackup()">导入备份</button></div><button class="wide" onclick="backup18.open()">日记、语音与旅行计划备份 ›</button><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><button class="wide" onclick="openVault15()">候补、换乘、车组与 GPS 备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
 }
 function exportRailBackup(){
  try{

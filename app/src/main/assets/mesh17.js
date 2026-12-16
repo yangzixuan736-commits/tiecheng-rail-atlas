@@ -42,7 +42,7 @@ const mesh17=(()=>{
    let total=0;
    const bufferViews=binary.map(a=>{const v={buffer:0,byteOffset:total,byteLength:a.byteLength};total+=size(a.byteLength);return v;});
    const count=positions.length/3;
-   const doc={asset:{version:'2.0',generator:'铁程 0.17 · 杨子木 · 系列化头车示意'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:model.name,mesh:0}],
+   const doc={asset:{version:'2.0',generator:'铁程 0.18 · 杨子木 · 系列化头车示意'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:model.name,mesh:0}],
      buffers:[{byteLength:total}],bufferViews,accessors:[
        {bufferView:0,count,type:'VEC3',componentType:5126,min,max},
        {bufferView:1,count,type:'VEC2',componentType:5126},

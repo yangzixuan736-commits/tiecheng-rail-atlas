@@ -175,7 +175,7 @@ const Care09=(()=>{
         ${select('line','地铁上车站 · 方向',rows.map((r,i)=>opt(i,r.from+' · '+r.label+' 往'+r.to)).join('')+opt(-1,'手动输入已核对的末班时间'))}
         <div class="careLine"></div>
         <div class="grid08">${input('lastDay','末班发车日期',session.arrDay,'date')+input('last','末班发车时间','','time')}</div>
-        ${lag('出站至站台（分钟）',20)}
+        ${lag('出站至站台（分钟）',20+(typeof travel18==='object'?travel18.extra():0))}
         <p class="careHint">请计入步行、安检、停检及电梯等候。末班按发车所在的自然日计算，夜间及节假日请复核运营公告。</p>
         ${official?sourceLink(official,'运营方时刻表'):''}
         <button class="wide" data-hub>核对车站与地铁线路</button>`;
@@ -247,7 +247,7 @@ const Care09=(()=>{
         ${select('end','选择衔接方向',opt('arr',displayStation(t.to)+' 出站 → 地铁')+opt('dep','地铁 → '+displayStation(t.from)+' 进站'))}
         <form class="carePath">
           <div class="grid08"><label><span data-point>目的地地铁站</span><input name="local" list="careLocal" placeholder="选填站名" autocomplete="off" maxlength="45"></label>
-          ${select('prefer','优先考虑',opt('walk','站点更近')+opt('change','少换乘'))}</div>
+          ${select('prefer','优先考虑',opt('walk','站点更近')+opt('change','少换乘',typeof travel18==='object'&&travel18.extra()>0))}</div>
           <datalist id="careLocal"></datalist>
           <button class="wide primary">比较接驳方案</button>
         </form>
@@ -270,11 +270,23 @@ const Care09=(()=>{
         if(value('prefer')==='change')rows.sort((a,b)=>a.changes-b.changes||a.n.distance-b.n.distance||a.stops-b.stops);
         out.innerHTML=rows.slice(0,3).map(({n,legs,changes,stops},i)=>{
           const distance=Number.isFinite(n.distance)?'站点直线约 '+n.distance+' 米':'站距未知，请核实';
+          let details='';
+          if(legs.length&&typeof travel18==='object'){
+            const route={n,path:legs,stops,start:legs[0].from,end:legs.at(-1).to};
+            const auto=planning17.metroEstimate(g,route,inbound);
+            const buffer=(pref09('tc-approach16',{})?.buffer??40)+travel18.extra();
+            const info=reliable17.info(t);
+            const start=Math.floor((inbound?info.depart:info.eta)/60000)+480-(inbound?buffer+auto.m:0);
+            const side=travel18.metroVerify({auto,note:auto.note},start,'地铁');
+            const state=!Number.isFinite(start)?'缺少乘车时刻，首末班待核':side.alerts?.length?side.alerts.map(a=>a.tag).join(' · '):'按常规首末班估算';
+            details='<small>'+esc(state)+'</small><details><summary>约 '+auto.m+' 分钟 · 其中步行 '+auto.w+' 分钟</summary>'+
+              esc(side.note+(inbound?' 进站另留 '+buffer+' 分钟。':info.late?' 已按照手动晚点推算。':' 按计划到站推算。'))+'</details>';
+          }
           return `<article>
             <small>${!i?'首选参考':'备选 '+i} · ${distance}</small>
             <b>${esc(n.name)} ${query?' · '+changes+' 次换乘 / '+stops+' 站':''}</b>
             ${legs.length?legs.map(a=>`<p>${esc(g.network.lines[a.line].name)}　${esc(a.from)} → ${esc(a.to)}</p>`).join(''):
-            `<p>${esc([...n.lines].join(' / '))}</p>`}
+            `<p>${esc([...n.lines].join(' / '))}</p>`}${details}
           </article>`;
         }).join('')||`<p class="careHint">${!g.near.length?'附近暂无可核实的地铁站资料。':'未找到可连通路线，请选择完整地铁站名。'}</p>`;
         const buses=(Array.isArray(g.bus)?g.bus:[]).filter(b=>Number.isFinite(b.metres)).sort((a,b)=>a.metres-b.metres).slice(0,2);

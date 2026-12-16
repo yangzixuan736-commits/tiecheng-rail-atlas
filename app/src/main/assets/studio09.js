@@ -24,10 +24,10 @@ shortcuts09.push(['date','一日往返','openDay13(question)'],['swap','换乘�
 function pref09(name,init){
  try{return JSON.parse(localStorage.getItem(name))||init;}catch{return init;}
 }
-const defaults09=()=>({theme:'galaxy',smart16:true,eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
+const defaults09=()=>({theme:'orbital',smart16:true,eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
 function getSettings09(){
  const v=pref09('tc-style09',{}),p=defaults09();
- if(['blue','silver','green','purple','red','dawn','ice','neon','aurora','titan','carbon','galaxy','sundown','polar'].includes(v.theme))p.theme=v.theme;
+ if(['blue','silver','green','purple','red','dawn','ice','neon','aurora','titan','carbon','galaxy','sundown','polar','orbital','jade18','pulse18'].includes(v.theme))p.theme=v.theme;
  for(const k of ['large','oled','glow','motion','haptic','eco','automatic','solar15','learn15','smart16'])if(typeof v[k]==='boolean')p[k]=v[k];
  if(Array.isArray(v.slots)&&v.slots.length===4&&new Set(v.slots).size===4&&v.slots.every(i=>Number.isInteger(i)&&shortcuts09[i]))p.slots=v.slots;
  return p;
@@ -38,7 +38,7 @@ function setTheme09(p){
  b.dataset.theme=p.oled?'black':p.solar15&&typeof peak15==='object'?peak15.theme(p):p.automatic&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: light)').matches?'silver':(p.automatic&&['silver','red','ice'].includes(p.theme)?'blue':p.theme);
  b.dataset.star=b.dataset.theme;
  if(p.automatic&&['titan','polar'].includes(p.theme)&&b.dataset.theme===p.theme)b.dataset.star='blue';
- b.dataset.theme=({aurora:'blue',titan:'silver',carbon:'blue',galaxy:'blue',sundown:'dawn',polar:'ice'})[b.dataset.star]||b.dataset.star;
+ b.dataset.theme=({aurora:'blue',titan:'silver',carbon:'blue',orbital:'blue',jade18:'blue',pulse18:'blue',galaxy:'blue',sundown:'dawn',polar:'ice'})[b.dataset.star]||b.dataset.star;
  const autoEco=p.smart16!==false&&((navigator.deviceMemory||8)<=3||(navigator.hardwareConcurrency||8)<=4||navigator.connection?.saveData===true);
  b.classList.toggle('eco11',!!p.eco||autoEco);
  b.classList.toggle('large09',p.large);
@@ -62,8 +62,8 @@ function settings09(){
  const d=toolDialog08('外观与首页','<div class="prefs09"></div>','settings09');
  const root=d.querySelector('.prefs09');
  function draw(){
-  root.innerHTML=`<h3>列车主题</h3>
-  <div class="swatches09">${[['galaxy','星河领航'],['sundown','落日远征'],['polar','极地银翼'],['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹'],['aurora','深海极光'],['titan','钛金银翼'],['carbon','暗夜赤焰']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
+  root.innerHTML=`${typeof optionalReady12==="function"&&optionalReady12()?'<button class="wide" onclick="openOptional12()">离线补充包 · 导入与管理</button>':""}<div class="toolsLayout18"><h3>列车主题</h3><button type="button" onclick="light18.edit()">首页布局与户外模式 ›</button></div>
+  <div class="swatches09">${[['orbital','星际银蓝'],['jade18','山河青绿'],['pulse18','都市流光'],['galaxy','星河领航'],['sundown','落日远征'],['polar','极地银翼'],['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹'],['aurora','深海极光'],['titan','钛金银翼'],['carbon','暗夜赤焰']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
   ${[['solar15','日出日落主题','按所选出发站的日照时间切换，缺坐标时使用 06–18 时'],['learn15','常用工具优先','在本机统计工具使用次数，自动排列四个快捷位'],['automatic','跟随系统','浅色时用复兴银，深色时用已选深色主题'],['smart16','自动降低特效','低内存、四核及以下或系统节省流量时自动精简动画'],['eco','低性能模式','减轻地图和 3D 负担，关闭装饰动效'],['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['haptic','轻触反馈','安卓轻振，跟随系统触觉设置'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
   <div class="grid08"><button onclick="openData12()">数据中心</button><button onclick="journey12.health()">安卓运行检测</button></div>
   ${typeof optionalReady12==='function'&&optionalReady12()?'<button class="wide" onclick="openOptional12()">导入离线资源</button>':''}

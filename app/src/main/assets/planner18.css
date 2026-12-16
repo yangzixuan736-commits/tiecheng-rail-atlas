@@ -1,0 +1,50 @@
+/* The travel workspace uses theme tokens, including the high-contrast modes. */
+.tool08 .w18{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;isolation:isolate;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--ink);padding-block:4px 12px;line-height:1.48}
+.w18 *{min-width:0;max-width:100%;box-sizing:border-box}
+.w18 :is(article,form,label,.w18checkup,[data-result18]){display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.w18 :is([data-result18],[data-err18],[data-choice18],.shareImage):empty{display:none}
+.w18 :is([data-result18],[data-err18],[data-choice18]){scroll-margin-top:84px}
+.w18 :is(.w18pair,.w18calendar,.w18entry){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.w18 :is(input,textarea,select,button){width:100%;background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:13px;font:inherit;font-size:14px;padding:10px 8px;min-height:46px;margin:0}
+.w18 :is(input,textarea,select){text-overflow:ellipsis}
+.w18 button{font-weight:650;padding:10px 5px;line-height:1.4;overflow-wrap:anywhere}
+.w18 button:active{filter:brightness(.93)}
+.w18 button:disabled{opacity:.48}
+.w18 button.w18primary,.w18 .w18calendar button[aria-pressed=true]{background:linear-gradient(120deg,#94effc,#68cfef 55%,#8ebefe);color:#062943;border-color:#80ddff;box-shadow:0 4px 16px #337cde17}
+.w18 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.w18 label,.w18 small{display:block;font-size:13px;color:var(--muted);font-weight:500;line-height:1.55}
+.w18 label>*{margin-top:5px}
+.w18 .w18hero{display:grid;gap:8px;position:relative;z-index:0;background:linear-gradient(125deg,#102440,#11345b 68%,#116981);color:#f3fbff;border:1px solid #68cdff50;padding:18px 16px;border-radius:20px;overflow:hidden}
+.w18 .w18hero::after{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 140% 52% at 127% 110%,transparent 0 9%,#82e8f752 10%,transparent 11% 15%);mask-image:linear-gradient(112deg,transparent 26%,#000 124%)}
+.w18 .w18hero small{color:#c0dcf3}
+.w18 .w18hero small:first-child{font-size:11px;letter-spacing:.13em;color:#9aebff;font-weight:750}
+.w18 .w18hero strong{color:#fff;font-size:clamp(20px,5.8vw,29px);line-height:1.3;letter-spacing:.01em}
+.w18 article,.w18 .w18checkup{padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 5px 20px #00000007}
+.w18 .w18checkup,.w18 .w18chosen,.w18 .w18drop{border-color:var(--accent);background:linear-gradient(110deg,#4bc8f113,transparent),var(--surface)}
+.w18 :is([data-choice18],.w18date,.w18entry b,article strong){color:var(--accent)}
+.w18 :is([data-err18],.w18alert),.w18 article strong.w18alert{color:var(--warning,#db774f)}
+.w18 .w18entry{grid-template-columns:40px minmax(0,1fr)}
+.w18 .w18entry [data-grip18]{touch-action:none;cursor:grab;font-size:22px;color:var(--muted);user-select:none}
+.w18 .w18entry button:last-child{display:grid;gap:5px;border:none;background:none;text-align:left}
+.w18 .w18entry b{font-size:18px}
+.w18 .w18tools{display:flex;flex-wrap:wrap;gap:6px}
+.w18 .w18tools button{flex:1 0 55px;font-size:13px;min-height:42px}
+.w18 .w18tools button[aria-label]{flex:0 0 42px;font-size:17px}
+.w18 details summary{padding:12px 8px;color:var(--accent);font-size:14px;cursor:pointer;border:1px dashed var(--line);border-radius:13px}
+.w18 details .w18pair{margin-top:8px}
+.w18 article[data-item18]{position:relative;background:linear-gradient(107deg,#107bdb0d,transparent),var(--surface)}
+.w18 article[data-item18]::after{position:absolute;left:0;top:18px;height:36px;content:'';width:3px;border-radius:3px;background:var(--accent);box-shadow:0 0 11px #59d4ec60}
+.w18 progress{width:100%;height:7px;accent-color:var(--accent)}
+.w18 pre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.75}
+.w18 .w18check{display:flex;align-items:center}
+.w18 .w18check input{width:22px;min-height:22px;accent-color:var(--accent);margin:0 8px 0 0}
+.w18 .w18calendar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.w18 .w18calendar button{font-size:12px;white-space:pre-line;padding:8px 1px;font-weight:550}
+@media(max-width:400px){
+ .w18 .w18pair:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
+ .w18 :is(input,textarea,select){font-size:14px;padding-inline:5px}
+ .w18 .w18tools button{padding-inline:2px}
+}
+@media(min-width:700px){
+ .w18 .w18calendar{grid-template-columns:repeat(7,minmax(0,1fr))}
+}

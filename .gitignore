@@ -22,3 +22,14 @@ backups/
 *backup*.json
 *backup*.zip
 *.log
+*.pfx
+*.der
+*.pk8
+*.idsig
+*.jceks
+*.kdbx
+*.secrets
+*.secret
+credentials.json
+gradle.properties
+output_gtfs.zip

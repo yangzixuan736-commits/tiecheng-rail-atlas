@@ -182,7 +182,7 @@ const medal15=(()=>{
    const stops=leg?.intermediateStops;
    const route=q('[data-route16]').checked;
    const names=Array.isArray(stops)?(stops.length?stops.slice(0,6).join(' → ')+(stops.length>6?' … 共 '+stops.length+' 站':''):'本段中途无停站'):'暂无匹配的当日停站资料，请在 12306 核对。';
-   back.innerHTML=`<small>TRAVEL LOG　/　仅本机</small><strong>${route?esc(t.from+' → '+t.to):'铁路纪念票'}</strong><span>${route?esc(names):'站名和车次已隐藏'}</span><small>${route&&Array.isArray(stops)?'按当日已收录时刻展示，实际以铁路公告为准。':'星河领航　·　非乘车凭证'}</small>`;
+   back.innerHTML=`<small>TRAVEL LOG　/　仅本机</small><strong>${route?esc(t.from+' → '+t.to):'铁路纪念票'}</strong><span>${route?esc(names):'站名和车次已隐藏'}</span><small>${route&&Array.isArray(stops)?'按当日已收录时刻展示，实际以铁路公告为准。':'逐光远行　·　非乘车凭证'}</small>`;
   }
   function draw(){
     flip(false);

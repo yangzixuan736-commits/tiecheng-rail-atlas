@@ -6,7 +6,7 @@ function priceRows10(rows){
   })).join('')+compareRow('查价',rows,c=>{
     if(!c.asOf)return '—';
     const valid=!rail10.expired(c);
-    return esc(c.asOf)+(valid?'<small>有效至 '+new Date(c.at+900000+28800000).toISOString().slice(11,16)+'</small>':c.asOf.includes('过期')?'':'<small>已过期 · 仅参考</small>');
+    return esc(c.asOf)+(valid?'<small data-ttl18="'+(c.at+900000)+'">有效至 '+new Date(c.at+900000+28800000).toISOString().slice(11,16)+'</small>':c.asOf.includes('过期')?'':'<small>已过期 · 仅参考</small>');
   });
 }
 function pricePanel10(t,ev){

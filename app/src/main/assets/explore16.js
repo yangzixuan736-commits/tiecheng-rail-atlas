@@ -1,4 +1,4 @@
-// 星河领航 · local travel replay. Times are Beijing civil time.
+// 逐光远行 · local travel replay. Times are Beijing civil time.
 // GPS samples, reconstructable plans and illustrative straight lines never mix.
 const explore16=(()=>{
  const ice='#63edee',gold='#ffbe77',blue='#89baff',dark='#071628';
@@ -31,7 +31,7 @@ const explore16=(()=>{
    ['变迁档案','新旧线与工程',archive],
    ['更多专题','等时圈 · 地区 · 地球',()=>openExplore15('more')]
   ];
-  const {d,on}=launch('星轨地图','<div class="xBrand16"><small>TIECHENG　/　JOURNEY</small><h2>星河领航</h2><p>沿时间轴重温旅行，寻找沿途工程与照片。</p>'+tap('play','我的旅行回放　›','primary')+'</div>'+
+  const {d,on}=launch('星轨地图','<div class="xBrand16"><small>TIECHENG　/　JOURNEY</small><h2>逐光远行</h2><p>沿时间轴重温旅行，寻找沿途工程与照片。</p>'+tap('play','我的旅行回放　›','primary')+'</div>'+
    duo(...list.map(([n,note],i)=>tap('mode'+i,'<b>'+n+'</b><small>'+note+'</small>','xMode16')))+
    '<small>星轨仅改变当前会话的夜景与演示。列车按收录时刻抽样模拟。天气与摄影预报需手动联网。</small>','hubMap16');
   on('play',()=>viewer());list.forEach((v,i)=>on('mode'+i,()=>v[2]()));
@@ -128,7 +128,7 @@ const explore16=(()=>{
    const x=q=>360+(q.lon-center.lon)*z*cos,y=q=>243-(q.lat-center.lat)*z;
    g.fillStyle=dark;g.fillRect(0,0,720,650);
    const label=(s,x,y,size,color,width=635)=>{g.fillStyle=color;g.font='600 '+size+'px system-ui,sans-serif';g.fillText(s,x,y,width)};
-   label(poster?'铁程　/　星河领航':data.title,38,51,30,'#fff',434);
+   label(poster?'铁程　/　逐光远行':data.title,38,51,30,'#fff',434);
    label(poster?data.gps?'定位记录':'计划示意':local(t).slice(5,16).replace('T',' '),493,51,24,ice,190);
    g.save();g.beginPath();g.rect(0,75,720,347);g.clip();
    const gradient=g.createRadialGradient(380,238,5,380,238,420);

@@ -76,15 +76,24 @@ const transfer14=(()=>{
  }
  function attach(d,root,first,next,form,update){
    const a=stationName(first.to),b=stationName(next.from);
-   const pair=[a,b,first.day,first.id,next.id].join('|');
-   let marks=[],mode=0,lead=5,notice='',statsNow={count:0},saved=false,invalid=false;
+   const pair=JSON.stringify([a,b,first.day,first.id,next.id,first.train,next.train,next.day,daybookDefaults(first).arrDay,daybookDefaults(first).arr,daybookDefaults(next).dep]);
+   let marks=[],mode=typeof travel18==='object'&&travel18.extra()?1:0,lead=5,notice='',statsNow={count:0},saved=false,invalid=false;
+   let bound=false;
+   function syncLead(){
+     if(typeof travel18!=='object')return;
+     const pair=reliable17.savedPair(first,next);
+     const details=pair&&travel18.split(reliable17.info(next).depart,pair.gate,pair.walk);
+     if(details&&details.minutes===pair.minutes){lead=details.cut;bound=true;}
+     else if(bound){lead=5;bound=false;}
+   }
    try{
      const state=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
-     if(state?.pair===pair&&validMode(state.mode)&&Number.isInteger(state.lead)&&state.lead>0&&state.lead<=60&&Array.isArray(state.marks)&&
+     if(state?.pair===pair&&validMode(state.mode)&&Number.isInteger(state.lead)&&state.lead>0&&state.lead<=240&&Array.isArray(state.marks)&&
        state.marks.length>0&&state.marks.length<=3&&state.marks.every((v,i,m)=>validTime(v)&&v<=Date.now()&&v>=Date.now()-range&&(!i||m[i-1]<=v))){
        ({marks,mode,lead}=state);saved=state.saved===true&&marks.length===3;
      }
    }catch{}
+   syncLead();
    function remember(){
      try{sessionStorage.setItem(sessionKey,JSON.stringify({pair,mode,lead,marks,saved}));}
      catch{notice='进度仅在这个页面保留。';}
@@ -101,8 +110,8 @@ const transfer14=(()=>{
        <small aria-live="polite" class="t14note">${esc(notice||(!n?'按实际进度点击，抵达检票口后可自行保存样本。':'计时仅来自手动确认。'))}</small>
        ${n?`<div class="grid12"><button data-reset>重置进度</button>${n===3&&!saved?'<button class="primary" data-save>保存样本</button>':n===3?'<b>已记录</b>':'<button data-undo>撤回上一步</button>'}</div>`:''}
        <div class="grid12"><label>同行情况<select name="condition" ${n?'disabled':''}>${modes.map((v,i)=>'<option value="'+i+'" '+(i===mode?'selected':'')+'>'+v+'</option>').join('')}</select></label>
-       <label>提前停检（分）<input type="number" name="lead" inputmode="numeric" min="1" max="60" step="1" required value="${lead}"></label></div>
-       <small>停检时间已包含在换乘预留里，默认 5 分钟仅作估算。请按车站公告调整。</small>
+       <label>提前停检（分）<input type="number" name="lead" inputmode="numeric" min="1" max="${bound?240:60}" step="1" required value="${lead}" ${bound?'readonly':''}></label></div>
+       <small>${bound?'已同步换乘引导中的停检时刻，计入上方总预留。修改请打开换乘引导。':'停检时间已包含在换乘预留里，默认 5 分钟仅作估算。请按车站公告调整。'}</small>
        <div class="t14tips"></div>
        <p>${invalid?'读取本机样本失败，未调整预留。':!r.count?'暂无同站点、同情况的实测，暂按手填预留。':r.count+' 次同条件记录 · 耗时中位数 '+duration(r.typical)}</p>
        ${r.count>=3?`<small>按最近记录第 75 百分位 ${duration(r.high)} 向上取整，加停检 ${lead} 分钟。请另留人流和绕行时间。</small>
@@ -161,8 +170,8 @@ const transfer14=(()=>{
    window.addEventListener('transfer14change',sync);
    draw();
    return {
+     syncLead(){syncLead();draw();},
      project(current,eta,reserve){
-       reserve=Math.max(reserve,lead+1);
        return {...projection(current,eta,reserve,marks,lead),reserve,started:!!marks.length};
      },
      hint,dispose(){window.removeEventListener('transfer14change',sync);}

@@ -1,0 +1,58 @@
+
+.rLab18.mod12{font-variant-numeric:tabular-nums;gap:10px}
+.rLab18.mod12 [hidden]{display:none!important}
+.rLab18 article,.rLab18 [data-story],.rLab18 [data-calls],.rLab18 [data-options],.rLab18 .rPair18,.rLab18 .rPages18,.rLab18 .rTabs18{min-width:0;display:grid;gap:9px;align-items:center;grid-template-columns:minmax(0,1fr)}
+.rLab18 article,.rLab18 header{margin:0;border:1px solid var(--line);background:var(--surface2);padding:13px;border-radius:17px;overflow-wrap:anywhere}
+.rLab18 header{position:relative;display:grid;height:auto;gap:7px;grid-template-columns:minmax(0,1fr);background:radial-gradient(85% 180% at 106% -50%,#c48c68,#0c5266 42%,#0c2f4c 73%,#0b2039);padding:18px;color:white;border-color:#306485}
+.rLab18 header h2{font-size:23px;color:#fff}
+.rLab18 header small{color:#67eedc;letter-spacing:2px}
+.rLab18 header p{color:#d1deed}
+.rLab18 article h2{font-size:21px}
+.rLab18 .rPair18,.rLab18 [data-options],.rLab18 .rCalls18{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rLab18 .rPages18{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px}
+.rLab18 .rTabs18{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.rLab18.mod12 button,.rLab18.mod12 select,.rLab18.mod12 input{min-width:0;max-width:100%;width:100%;min-height:44px;padding:8px 6px;overflow-wrap:anywhere}
+.rLab18.mod12 label{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.rLab18.mod12 input[type=range]{padding:0}
+.rLab18.mod12 input[type=date]{font-size:13px;padding:8px 2px}
+.rLab18.mod12 button[aria-pressed=true]{background:#15536d;color:#c2ffff;border-color:#56d5cd}
+.rLab18.mod12 .rLaunch18{text-align:left;padding:14px 10px;align-self:stretch}
+.rLab18 button small,.rLab18 article small{display:block;margin-top:3px}
+.rLab18.mod12 .rLaunch18 small{font-weight:400}
+.rLab18.mod12 .rTabs18 button{font-size:13px;padding:7px 2px}
+.rLab18 .rTabs18 i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.rLab18 .rChart18{display:grid;grid-template-columns:66px minmax(0,1fr);background:#081d35;border:1px solid #245e82;border-radius:14px;color:#d7ebff;overflow:hidden;font-size:11px}
+.rLab18 .rLabels18,.rLab18 .rScroll18{max-height:clamp(210px,36vh,360px);overflow:hidden}
+.rLab18 .rScroll18{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rLab18 .rLabels18{border-right:1px solid #305877}
+.rLab18 .rLabels18 span{display:block;text-align:center;white-space:nowrap;height:var(--pitch18);line-height:var(--pitch18)}
+.rLab18 .rAxes18{display:grid;gap:5px;grid-template-columns:1.16fr 1fr 1.04fr;min-width:0}
+.rLab18.mod12 .rAxes18 select{font-size:13px;padding-inline:3px}
+.rLab18 .rMarker18{position:absolute;top:24px;bottom:10px;border-left:2px dashed #fff4bd;pointer-events:none}
+.rLab18 [data-cursor18]{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.rLab18 .rLabels18 span:first-child,.rLab18 .rTicks18{position:sticky;top:0;height:26px;background:#10304d;color:#9ef2ef;line-height:26px;z-index:1}
+.rLab18 .rLabels18:after{display:block;content:"";height:24px}
+.rLab18 .rScroll18>div{position:relative}
+.rLab18 .rScroll18 svg{position:absolute;top:0;left:0;cursor:pointer;max-width:none}
+.rLab18 .rTicks18 span{position:absolute;transform:translateX(-50%)}
+.rLab18 .rCalls18{display:grid;gap:7px;font-size:13px;color:var(--muted)}
+.rLab18 .rCalls18 b{color:var(--ink)}
+.rLab18 .rMonths18{display:flex;justify-content:space-between;align-items:end;font-size:11px;gap:2px;text-align:center}
+.rLab18 .rMonths18 span{width:8%;overflow-wrap:normal}
+.rLab18 .rMonths18 i{display:block;width:70%;margin:4px auto;border-radius:6px 6px 0 0;background:linear-gradient(#56e3ce,#4590dd)}
+.rLab18 canvas{display:block;max-width:100%;width:100%;height:auto;border:1px solid #326286;border-radius:16px}
+.rLab18 .rHubs18{touch-action:none}
+.rLab18 .rTrain18{height:clamp(158px,25vh,280px);background:radial-gradient(75% 80% at 60% 40%,#34608b,#0b2441 75%,#08182f)}
+.rLab18 .rCars18{display:flex;flex-wrap:wrap;gap:4px}
+.rLab18 .rCars18 i{width:24px;height:19px;border-radius:5px;font:600 12px/19px sans-serif;text-align:center;color:#0a2240;background:#7ff3dd}
+.rLab18 .rCars18 .rT{background:#ffc98c}
+.rLab18 [role=status],.rLab18 [data-light],.rLab18 [data-bearing]{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.rLab18 [data-matches]:empty{display:none}
+@media(max-width:355px){
+ .rLab18.mod12 .rAxes18 select{font-size:12px;padding-inline:1px}
+ .rLab18 .rPair18,.rLab18 [data-options]{gap:6px}
+ .rLab18.mod12 .rLaunch18{padding:11px 7px}
+ .rLab18 .rChart18{grid-template-columns:57px minmax(0,1fr)}
+ .rLab18.mod12 .rTabs18{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .rLab18.mod12 input[type=date]{font-size:12px}
+}

@@ -57,7 +57,7 @@ const shield16=(()=>{
       if(window.RailAndroid?.exportBackup)RailAndroid.exportBackup(raw);
       else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='铁程加密备份-'+offsetDate(0)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
      }
-     closeRailDialog(d);if(!save)receiveBackupFile(raw);
+     closeRailDialog(d);if(!save){const v=JSON.parse(raw);if(v?.format==='tc-pack18')backup18.preview(v);else receiveBackupFile(raw);}
     }catch(err){status.textContent=err.message==='size'?'备份过大，请分组导出。':save?'未能加密，未导出文件。':'口令不正确或文件已损坏。';}
     finally{b.disabled=false;}
   };
@@ -73,7 +73,7 @@ const shield16=(()=>{
  }
  function privacy(){
    const d=toolDialog08('备份与轨迹隐私',`<section class="mod12"><article class="tile12"><h3>行程、收藏和足迹</h3><p>导出不包含 Kimi 密钥。明文备份请勿外传。</p><div class="grid08"><button class="primary" onclick="shield16.lockTrips()">加密导出</button><button onclick="pickRailBackup()">导入与核对</button></div></article>
-   <label class="prefToggle09">分类及摄影备份也使用口令<input type="checkbox" ${protect()?'checked':''}></label><div class="grid08"><button onclick="openVault15()">分类备份</button><button onclick="openArchive13()">摄影和收藏</button></div>
+   <button class="wide" onclick="backup18.open()">日记、语音和旅行工作台加密备份 ›</button><label class="prefToggle09">分类及摄影备份也使用口令<input type="checkbox" ${protect()?'checked':''}></label><div class="grid08"><button onclick="openVault15()">分类备份</button><button onclick="openArchive13()">摄影和收藏</button></div>
    <article class="tile12"><h3>已保存 GPS 轨迹</h3><p>按记录开始时间计算。仅在启动时清理本机旧轨迹，已删除的坐标无法恢复。请先单独备份所需轨迹。</p>
     <label>自动清理<select>${[0,7,30,90,365].map(n=>'<option value="'+n+'" '+(n===days()?'selected':'')+'>'+(n?'仅保留 '+n+' 天':'关闭 · 全部保留')+'</option>').join('')}</select></label>
     <p role="status"></p><button class="wide" data-keep>保存清理设置</button></article></section>`,'dataPrivacy16');

@@ -200,6 +200,9 @@ function openMuseum08(initial,preview){
    const cars=modern?(profile?.cars||8):5;
    const env=preview?.environment||0,sun=env===1||env===4,night=env===2||env===3,fast=!!(running||preview?.fast||eco());
    const skin=inside?null:texture(id);
+   const pearl18=preview?.coat18==='pearl',soft18=preview?.coat18==='matt',cabin18=preview?.coat18==='lit'&&modern;
+   // Match the UV start and pitch of the window panes in fleetSkin15.
+   const firstWindow18=cabin18?[-3.55,-4.13,-3.08,-3.55][id]+1.598:0;
    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
    const nearDoor=running==='door'||preview?.part==='door';
    const under=part==='under',roof=part==='roof',joint=part==='joint';
@@ -256,8 +259,11 @@ function openMuseum08(initial,preview){
            const wa=sa*a[2]/z,wb=sb*b[2]/z,wc=1-wa-wb;
            const u=Math.max(0,Math.min(2047,a[3]*wa+b[3]*wb+c[3]*wc))|0,v=Math.max(0,Math.min(511,a[4]*wa+b[4]*wb+c[4]*wc))|0;
            const t=4*(2048*v+u),lit=a[5]*wa+b[5]*wb+c[5]*wc;
-           const glass=skin[t+3]===254,gloss=glass?Math.max(0,1-Math.abs((y+x*.22)/h-.6-lamp*.26)*6):0;
-           const l=lit*(night?.76:sun?.97:1),shine=night&&skin[t+3]===253;
+           const glass=skin[t+3]===254;
+           const gloss=glass||pearl18?Math.max(0,1-Math.abs((y+x*.22)/h-.6-lamp*.26)*(pearl18?10:6))*(soft18?.18:pearl18?1.52:1):0;
+           const paneX=cabin18&&glass?(12*u/2047-6.1-firstWindow18)%.581:-1;
+           const shine=(night&&skin[t+3]===253)||(paneX>.024&&paneX<.446&&u<1965&&Math.abs(v-256)>95&&Math.abs(v-256)<125);
+           const l=(soft18?.6*lit+.26:lit)*(night?.76:sun?.97:1);
            rgba[j]=shine?255:skin[t]*l+(sun?18:0)+gloss*(sun?110:44);
            rgba[j+1]=shine?218:skin[t+1]*l+(night?6:0)+gloss*69;
            rgba[j+2]=shine?155:skin[t+2]*l+(night?19:sun?-8:1)+gloss*(sun?56:89);

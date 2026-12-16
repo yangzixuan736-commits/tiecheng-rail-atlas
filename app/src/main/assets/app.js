@@ -350,7 +350,7 @@ function saveTrip() {
   const id=nextBackupID(new Set(record.map(t=>t.id)),Date.now());
   const saved={...trip,id};
   if(typeof pinTrain08==='function')pinTrain08(saved);
-  if (persist([...record,saved])) {go('trips');msg('已保存到本机');}
+  if (persist([...record,saved])) {go('trips');light18.saved(id);msg('已保存到本机');}
 }
 function trips() {
   if(typeof peak15==='object')return peak15.my();
@@ -360,7 +360,7 @@ function trips() {
 }
 
 function removeTrip(id){if(persist(record.filter(t=>t.id!==id))){render();msg('已移除行程');}}
-function render(){if(typeof peak15==='object')peak15.frame();if(typeof desk14==='object')requestAnimationFrame(desk14.tick);document.body.dataset.page=page;document.body.classList.toggle('map-mode',page==='atlas'&&detail<0);if(mapUI){mapUI.dispose();mapUI=null;}if(renderer)renderer.dispose();renderer=null;navDraw();view.innerHTML=page==='atlas'?(detail<0?mapContent():lineDetail()):page==='fleet'?(modelIndex<0?museum():specimen()):page==='plan'?plan():page==='transit'?hubPageContent():page==='ai'?aiPage08():trips();const map=document.querySelector('#national');if(map)mapUI=mountMap(map);const model=document.querySelector('#specimen3d');if(model){const f=fleet[modelIndex];renderer=drawTrain(model,/^CR(300|400|450)AF/.test(f.n)?0:1,true,f.n);}const c=document.querySelector('#train');if(c)renderer=drawTrain(c,Math.max(detail,0),detail>=0);}
+function render(){if(typeof peak15==='object')peak15.frame();if(typeof desk14==='object')requestAnimationFrame(desk14.tick);document.body.dataset.page=page;document.body.classList.toggle('map-mode',page==='atlas'&&detail<0);if(mapUI){mapUI.dispose();mapUI=null;}if(renderer)renderer.dispose();renderer=null;navDraw();view.innerHTML=page==='atlas'?(detail<0?mapContent():lineDetail()):page==='fleet'?(modelIndex<0?museum():specimen()):page==='plan'?plan():page==='transit'?hubPageContent():page==='ai'?aiPage08():trips();light18.mount();const map=document.querySelector('#national');if(map)mapUI=mountMap(map);const model=document.querySelector('#specimen3d');if(model){const f=fleet[modelIndex];renderer=drawTrain(model,/^CR(300|400|450)AF/.test(f.n)?0:1,true,f.n);}const c=document.querySelector('#train');if(c)renderer=drawTrain(c,Math.max(detail,0),detail>=0);}
 render();
 mountRailHeader();
 if(railSnapshots.size<2)msg('部分本机记录读取异常，已暂停写入并保留原数据');

@@ -645,7 +645,7 @@ const museum13=(()=>{
    d.addEventListener('close',()=>{stop();photo=null;cache.clear();cancelAnimationFrame(id);document.removeEventListener('visibilitychange',vis);},{once:true});request();
  }
 
- return {open,walk,compare,preview};
+ return {open,walk,compare,preview,desk};
 })();
 function openMuseum13(){museum13.open();}
 function openInterior13(seat=0){museum13.walk(seat);}

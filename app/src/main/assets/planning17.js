@@ -15,15 +15,20 @@ const planning17=(()=>{
    const g=gateway08(name);
    const route=transferPath08(g,place,inbound);
    if(!route)return null;
+   return metroEstimate(g,route,inbound);
+ }
+ function metroEstimate(g,route,inbound){
    const t=Math.max(0,route.path.length-1);
-   const w=(valid(route.n.distance)?Math.ceil(route.n.distance/65)+5:12)+7*t;
-   const m=w+(route.stops?10:0)+route.stops*3;
+   const walkChange=typeof travel18==='object'&&travel18.extra()?10:7;
+   const w=(valid(route.n.distance)?Math.ceil(route.n.distance/65)+5:12)+walkChange*t;
+   const m=w+route.path.length*10+route.stops*3;
    const lines=route.path.map(l=>g.network.lines[l.line].name.split(' · ')[0]).join(' → ');
-   const note=route.start+' → '+route.end+' · '+(lines||'站内步行')+' · '+route.stops+' 站。按每站 3 分钟、每次换乘步行 7 分钟'+(route.stops?'、候车 10 分钟':'')+'估算，未核对首末班车及出口。';
-   return {t,w,m,note};
+   const legs=typeof travel18==='object'?travel18.metroLegs(g,route.path):[];
+   const note=route.start+' → '+route.end+' · '+(lines||'站内步行')+' · '+route.stops+' 站。按每站 3 分钟、每次换乘步行 '+walkChange+' 分钟'+(route.stops?'、每段候车 10 分钟':'')+'估算，步行合计 '+w+' 分钟。出口需核对。';
+   return {t,w,m,note,legs,inbound,walkChange};
  }
  function calculator(v){
-   const cfg=pref09('tc-approach16',{})||{},buffer=cfg.buffer??40,day=abs(v.day,'00:00'),cut=now();
+   const cfg=pref09('tc-approach16',{})||{},bag=typeof travel18==='object'?travel18.extra():0,buffer=(cfg.buffer??40)+bag,day=abs(v.day,'00:00'),cut=now();
    const by=v.deadline?abs(v.day,v.deadline):null;
    const cap=v.budget!==''&&v.budget!=null?+v.budget:null,cache=new Map();
    function get(n,idx){
@@ -31,13 +36,14 @@ const planning17=(()=>{
      const k=accessKey(v,idx,n);
      if(cache.has(k))return cache.get(k);
      const p=cfg.rows?.[k],place=idx?v.destination:v.origin;
-     const auto=!valid(p?.m)&&place?metro(n,place,!idx):null;
-     const a={m:p?.m??auto?.m??null,w:p?.w??auto?.w??null,t:p?.t??auto?.t??null,y:p?.y??null,note:auto?.note||p?.note||''};
+     const auto=(!valid(p?.m)||p?.metro===true)&&place?metro(n,place,!idx):null;
+     const a={m:auto?.m??p?.m??null,w:auto?.w??p?.w??null,t:auto?.t??p?.t??null,y:p?.y??null,note:auto?.note||p?.note||'',auto};
      cache.set(k,a);return a;
    }
    function set(c){
      if(c.access16?.cache===cache)return;
-     const first=c.legs[0],last=c.legs.at(-1),a=get(first.from,0),b=get(last.to,1);
+     const first=c.legs[0],last=c.legs.at(-1);
+     let a=get(first.from,0),b=get(last.to,1);
      const out=valid(a.m)?day+c.start-buffer-a.m:null,arrive=sum(day,c.end,b.m);
      const mins=valid(out)&&valid(arrive)?arrive-out:null,access=sum(a.y,b.y);
      const total=sum(c.cost,access),walk=sum(a.w,b.w),changes=sum(a.t,b.t,c.full?0:c.legs.length-1);
@@ -45,6 +51,12 @@ const planning17=(()=>{
      const late=valid(out)&&out<=cut;
      const fail=[late?'出门时刻已过':'',gap!=null&&gap<0?'晚到 '+(-gap)+' 分钟':'',valid(cap)&&valid(total)&&total>cap+.00001?'超预算 '+money(total-cap):''].filter(Boolean);
      const missing=[!valid(out)?'出发接驳':'',!valid(arrive)?'到达接驳':'',valid(cap)&&!valid(total)?'预算待核':''].filter(Boolean);
+     if(typeof travel18==='object'){
+       a=travel18.metroVerify(a,out,'出发地铁');
+       b=travel18.metroVerify(b,day+c.end,'到达地铁');
+       for(const item of [...a.alerts||[],...b.alerts||[]])(item.fail?fail:missing).push(item.tag);
+       if(bag)a={...a,note:(a.note||'按本机填写')+' 进站预留含行李余量 '+bag+' 分钟。'};
+     }
      const rank={fast:mins,cheap:total,early:arrive,safe:arrive,late:valid(out)?-out:null,walk,changes,value:valid(total)&&valid(mins)?total+mins*v.hourly/60:null};
      const score=rank[v.order||'fast'];
      if(!valid(score)&&!missing.length)missing.push(({walk:'步行用时',changes:'换乘次数'})[v.order]||'全程费用');
@@ -453,5 +465,5 @@ const planning17=(()=>{
    controls();
  }
 
- return {orders,calculator,summary,detail,metro,accessKey,session,parse,change,commute,guide};
+ return {orders,calculator,summary,detail,metro,metroEstimate,accessKey,session,parse,change,commute,guide};
 })();

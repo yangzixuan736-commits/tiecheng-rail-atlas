@@ -14,10 +14,12 @@ const star16=(()=>{
  ['ticket','改签决策','planning17.change()'],['date','通勤管理','planning17.commute()'],['sparkle','旅行顾问','planning17.guide()'],
  ['swap','双车地图','explorer17.compare()'],['camera','今昔对照','explorer17.thenNow()'],['window','车窗日记','explorer17.diary()'],
  ['range','探索任务','explorer17.missions()'],['date','区间覆盖','nova17.coverage()']];
+ extras.push(...[['bag', '出发管家', 'travel18.open()'], ['swap', '换乘余量', 'travel18.transfer()'], ['bag', '大件行李', 'travel18.luggage()'], ['ticket', '弱网乘车', 'travel18.offline()'], ['time', '旅途续航', 'travel18.battery()'], ['window', '舒适选座', 'travel18.seat()'], ['buddy', '接站会合点', 'travel18.meet()'], ['range', '候补分析', 'travel18.wait()'], ['ticket', '旅行工作台', 'planner18.open()'], ['sparkle', 'Kimi 旅行规划', 'planner18.plan(question)'], ['date', '请假旅行', 'planner18.holiday()'], ['book', '报销管理', 'planner18.claims()'], ['bell14', '车次订阅', 'planner18.watch()'], ['sparkle', '旅途助手', 'planner18.assistant()'], ['atlas', '铁路探索', 'explore18.open()'], ['time', '列车运行图', 'explore18.diagram()'], ['station', '站名拼字', 'explore18.sign()'], ['book', '旅行回忆录', 'explore18.memoir()'], ['camera', '摄影测光', 'explore18.camera()'], ['fleet', '铁路博物馆', 'explore18.museum()'], ['station', '枢纽沙盘', 'explore18.hub()'], ['fleet', '车型进化', 'explore18.timeline()'], ['compass', '识车训练', 'explore18.quiz()'], ['globe', '沿线飞行', 'explore18.terrain()'], ['style', '首页布局', 'light18.edit()'], ['range', '资料雷达', 'light18.audit()'], ['book', '日记与计划备份', 'backup18.open()']]);
+ extras.push(['camera','离线站房照片','light18.photos()']);
  shortcuts09.push(...extras.filter(v=>v[1]!=='隐私导入'&&!shortcuts09.some(old=>old[2]===v[2])));
  preferences09=getSettings09();
  function find(){
-  return extras.map(([i,n,fn],k)=>[n,['天气 背景 雨雪','时刻核对 数据 车次','旅途','批量 车票 粘贴 分段 换座','接驳 成本 通勤 费用','误车 错过 应急','通知 换座','分享 家人 接站','行李 打包','星轨 跟车','回放 轨迹','摄影 太阳','历史 建设','模型 收藏 3D','Kimi AI 偏好','加密 轨迹 隐私','主题 星空'][k]||({'锁屏行程':'通知 动态岛 乘车','旅行顾问':'Kimi AI 旅行日记 摄影 复盘','改签决策':'退票 替代车次','双车地图':'车次对比 路线对比 线路对比','异常监测':'风险 变化 晚点','区间覆盖':'时刻 资料 缺失','车窗日记':'录音 照片 分享','今昔对照':'照片 摄影'}[n]||n),()=>invoke(fn)]);
+  return extras.map(([i,n,fn],k)=>[n,['天气 背景 雨雪','时刻核对 数据 车次','旅途','批量 车票 粘贴 分段 换座','接驳 成本 通勤 费用','误车 错过 应急','通知 换座','分享 家人 接站','行李 打包','星轨 跟车','回放 轨迹','摄影 太阳','历史 建设','模型 收藏 3D','Kimi AI 偏好','加密 轨迹 隐私','主题 星空'][k]||({'日记与计划备份':'数据保险箱 语音 加密备份 恢复 日记','识车训练':'识车挑战 猜车型','沿线飞行':'山河航线 地形','摄影测光':'摄影测光台 快门','枢纽沙盘':'立体枢纽 3D','铁路博物馆':'车型实验室','车型进化':'车型进化与编组','换乘余量':'换乘倒计时 赶车大字 停检','首页布局':'单手操作 户外 高对比 大字','锁屏行程':'通知 动态岛 乘车','旅行顾问':'Kimi AI 旅行日记 摄影 复盘','改签决策':'退票 替代车次','双车地图':'车次对比 路线对比 线路对比','异常监测':'风险 变化 晚点','区间覆盖':'时刻 资料 缺失','车窗日记':'录音 照片 分享','今昔对照':'照片 摄影'}[n]||n),()=>invoke(fn)]);
  }
  function invoke(fn){
   const el=document.createElement('button');el.hidden=true;el.setAttribute('onclick',fn);document.body.append(el);try{el.click();}finally{el.remove();}
@@ -28,9 +30,9 @@ const star16=(()=>{
   const titles=['查询、购票和接驳','车票、换乘与提醒','铁路地图与图鉴','足迹和个人作品','资料、设备与隐私'];
   function classify(v){
    if(/资料更新|数据中心|备份|设置|区间覆盖|隐私|应用锁|组件|时刻核对|时刻更新|版本更新/.test(v))return 4;
-   if(/今昔对照|摄影册|车库|回放|作品馆|我的|纪念|勋章|护照|收藏|任务|重逢/.test(v))return 3;
-   if(/地图|补线|拍照|图鉴|模拟|驾驶|沙盘|摄影|档案|车组|博物|百科|挑战|纵断|识列车|变迁/.test(v))return 2;
-   if(/异常监测|锁屏行程|车站服务|提醒|换座|应急|换乘|车窗|乘车|晚点|时轴|出行资料|同乘|同行|仪表|到站|接站|行李|家庭|寄存|出行检查|核对车票|变号|末班/.test(v))return 1;
+   if(/回忆录|站名拼字|今昔对照|摄影册|车库|回放|作品馆|我的|纪念|勋章|护照|收藏|任务|重逢/.test(v))return 3;
+   if(/铁路探索|运行图|沿线飞行|车型进化|识车训练|地图|补线|拍照|图鉴|模拟|驾驶|沙盘|摄影|档案|车组|博物|百科|挑战|纵断|识列车|变迁/.test(v))return 2;
+   if(/出发管家|旅途续航|舒适选座|异常监测|锁屏行程|车站服务|提醒|换座|应急|换乘|车窗|乘车|晚点|时轴|出行资料|同乘|同行|仪表|到站|接站|行李|家庭|寄存|出行检查|核对车票|变号|末班/.test(v))return 1;
    return 0;
   }
   const groups=order.map(()=>[]),used=new Set();

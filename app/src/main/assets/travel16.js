@@ -144,7 +144,7 @@ const travel16=(()=>{
        ${pair(num('m'+i,idx?'含出站总耗时（分）':'交通总耗时（分）',r.m,1440),num('y'+i,'费用（元）',r.y,9999,.01))}
        ${pair(num('w'+i,'其中步行（分）',r.w,1440),num('t'+i,'其中换乘（次）',r.t,30))}
        ${place?'<button type="button" data-guess="'+i+'">用地铁线路估算</button>':''}
-       <small data-note="${i}">${esc(r.note||'')}</small></details>`;
+       <small data-note="${i}" data-metro="${r.metro===true}">${esc(r.note||'')}</small></details>`;
      }).join('')+'</article>';
    }
    const {d,q,error,action}=panel('door','两端接驳',`<p>按地点分别保存在本机。总耗时请含等车、步行和出站，进站预留另算。步行可填 0 元，留空表示未知。</p>
@@ -161,7 +161,7 @@ const travel16=(()=>{
    }
    f.oninput=e=>{
      const v=/^([mwt])(\d+)$/.exec(e.target.name);if(!v)return;
-     sync(v[2]);q('[data-note="'+v[2]+'"]').textContent='';
+     sync(v[2]);const el=q('[data-note="'+v[2]+'"]');el.textContent='';el.dataset.metro='false';
    };
    f.onclick=e=>{
      const i=e.target.closest('[data-guess]')?.dataset.guess;
@@ -171,7 +171,7 @@ const travel16=(()=>{
      const note=q('[data-note="'+i+'"]');
      if(!plan){note.textContent='未匹配到地铁站或路径，请核对站名并手填。';return;}
      for(const key of ['m','w','t'])f.elements[key+i].value=plan[key];
-     note.textContent=plan.note;sync(i);
+     note.dataset.metro='true';note.textContent=plan.note;sync(i);
    };
    f.onsubmit=e=>{
      e.preventDefault();
@@ -179,7 +179,7 @@ const travel16=(()=>{
      for(const [i,{k,n}] of rows.entries()){
        const m=val('m'+i),y=val('y'+i),w=val('w'+i),t=val('t'+i),note=q('[data-note="'+i+'"]').textContent;
        if(m!=null&&w!=null&&w>m)return error(n+'站步行时长不能超过总耗时。');
-       if([m,y,w,t].every(v=>v===null))delete cfg.rows[k];else cfg.rows[k]={m,y,w,t,note};
+       if([m,y,w,t].every(v=>v===null))delete cfg.rows[k];else cfg.rows[k]={m,y,w,t,note,metro:q('[data-note="'+i+'"]').dataset.metro==='true'};
      }
      try{localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(cfg)));}catch{return error('无法保存接驳设置，请检查内容及可用空间');}
      closeRailDialog(d);done();
@@ -205,7 +205,7 @@ const travel16=(()=>{
     ['改签决策',planning17.change],['通勤管理',planning17.commute],
     ['家庭分享',openFamily16],['智能行李',openPack16],['换乘实测库',openSamples14],['通勤月历',openCommute15],
     ['全程时间轴',openTimeline15],['站内服务',openGuide14],['票面录入',openVision08],['候补管理',openBuy14]];
-   const {action}=panel('travel','出行助手','<p>星河领航 · 出行与接驳</p><div class="pair16">'+entries.map(([n],i)=>cmd(i,n)).join('')+'</div>');
+   const {action}=panel('travel','出行助手','<p>逐光远行 · 出行与接驳</p><div class="pair16">'+entries.map(([n],i)=>cmd(i,n)).join('')+'</div>');
    action(k=>entries[k][1]());
  }
  function rescue(id){
@@ -228,15 +228,17 @@ const travel16=(()=>{
    const refresh=()=>{
      if(q('[data-tip]')){
        const rows=pref09('tc-transfer14',[]);
-       const stats=transfer14.stats(Array.isArray(rows)?rows.filter(transfer14.valid):[],stationName(t.to),stationName(next.from),+q('[name=mode]').value);
-       q('[data-tip]').textContent=stats.reserve?'按最近 '+stats.count+' 次同条件样本的较慢用时（75 分位）加 5 分，参考预留 '+stats.reserve+' 分钟。请另核对停检时间。':'同条件 '+stats.count+' 次，满 3 次后计算个人预留。'+transferRisk08(gap)[1];
+       const saved=reliable17.savedPair(t,next);
+       const cut=saved&&typeof travel18==='object'?travel18.split(reliable17.info(next).depart,saved.gate,saved.walk)?.cut:null;
+       const stats=transfer14.stats(Array.isArray(rows)?rows.filter(transfer14.valid):[],stationName(t.to),stationName(next.from),+q('[name=mode]').value,cut||5);
+       q('[data-tip]').textContent=stats.reserve?'按最近 '+stats.count+' 次同条件样本的较慢用时（75 分位）加停检 '+(cut||5)+' 分，参考预留 '+stats.reserve+' 分钟。请另核对停检时间。':'同条件 '+stats.count+' 次，满 3 次后计算个人预留。'+transferRisk08(gap)[1];
      }
      q('[data-exit]').textContent=['先找城市轨道交通标志，核对线路和方向，注意站内联通通道。','按站牌方向核对广场、公交站及末班时间。','按订单核对接客区、楼层、上车点编号。','优先约定出站闸外公共区域，发送出口、楼层与地标。'][q('[name=exit]').selectedIndex];
    };
    refresh();d.addEventListener('change',e=>{if(e.target.name==='it')rescue(e.target.value);else refresh();});
    action(k=>({later:()=>openRescue12(t.id),station:()=>openStationHub(t.from),delay:()=>openDelay15(t.id),last:()=>openCare09(t.id,'metro'),
     audit:()=>openAudit13(t.id),timeline:()=>openTimeline15(t.id),ticket:openBatch16,transfer:()=>openTransfer13(t.id),sample:openSamples14,alert:openAlerts16,
-    traffic:()=>openStationHub(t.to),meet:()=>{const v=reliable17.info(t,c);openMeet15(station,t.train,v.day||c.arrDay,v.time||c.arr);}})[k]());
+    traffic:()=>openStationHub(t.to),meet:()=>{if(t.id&&typeof travel18==='object')return travel18.meet(t.id);const v=reliable17.info(t,c);openMeet15(station,t.train,v.day||c.arrDay,v.time||c.arr);}})[k]());
  }
  function alerts(id){
    const rows=trips(),items=[];

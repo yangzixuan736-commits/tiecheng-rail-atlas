@@ -17,9 +17,9 @@ BASE = Path(__file__).resolve().parents[1]
 ASSETS = BASE / 'assets'
 if not ASSETS.is_dir():
     ASSETS = BASE.parent / 'app' / 'src' / 'main' / 'assets'
-TAG = 'gtfs-20261214-231133'
-UPDATED = '2026-12-15'  # Published 2026-12-14T23:11:42Z, Asia/Shanghai
-SHA = 'f6be0b45439e5cd483e19b87985c9bef0088ba20f00b9e00623e530b5134cfa5'
+TAG = 'gtfs-20261215-092506'
+UPDATED = '2026-12-16'  # Snapshot date recorded by Tiecheng, Asia/Shanghai
+SHA = '2bf50b04a29749e5b8e28b30d9e3f086b925c5735490f1f5464705a25b003bb7'
 SOURCE = 'https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/'
 LIMITS = {'feed_info.txt': 4096, 'calendar_dates.txt': 4000000, 'trips.txt': 4000000,
           'stops.txt': 1000000, 'stop_times.txt': 16000000}

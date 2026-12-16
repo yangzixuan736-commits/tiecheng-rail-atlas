@@ -25,10 +25,11 @@ const reliable17=(()=>{
    const key=a&&b?pairKey(a,b):'';
    return (key&&settings().find(x=>x.key===key)?.minutes)||copilot16.reserve(same);
  }
- function setReserve(a,b,minutes){
+ function savedPair(a,b){return settings().find(x=>x.key===pairKey(a,b));}
+ function setReserve(a,b,minutes,detail){
    if(minutes!==null&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))return false;
    const key=pairKey(a,b),list=settings().filter(x=>x.key!==key);
-   if(minutes!==null)list.unshift({key,minutes});
+   if(minutes!==null)list.unshift(detail?{key,minutes,gate:detail.gate,walk:detail.walk}:{key,minutes});
    try{localStorage.setItem(pairs,JSON.stringify(checkBackupPrivacy(list.slice(0,80))));}
    catch{return false;}
    window.dispatchEvent(new Event('reserve17'));
@@ -96,6 +97,7 @@ const reliable17=(()=>{
  let expiry;
  function syncLive(all){
    clearTimeout(expiry);
+   if(typeof travel18==='object')travel18.prune(record);
    const observations=rows(),buffers=settings();
    if(observations.length||buffers.length){
      const ids=new Set(record.map(t=>identity(t))),available=new Set(all.map(t=>identity(t)));
@@ -181,14 +183,20 @@ const reliable17=(()=>{
    d.addEventListener('close',()=>clearInterval(timer),{once:true});
  }
  function steps(v,n){
-   const {d,q,root,note}=panel('steps17','换乘分步引导');
+   const {d,q,root,note}=panel('steps17','换乘引导');
    const all=trips();let a=chosen(all,v);
+   if(all.length<2&&typeof travel18==='object'){travel18.trial(d,a);return;}
    if(!a){empty(root);return;}
    if(all.length<2){root.innerHTML='<p>先保存下一段车票，才能比较换乘时间。</p><button onclick="openBatch16()">添加车票</button><button onclick="openCare09('+Number(a.id)+')">手动试算</button>';return;}
    const link=t=>relatedRebookLegs(all,t).next;
-   if(!v&&!link(a))a=all.find(link)||a;
-   let b=all.find(t=>t!==a&&t.id===Number(n?.id??n))||link(a)||all.find(t=>t!==a),gap,calls,step;
+   if(!link(a)){
+     const prev=relatedRebookLegs(all,a).previous;
+     if(prev&&!n)a=prev;
+     else if(!v)a=all.find(link)||a;
+   }
+   let b=all.find(t=>t!==a&&t.id===Number(n?.id??n))||link(a)||all.find(t=>t!==a),gap,calls,step,sync;
    function tick(){
+     if(sync){sync();return;}
      const target=epoch(b.day,daybookDefaults(b).dep),{eta}=info(a);
      const mins=Math.floor((target-Math.max(Date.now(),eta))/minute);
      const rest=mins-reserve(gap.kind==='同站换乘',a,b);
@@ -217,6 +225,7 @@ const reliable17=(()=>{
        '<small>步骤由你确认。此处为通用流程，实际路线和开放情况以现场为准。</small>'+pair(command('hub','车站指引'),command('backup','备用方案'));
      q('[data-trip]').onchange=e=>{a=chosen(all,e.target.value);b=link(a)||all.find(x=>x.id!==a.id);note('');draw();};
      q('[data-next]').onchange=e=>{b=chosen(all,e.target.value);note('');draw();};
+     sync=typeof travel18==='object'&&!gap.sameSeatLeg?travel18.mount(d,a,b,step,calls.length,draw):null;
      tick();
    }
    root.onclick=e=>{
@@ -264,14 +273,14 @@ const reliable17=(()=>{
    add('时刻核对',check,'verify','核对时刻',!/与乘车卡一致/.test(check)||/变化|差异/.test(check));
    let h={};try{h=JSON.parse(window.RailAndroid?.health12?.()||'{}');}catch{}
    add('通知与省电',!h.sdk?'安卓安装版可检测。':!h.allowed?'通知或提醒频道关闭。':h.restricted?'系统限制后台运行。':h.save?'省电模式可能推迟提醒。':'通知权限已开启，实际送达受系统设置影响。','health','检测通知',!!h.sdk&&(!h.allowed||h.restricted||h.save));
-   const metro=Care09.schedule(gateway08(t.to));
+   const metro=Care09.schedule(gateway08(t.to)),exit=20+(typeof travel18==='object'?travel18.extra():0);
    const values=metro.map(r=>{
      const at=epoch(c.arrDay,r.last)+(Number(r.after)-Number(c.arr<'04:00'))*1440*minute;
-     const margin=Math.floor((at-Math.max(eta,Date.now()))/minute)-20;
+     const margin=Math.floor((at-Math.max(eta,Date.now()))/minute)-exit;
      return {r,margin};
    }).filter(x=>Number.isFinite(x.margin)).sort((a,b)=>a.margin-b.margin);
    const first=values[0];
-   add('末班地铁 · '+displayStation(t.to),first?'已收录 '+values.length+' 个方向，较早一班为 '+first.r.label+' 往'+first.r.to+' '+first.r.last+'，按出站预留 20 分钟'+(first.margin<0?'差 '+(-first.margin):'余 '+first.margin)+' 分钟。请核对所乘方向。':'缺少常规班次或到站时刻，请手动核对末班车。','metro','核对方向',!first||first.margin<5);
+   add('末班地铁 · '+displayStation(t.to),first?'已收录 '+values.length+' 个方向，较早一班为 '+first.r.label+' 往'+first.r.to+' '+first.r.last+'，按出站预留 '+exit+' 分钟'+(first.margin<0?'差 '+(-first.margin):'余 '+first.margin)+' 分钟。请核对所乘方向。':'缺少常规班次或到站时刻，请手动核对末班车。','metro','核对方向',!first||first.margin<5);
    const w=weather.get(identity(t)),fresh=w&&Date.now()-w.at<1800000;
    add('沿途天气',fresh?'已核对 '+w.count+' / '+w.total+' 站。'+(w.warnings.join('、')||'查询到的预报未触发风险提示。'):'点击后按需查询各站预报。','weather','查看天气',fresh&&(w.warnings.length||w.count<w.total));
    return items.sort((a,b)=>Number(!!b.warning)-Number(!!a.warning));
@@ -315,5 +324,5 @@ const reliable17=(()=>{
    function clean(){clearInterval(timer);events.forEach(k=>window.removeEventListener(k,draw));}
    events.forEach(k=>window.addEventListener(k,draw));d.addEventListener('close',clean,{once:true});
  }
- return {open,steps,live,info,lateRow,adjust,reminderPreview,reserve,setReserve,syncLive,cacheWeather,pickup};
+ return {open,steps,live,info,lateRow,adjust,reminderPreview,reserve,setReserve,savedPair,syncLive,cacheWeather,pickup};
 })();

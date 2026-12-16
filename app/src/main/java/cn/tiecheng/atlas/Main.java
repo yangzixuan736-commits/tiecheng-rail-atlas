@@ -281,6 +281,17 @@ public class Main extends Activity {
         @JavascriptInterface public void speech12(){runOnUiThread(()->Mobile12.voice(Main.this));}
         @JavascriptInterface public void dim12(boolean quiet){runOnUiThread(()->Mobile12.brightness(Main.this,quiet));}
         @JavascriptInterface public String health12(){return Mobile12.status(Main.this);}
+        // This sticky snapshot does not register a receiver or run in the background.
+        @JavascriptInterface public int battery18(){
+            try{
+                Intent status=registerReceiver(null,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if(status==null)return -1;
+                int level=status.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1);
+                int scale=status.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,-1);
+                if(scale<1||level<0||level>scale)return -1;
+                return Math.round(100f*level/scale);
+            }catch(RuntimeException unavailable){return -1;}
+        }
         @JavascriptInterface public boolean notifyTest12(){return Mobile12.test(Main.this);}
         @JavascriptInterface public void insight12(String id,String key,String prompt){
             if(closed||id==null||!id.matches("op[0-9]{1,9}")||prompt==null||prompt.length()>12500||!asking.compareAndSet(false,true)){

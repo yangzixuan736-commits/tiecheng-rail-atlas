@@ -39,8 +39,10 @@ const garage16=(()=>{
   const stamp=(k,j)=>upper(name(k))+'|'+j;
   const marked=(k,j)=>!!evidence(k)?.auto[j]||manual.has(stamp(k,j));
   const collected=k=>labels.some((_,j)=>marked(k,j));
-  const base=Number.isInteger(initial)&&supported(initial)?initial:choices.find(starred)??choices.find(collected)??9;
-  const ids=[base,base===34?9:34],cache=[new Map(),new Map()],buffers=new WeakMap();
+  const preferred=choices.find(i=>name(i)==='CR400AF')??choices[0];
+  const base=Number.isInteger(initial)&&supported(initial)?initial:choices.find(starred)??choices.find(collected)??preferred;
+  const peer=choices.find(i=>name(i)===(name(base)==='CR400BF'?'CR400AF':'CR400BF'))??choices.find(i=>i!==base)??base;
+  const ids=[base,peer],cache=[new Map(),new Map()],buffers=new WeakMap();
   let current=0,filter=0,scene=fleet15.dates[pose.k]?pose.k:0,cut=0;
   let yaw=Number.isFinite(pose.yaw)?pose.yaw:-.85,pitch=Number.isFinite(pose.pitch)?pose.pitch:.18,zoom=pose.zoom||1;
   let merged=false,hd=false,part='shell',door=0,doorTarget=0,start=0,initialDoor=0;
@@ -64,6 +66,7 @@ const garage16=(()=>{
    <p data-note17></p><article><small data-name></small><div class="gFlags16">${labels.map((n,j)=>`<button data-mark="${j}">${n}</button>`).join('')}</div><p data-first></p>
    <div class="gFlags16"><button data-open>看细节</button><button data-paint>车组涂装</button><button data-album>摄影册</button></div>
    <details><summary>离线保存头车模型</summary><small>当前展位 · 本机生成含贴图的 GLB 三维示意。支持动车组，车身比例参照资料，细节和涂装按系列绘制。</small><button class="wide" data-glb17>生成并保存 GLB</button><p data-save17 role="status"></p></details></article>
+   <div class="gCatalog16"><select data-coat18 aria-label="展示材质"><option value="">原始漆面</option><option value="pearl">珠光反射</option><option value="matt">柔和哑光</option><option value="lit">车窗暖光</option></select><button data-lab18>车型实验室</button></div>
    <div class="gCatalog16"><select data-filter aria-label="筛选可展示车型">${['可展示','已收藏','见过','拍过','坐过','待收集'].map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="search" maxlength="40" aria-label="搜车型" placeholder="搜车型或系列"></div>
    <small data-count></small><div data-shelf></div>
    <p class="gFine16">按名称匹配本机记录。勾选只登记个人经历，☆ 收藏仅用于回看。关联标记须在来源处修改。整列按各自视窗缩放，客车、机车编组及涂装是科普示意。</p>
@@ -72,6 +75,9 @@ const garage16=(()=>{
    </section>`,'garage16');
   const q=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)],loop=(s,fn)=>all(s).forEach((b,i)=>b.onclick=()=>fn(i));
   const pane=all('[data-car16]'),back=all('[data-hall]'),range=q('.gZoom16 input');
+  const coat=q('[data-coat18]');
+  coat.onchange=()=>schedule();
+  q('[data-lab18]').onclick=()=>explore18.museum();
   const put=(sel,v)=>{q(sel).textContent=v;};
   function schedule(){
    if(!closed&&!document.hidden&&!frame&&d.open)frame=requestAnimationFrame(paint);
@@ -92,7 +98,7 @@ const garage16=(()=>{
     if(dirty||g.width!==w||g.height!==h){g.width=w;g.height=h;fleet15.scene(g,scene,0);}
     try{
       const quality=hd&&!eco&&!fast&&cut!==3;
-      openMuseum08(type,{canvas:c,profile:quality?mesh17.dense(p):p,cache:cache[i],buffers,factor,fast:fast||eco,reflect:!eco,environment:scene,yaw,pitch,zoom,all:cut===3,lamp:.28,part,door,hd17:quality,spread:part==='under'?.6:0});
+      openMuseum08(type,{canvas:c,profile:quality?mesh17.dense(p):p,cache:cache[i],buffers,factor,fast:fast||eco,reflect:!eco,environment:scene,yaw,pitch,zoom,all:cut===3,lamp:.28,part,door,hd17:quality,spread:part==='under'?.6:0,coat18:coat.value});
     }catch{put('.g16>p[role=status]','这台设备暂时无法渲染三维外形，可继续查看参数。');}
    }
    dirty=false;
@@ -202,9 +208,9 @@ const garage16=(()=>{
     replace(current,+b.dataset.item);focus();d.scrollTop=0;
   };
   q('[data-open]').onclick=()=>child(()=>{const k=ids[current];if(fleet[k])openFleet15(k);else openMuseum08(extras[k-fleet.length][1]);});
-  q('[data-paint]').onclick=()=>child(()=>openReunion14([...evidence(ids[current])?.units||[]][0]||(ids[current]===45?'CR400BF-C-5162':ids[current]===47?'CR400BF-Z-0524':'')));
+  q('[data-paint]').onclick=()=>child(()=>openReunion14([...evidence(ids[current])?.units||[]][0]||(name(ids[current])==='CR400BF-C (冬奥版)'?'CR400BF-C-5162':name(ids[current])==='CR400BF-Z (亚运版)'?'CR400BF-Z-0524':'')));
   q('[data-album]').onclick=()=>child(()=>openGallery13());
-  q('[data-all]').onclick=()=>child(()=>openFleet15(fleet[ids[current]]?ids[current]:9));
+  q('[data-all]').onclick=()=>child(()=>openFleet15(fleet[ids[current]]?ids[current]:preferred));
   q('[data-old]').onclick=()=>child(()=>collect12.open());
   q('[data-scale]').onclick=()=>museum13.compare(shape(ids[current])?.id??0);
   pane.forEach((c,i)=>{

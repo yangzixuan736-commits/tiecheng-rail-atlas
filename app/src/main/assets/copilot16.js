@@ -9,7 +9,7 @@ const copilot16=(()=>{
    for(const k of ['window','fuxing','direct'])if(typeof v[k]==='boolean')p[k]=v[k];
    return p;
  }
- const reserve=same=>read()[same?'reserve':'cross'];
+ const reserve=same=>Math.min(360,read()[same?'reserve':'cross']+(typeof travel18==='object'?travel18.extra():0));
  function ticketHint(){
    const p=read(),flags=[p.fuxing?'复兴号 · 请核实当日配属':'',p.window?'靠窗 · 核对实际座席图':''].filter(Boolean);
    return flags.length?'<p class="wish16">偏好　'+flags.join('　')+'</p>':'';

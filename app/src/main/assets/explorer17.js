@@ -26,10 +26,12 @@ const explorer17=(()=>{
      ['星轨夜航','模拟运行与回放',openExplore16],
      ['专题地图','热力 · 夜光 · 天气',()=>openExplore15()],
      ['补线旅行','规划未乘坐区段',()=>openGap13()],
-     ['运行沙盘','逐站回放计划',()=>openReplay11()]
+     ['运行沙盘','逐站回放计划',()=>openReplay11()],
+     ['列车运行图','区间 · 双向停站',()=>explore18.diagram()],
+     ['逐光探索','地形 · 摄影 · 站房',()=>explore18.open()]
    ];
    const {d,on}=panel(here?'地图模式':'铁路探索','Tools',`
-    <div class="mast17"><small>星河领航　 /　地图探索</small><h3>${here?'选择地图视角':'沿铁路线出发'}</h3>
+    <div class="mast17"><small>逐光远行　 /　地图探索</small><h3>${here?'选择地图视角':'沿铁路线出发'}</h3>
     ${here?pair(button('full','沉浸全屏'),button('layers','图层预设')):button('atlas','打开铁路地图')}</div>
     ${pair(...tools.map(([k,l],i)=>button(i,'<b>'+k+'</b><small>'+l+'</small>','launch17')))}
     <small>星轨与沙盘按时刻表演示。双车对照仅使用本机时刻与轨迹资料。</small>`);

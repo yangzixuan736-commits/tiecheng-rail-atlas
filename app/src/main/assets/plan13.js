@@ -222,7 +222,13 @@ const plan13=(()=>{
        back.innerHTML=`<h3>备用直达 · ${time(ready)} 起</h3><small>按当前换乘进度与预留估算，原站出发。仅查当天和次日计划，另请核对备用车次的检票口及步行时间。</small>
        ${alts.map((l,i)=>`<section class="card12">${leg(l)}<button class="wide" data-alt="${i}">带入查询条件</button></section>`).join('')||'<p>未找到备用直达，请查询其他车站和中转。</p>'}<button class="wide" onclick="openRescue12(${Number(next.id)})">更多应急方案</button><button class="wide" onclick="booking()">去 12306 核对 ↗</button>`;
      }
-     q('[data-reserve17]').onclick=()=>{const ok=reliable17.setReserve(first,next,form.elements.reserve.valueAsNumber);q('[data-reserve17]').textContent=ok?'预留已同步':'无法保存，请核对预留时间';};
+     q('[data-reserve17]').onclick=()=>{
+       const saved=reliable17.savedPair(first,next),minutes=form.elements.reserve.valueAsNumber;
+       const details=saved&&typeof travel18==='object'&&travel18.split(reliable17.info(next).depart,saved.gate,saved.walk);
+       if(details&&minutes<=details.cut){q('[data-reserve17]').textContent='总预留需大于提前停检时间';return;}
+       const ok=reliable17.setReserve(first,next,minutes,details?{gate:details.gate,walk:minutes-details.cut}:null);
+       q('[data-reserve17]').textContent=ok?'预留已同步':'无法保存，请核对预留时间';
+     };
      q('[data-back]').onclick=()=>{alternatives();back.scrollIntoView({block:'start'});};
      q('[data-guide]').onclick=()=>{
        q('.p13guide').innerHTML=`<section class="card12"><b>${esc(full(first.to))} → ${esc(full(next.from))}</b>
@@ -242,7 +248,10 @@ const plan13=(()=>{
    };
    form.onsubmit=e=>e.preventDefault();draw();
    const sync=e=>{
-     if(e.type==='reserve17')form.elements.reserve.value=reliable17.reserve(stationName(first.to)===stationName(next.from),first,next);
+     if(e.type==='reserve17'){
+       form.elements.reserve.value=reliable17.reserve(stationName(first.to)===stationName(next.from),first,next);
+       learner?.syncLead?.();
+     }
      else form.elements.delay.value=reliable17.info(first).late;
      update();
    };

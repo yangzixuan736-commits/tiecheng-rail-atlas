@@ -61,7 +61,7 @@ const peak15=(()=>{
  function my(){
    return `<div class="profile15">${summary(true)}
    <div class="shortcuts08">${[['book','我的勋章','medal15.open()'],['ticket','纪念车票','medal15.ticket()'],['camera','摄影作品','openGallery13()'],['fleet','三维车库','openGarage16()']].map(v=>quick08(...v)).join('')}</div>
-   <div class="grid08"><button onclick="openBatch16()">联程导入</button><button onclick="openReplay16()">旅行回放</button></div><div class="myBar15"><button onclick="openVault15()">分类备份</button><button onclick="openPrivacy15()">隐私与锁</button><button onclick="center13()">全部服务</button></div>
+   <div class="grid08"><button onclick="planner18.open()">旅行工作台</button><button onclick="planner18.claims()">报销管理</button><button onclick="openBatch16()">联程导入</button><button onclick="openReplay16()">旅行回放</button></div><div class="myBar15"><button onclick="openVault15()">分类备份</button><button onclick="openPrivacy15()">隐私与锁</button><button onclick="center13()">全部服务</button></div>
    <div class="myTitle15"><h2>我的行程</h2><button onclick="openVision08('ticket')">${railIcon('ticket')} 导入车票</button></div>
    ${record.length?daybookTrips():'<section class="tile12"><p>保存行程后，在这里查看乘车卡、接驳和提醒。</p><button class="wide primary" onclick="selectTab(\'plan\')">规划第一次出行</button></section>'}
    <details class="legacy13"><summary>收藏、设备和个人工具</summary>${personalTools08()}</details>${backupControls()}</div>`;
