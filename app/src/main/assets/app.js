@@ -159,7 +159,7 @@ function conditions(t) {
 }
 function planActions() {
   if(!confirmed)return (needsParse?'<p class="footnote">请先整理出行需求，再核对车站与时间。</p>':'')+
-    `<button class="primary searchTrains" ${needsParse?'disabled':''} onclick="confirmTrip()">${railIcon('search')}查询车次</button>`;
+    `<button class="primary searchTrains" ${needsParse?'disabled':''} onclick="confirmTrip()">${railIcon('search')}智能查询车次</button>`;
   const found = matchingLines();
   return compareBlock(trip)+favoriteCardButton(trip)+'<h3>已确认 · 相关线路</h3>' + (found.length ? found.map(l => {
     const i=lines.indexOf(l);
@@ -197,6 +197,7 @@ function confirmTrip() {
   }
   confirmed = true;
   render();
+  if(typeof autoFare11==='function')autoFare11();
   document.getElementById('serviceCompare')?.scrollIntoView({block:'nearest'});
 }
 function swap() {
@@ -279,10 +280,9 @@ async function askAI() {
   busy=true; reply=''; render();
   try {
     if (window.RailAndroid) {RailAndroid.ask(key,prompt,context);return;}
-    const r=await fetch('https://api.moonshot.cn/v1/chat/completions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'kimi-k3.1-pro',messages:[{role:'system',content:context},{role:'user',content:prompt}],reasoning_effort:'low',max_completion_tokens:2048}),signal:AbortSignal.timeout(65000)});
+    const r=await fetch('https://api.moonshot.cn/v1/chat/completions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'kimi-k3.1-pro',stream:true,messages:[{role:'system',content:context},{role:'user',content:prompt}],reasoning_effort:'low',max_completion_tokens:2048}),signal:AbortSignal.timeout(65000)});
     if (!r.ok) {receiveAI('Kimi 返回 '+r.status+'，请检查 Moonshot API Key、余额和模型权限。');return;}
-    const data=await r.json();
-    const answer=data.choices?.[0]?.message?.content;
+    const answer=await readKimi11(r);
     receiveAI(typeof answer==='string'&&answer.trim()?answer:'Kimi 未返回完整建议，请缩短需求后重试。');
   } catch {receiveAI('暂时无法连接模型服务。你仍可使用本机规划和线路图鉴。');}
 }
@@ -331,6 +331,7 @@ function persist(rows) {
   catch {msg('本机存储不可用，未保存更改');return false;}
   record=next;
   if(typeof carePrune09==='function')carePrune09(record);
+  if(typeof passport11==='object')passport11.prune(record);
   rememberRailWrite('trips',next);
   try{reconcileReminders(record);}catch{msg('行程已保存，系统提醒尚未同步');}
   return true;

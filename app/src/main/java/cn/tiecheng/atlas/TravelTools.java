@@ -12,6 +12,9 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.media.ExifInterface;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -70,9 +73,43 @@ final class TravelTools {
         if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
             railData.request(day,from,to,value->send(id,value));
     }
+    private ScheduleUpdate10.Transport wifi11(boolean auto){
+        // Pin all requests (including asset redirects) to the verified Wi-Fi
+        // network. A cellular handoff must fail instead of consuming mobile data.
+        return new ScheduleUpdate10.Transport(){
+            private final ConnectivityManager manager=app.getSystemService(ConnectivityManager.class);
+            private Network selected;
+            private long nextCheck;
+            @Override public void check() throws IOException{
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(now<nextCheck)return;
+                Network n=manager==null?null:manager.getActiveNetwork();
+                NetworkCapabilities caps=n==null?null:manager.getNetworkCapabilities(n);
+                if(caps==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    ||caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                    ||caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    ||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    ||(auto&&!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+                    ||(selected!=null&&!selected.equals(n)))throw new ScheduleUpdate10.WifiUnavailable();
+                selected=n;nextCheck=now+750;
+            }
+            @Override public HttpURLConnection connect(URL url)throws IOException{
+                nextCheck=0;check();
+                return (HttpURLConnection)selected.openConnection(url);
+            }
+        };
+    }
+    void schedule11(String id,String digest,boolean wifi,boolean auto,boolean reuse){
+        if(closed||id==null||!id.matches("op[0-9]{1,12}"))return;
+        if(digest==null||!digest.matches("(?:sha256:[a-f0-9]{64})?")){send(id,"");return;}
+        schedule.run(app.getCacheDir(),digest,wifi||auto?wifi11(auto):null,reuse,value->send(id,value));
+    }
+    void clearSchedule11(String id){
+        if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))send(id,ScheduleUpdate10.clearCache(app.getCacheDir())?"ok":"");
+    }
     void updateSchedule10(String id){
         if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
-            schedule.request(app.getCacheDir(),value->send(id,value));
+            schedule.run(app.getCacheDir(),null,wifi11(false),false,value->send(id,value));
     }
     void close(){
         closed=true;
@@ -308,7 +345,7 @@ final class TravelTools {
                 boolean picture=("thumb.wikimedia.org".equals(target.getHost())||"upload.wikimedia.org".equals(target.getHost()))&&
                     target.getPath().startsWith("/wikipedia/commons/thumb/");
                 if(!"https".equals(target.getProtocol())||target.getUserInfo()!=null||target.getPort()!=-1||
-                    (!picture&&!meteo))throw new IOException("invalid endpoint");
+                    (!picture&&!meteo&&!"https://www.crecg.com/web/xwzx61/gsyw87/index.html".equals(url)))throw new IOException("invalid endpoint");
                 c=(HttpURLConnection)target.openConnection();
                 c.setInstanceFollowRedirects(false);c.setUseCaches(false);
                 c.setRequestProperty("User-Agent","TiechengRailAtlas/0.9 (https://github.com/yangzixuan736-commits/tiecheng-rail-atlas)");

@@ -34,8 +34,9 @@ function showRailInfo() {
   const data=window.RAIL_SERVICES,dates=[...new Set([...data.services,...data.datedServices].map(s=>s.date))].sort();
   dialog.setAttribute('aria-label','关于铁程');
   dialog.innerHTML=`<div class="row"><h2>铁程</h2><button aria-label="关闭">${railIcon('close')}</button></div>
-    <p class="help">v0.10 · 杨子木</p><h3>本机资料</h3>
+    <p class="help">v0.11 · 杨子木</p><h3>本机资料</h3>
     <p>线路地图收录 ${fmt(network.count)} 段轨迹，车型馆收录 ${fmt(fleet.length)} 条型号资料。</p>
+    <p>${typeof national10==='object'?'全国计划 '+national10.info.version+' 版 · '+fmt(national10.info.count)+' 个车次 · '+fmt(national10.stations.length)+' 站。':''}只用于计划参考。</p>
     <p>京沪高铁时刻样本从 ${dates[0]} 至 ${dates.at(-2)} 每日 6 趟，${dates.at(-1)} 仅 G13 和 G14。均使用北京时间，余票及当天调整请在铁路 12306 核对。</p>
     <p>${metroCatalog().length} 个城市轨道网络。${Object.keys(window.STATION_PHOTOS||{}).length} 个铁路站有图片资料链接，${Object.keys(window.BUS_DATA?.byStation||{}).length} 个铁路站收录附近公交。</p>
     <h3>隐私与离线使用</h3><p>行程、收藏和足迹保存在本机。可在「我的」中导出行程备份。账本需单独导出。识车收藏与图片缓存不进入备份。Kimi 密钥仅在本次会话中使用，图片识别需主动发送。</p>
@@ -173,16 +174,18 @@ function refreshHubTitle(){
 function railHome() {
   const today=nextDepartureCard();
   return `<div class="homeScreen ${today?'has-ticket':''}">
-    ${typeof homeSky08==='function'?homeSky08():''}<div class="departureTitle"><h1>${today?'今日行程':'行程规划'}</h1><span>${formatHeroDate(offsetDate(0))}</span></div>
+    ${typeof homeSky08==='function'?homeSky08():''}<div class="departureTitle"><div class="radio11"><i></i> TIECHENG　/　RAIL</div><h1>${today?'今日行程':'行程规划'}</h1><span>${formatHeroDate(offsetDate(0))}</span></div>
     <div id="todayTrip">${today}</div>
     <div class="homeGrid"><div class="homeQuery">${form()}</div>
     <aside class="homeAside"><details id="kimiPanel" class="kimiPanel" ${question&&!confirmed?'open':''}>
-      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能规划</b><small>说出需求，智能整理查询条件</small></div>${railIcon('angle')}</summary>
+      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能出行助手</b><small>说说你想去哪、几点前到达…</small></div>${railIcon('angle')}</summary>
       <label>出行需求<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">${esc(question)}</textarea></label>
       <button class="wide" onclick="localPlan()">整理出行条件</button>
       <div class="cardTools08"><button onclick="openVision08('ticket')">导入车票</button><button onclick="openVision08('train')">拍照识车</button><button onclick="selectTab('ai')">AI 助手</button></div>${kimiConfig()}</details>
-      ${reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(hasComparisonCandidates(trip)?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':''}
+      ${typeof kimiPanel11==='function'?kimiPanel11():reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(hasComparisonCandidates(trip)?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':''}
       ${typeof homeTools09==='function'?homeTools09():typeof homeTools08==='function'?homeTools08():''}
+      ${!today&&typeof upcoming11==='function'?upcoming11():''}
+      ${typeof quickLaunch11==='function'?quickLaunch11():''}
       <section id="favList" class="favSection">${favoriteList()}</section>
       ${typeof journalGlance==='function'?journalGlance():''}
       ${typeof discovery09==='function'?discovery09():''}<section class="discover"><h2>铁路探索</h2><div class="exploreLinks">

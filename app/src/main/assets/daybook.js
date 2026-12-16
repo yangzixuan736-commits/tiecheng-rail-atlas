@@ -139,6 +139,7 @@ function boardingCard(t) {
     <div class="diaryWhen"><strong>${esc(c.dep||'待填时间')}</strong><span>${esc(t.day||'日期待确认')} 出发</span></div>
     <h2>${esc(t.from)} → ${esc(t.to)}</h2>
     ${c.arr?'<p class="diaryArrival">到达　'+esc(c.arrDay)+'　'+esc(c.arr)+'</p>':''}
+    ${typeof source11==='function'?'<small class="source11">'+source11(t,c)+'</small>'+stationWarning11(t.from):''}
     ${typeof journeyClock==='function'?journeyClock(t,c):''}
     <div class="diaryNumbers"><div><small>车厢</small><b>${esc(c.carriage||'待填')}</b></div><div><small>座位</small><b>${esc(c.seat||'待填')}</b></div><div><small>检票口</small><b>${esc(c.gate||'待填')}</b></div></div>
     <p class="footnote">检票口以车站大屏为准。${c.verified?'出发时间取自当日该车次本站时刻。':''}</p>

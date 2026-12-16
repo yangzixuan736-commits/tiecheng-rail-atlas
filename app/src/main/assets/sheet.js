@@ -24,7 +24,7 @@ function railMapScreen(){
    <button class="atlasSearch" onclick="focusRailSearch()" aria-label="搜索全国线路、车站和车次"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><strong>搜索线路、车站或车次</strong></button>
    <button class="atlasInfo${Object.values(mapLayers).includes(false)?' filtered':''}" onclick="openMapKey()" aria-label="地图图层、图例与来源"><svg class="icon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>图层</button>
   </div>
-  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button onclick="openAtlas08()" class="planet08">${railIcon('globe')}地球</button><button onclick="openRange09()" class="planet08">出行圈</button></div>
+  <div class="atlasQuickLayers" role="group" aria-label="快速切换地图图层">${mapLayerButton('highSpeed',true)}${mapLayerButton('trunks',true)}<button onclick="openAtlas08()" class="planet08">${railIcon('globe')}地球</button><button onclick="openRange09()" class="planet08">出行圈</button><button onclick="openReplay11()" class="planet08">沙盘</button></div>
   <div class="atlasBottom">
    <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>
    <div class="atlasZoom"><button aria-label="放大地图" onclick="mapUI.zoom(1.8)">＋</button><button aria-label="缩小地图" onclick="mapUI.zoom(1/1.8)">−</button><button onclick="mapHome()">全图</button></div>

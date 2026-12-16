@@ -13,25 +13,30 @@ const shortcuts09=[
  ['camera','识列车',"openVision08('train')"],['range','出行圈','openRange09()'],['window','车窗导览','openViews09()'],
  ['book','知识挑战','openQuiz09()'],['compass','摄影册','openLens09()'],['ticket','导入车票',"openVision08('ticket')"],
  ['buddy','双人会合',"openRange09('meet')"],['date','周末旅行',"openRange09('weekend')"],['bag','出行检查',"openCare09(null,'pack')"],
- ['time','晚点应急','openCare09(null)'],['atlas','末班地铁',"openCare09(null,'metro')"]
+ ['time','晚点应急','openCare09(null)'],['atlas','末班地铁',"openCare09(null,'metro')"],
+ ['globe','运行沙盘','openReplay11()'],['book','铁路护照','passport11.open()'],['swap','省钱中转','openPlanner11()'],
+ ['station','接站模式','openPickup11()'],['time','出门时间','openLeave11()'],['atlas','工程档案',"openRange09('build')"],
+ ['date','时刻更新','openSchedule11()'],['time','夕发朝至',"openPlanner11('night')"],['fleet','查车组','trainset11.open()'],
+ ['window','纵断面','openProfile11()'],['atlas','铁路地图',"selectTab('atlas')"],['search','查车次','timetableLookup08()']
 ];
 function pref09(name,init){
  try{return JSON.parse(localStorage.getItem(name))||init;}catch{return init;}
 }
-const defaults09=()=>({theme:'blue',large:false,oled:false,glow:true,motion:true,slots:[0,1,2,3]});
+const defaults09=()=>({theme:'blue',eco:false,automatic:false,large:false,oled:false,glow:true,motion:true,slots:[25,1,2,24]});
 function getSettings09(){
  const v=pref09('tc-style09',{}),p=defaults09();
  if(['blue','silver','green'].includes(v.theme))p.theme=v.theme;
- for(const k of ['large','oled','glow','motion'])if(typeof v[k]==='boolean')p[k]=v[k];
+ for(const k of ['large','oled','glow','motion','eco','automatic'])if(typeof v[k]==='boolean')p[k]=v[k];
  if(Array.isArray(v.slots)&&v.slots.length===4&&new Set(v.slots).size===4&&v.slots.every(i=>Number.isInteger(i)&&shortcuts09[i]))p.slots=v.slots;
  return p;
 }
 let preferences09=getSettings09();
 function setTheme09(p){
  const b=document.body;
- b.dataset.theme=p.oled?'black':p.theme;
+ b.dataset.theme=p.oled?'black':p.automatic&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: light)').matches?'silver':p.theme;
+ b.classList.toggle('eco11',!!p.eco);
  b.classList.toggle('large09',p.large);
- b.classList.toggle('still09',p.oled||!p.motion);
+ b.classList.toggle('still09',p.oled||p.eco||!p.motion);
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',({blue:'#061122',green:'#0b2c21',silver:'#e7edf4',black:'#000000'})[b.dataset.theme]);
 }
 function homeTools09(){
@@ -43,7 +48,7 @@ function discovery09(){
  <div class="shortcuts08">${[4,9,10,6].map(i=>quick08(...shortcuts09[i])).join('')}</div></section>`;
 }
 function myTools09(){
- return `<div class="my09"><button onclick="openLens09()">${railIcon('camera')} 铁路摄影册</button><button onclick="openQuiz09()">${railIcon('book')} 知识挑战</button>
+ return `<div class="my09"><button onclick="passport11.open()">${railIcon('book')} 铁路电子护照</button><button onclick="openSchedule11()">${railIcon('date')} 时刻更新</button><button onclick="openLens09()">${railIcon('camera')} 铁路摄影册</button><button onclick="openQuiz09()">${railIcon('book')} 知识挑战</button>
  <button onclick="openRange09('heat')">${railIcon('atlas')} 足迹热力图</button><button onclick="settings09()">${railIcon('style')} 外观与首页</button></div>`;
 }
 function settings09(){
@@ -53,12 +58,13 @@ function settings09(){
  function draw(){
   root.innerHTML=`<h3>列车主题</h3>
   <div class="swatches09">${[['blue','深空蓝'],['silver','复兴银'],['green','经典绿皮']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
-  ${[['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
+  ${[['automatic','跟随系统','浅色时用复兴银，深色时用已选深色主题'],['eco','低性能模式','减轻地图和 3D 负担，关闭装饰动效'],['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
+  <button class="wide" onclick="openSchedule11()">时刻更新与 Wi-Fi 设置 ›</button>
   <h3>首页快捷入口</h3><p class="help">从左到右选择四项。重复选择会交换位置。</p>
   <div class="grid08">${v.slots.map((k,i)=>`<label>位置 ${i+1}<select data-slot="${i}">${shortcuts09.map((item,j)=>`<option value="${j}" ${k===j?'selected':''}>${item[1]}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="actions"><button data-reset>恢复默认</button><button class="primary" data-save>保存设置</button></div>`;
-  root.querySelectorAll('[data-look]').forEach(x=>x.onclick=()=>{v.theme=x.dataset.look;v.oled=false;setTheme09(v);draw();});
-  root.querySelectorAll('input').forEach(x=>x.onchange=()=>{v[x.name]=x.checked;setTheme09(v);if(x.name==='oled')draw();});
+  root.querySelectorAll('[data-look]').forEach(x=>x.onclick=()=>{v.theme=x.dataset.look;v.oled=false;v.automatic=false;setTheme09(v);draw();});
+  root.querySelectorAll('input').forEach(x=>x.onchange=()=>{v[x.name]=x.checked;if(x.name==='automatic'&&x.checked){v.oled=false;if(v.theme==='silver')v.theme='blue';}if(x.name==='oled'&&x.checked)v.automatic=false;setTheme09(v);if(['automatic','oled'].includes(x.name))draw();});
   root.querySelectorAll('select').forEach(x=>x.onchange=()=>{const i=Number(x.dataset.slot),k=Number(x.value),j=v.slots.indexOf(k);if(j>=0)v.slots[j]=v.slots[i];v.slots[i]=k;draw();});
   root.querySelector('[data-reset]').onclick=()=>{Object.assign(v,defaults09());setTheme09(v);draw();};
   root.querySelector('[data-save]').onclick=()=>{
@@ -104,6 +110,8 @@ function todayBar09(t,c){
 }
 function updateToday09(){
  if(document.hidden||page!=='plan')return;
+ const future=document.querySelector('[data-upcoming] strong');
+ if(future){const t=record.find(r=>r.id===Number(future.closest('[data-upcoming]').dataset.upcoming));if(t)future.textContent=countdown09(t,daybookDefaults(t));}
  const el=document.getElementById('count09');if(!el)return;
  const item=record.find(t=>t.id===Number(el.closest('[data-today-id]')?.dataset.todayId));if(!item)return;
  const c=daybookDefaults(item);
@@ -156,7 +164,7 @@ function openWidget09(id){
 if(typeof document!=='undefined'&&document.body){
  setTheme09(preferences09);
  if(typeof setInterval==='function')setInterval(updateToday09,1000);
- if(preferences09.motion&&!preferences09.oled&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(preferences09.motion&&!preferences09.oled&&!preferences09.eco&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   // A single brief start animation. It never locks taps or hides the controls.
   document.body.classList.add('arrive09');setTimeout(()=>document.body.classList.remove('arrive09'),1150);
  }

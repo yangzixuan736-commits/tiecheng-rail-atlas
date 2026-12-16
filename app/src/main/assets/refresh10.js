@@ -2,8 +2,12 @@
 const refresh10=(()=>{
  const page='https://github.com/wensimehrp/chinese-railway-gtfs/releases/latest';
  const tables={'feed_info.txt':4096,'trips.txt':1400000,'stop_times.txt':7500000,'stops.txt':400000,'calendar_dates.txt':900000};
- const fallback=national10;
+ const fallback=national10, built=window.GTFS10;
  let busy=false,loaded=false;
+ function activate(data,feed,external){
+   national10=feed;window.GTFS10=data;loaded=external;
+   if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('schedule11change'));
+ }
  async function storage(op,data){
    const db=await new Promise((resolve,reject)=>{
      const r=indexedDB.open('rail-schedule-10',1);
@@ -23,7 +27,7 @@ const refresh10=(()=>{
  const ready=storage('get').then(data=>{
    if(!data)return;
    const feed=createNational10(data);
-   if(feed.info.version>=fallback.info.version){national10=feed;loaded=true;}
+   if(feed.info.version>=fallback.info.version)activate(data,feed,true);
  }).catch(()=>{});
  // Web edition reads only five bounded CSV records. Skip the large shape layer.
  async function unpack(file){
@@ -67,8 +71,8 @@ const refresh10=(()=>{
    return `<details class="db10" ${low?'open':''}><summary><span>${n?esc(day.slice(5))+' 始发 · '+n.toLocaleString('zh-CN')+' 趟'+(low?' · 资料较少':''):'该日暂无全国计划'}</span><b>更新时刻</b></summary>
       <p>全国计划 · ${info.version} 版 · ${national10.stations.length} 站。按始发日统计 ${mode==='G'?'G':mode==='all'?'全部':'G/D/C'} 车次，按上车日匹配区段。${info.denseLast} 后资料较少。计划可能调整，购票请看 12306。</p>
       <p>${sourceLink(info.url,'Jeremy Gao · 中国铁路 GTFS')} · ${sourceLink(info.licenseUrl,'CC BY 4.0')}，经 RailGo-Parser 整理，铁程按站建索引。坐标含估计点。</p>
-      ${window.RailAndroid?.updateSchedule10?'<button type="button" data-sync10>从 GitHub 更新 · 约 114 MB</button>':'<p>下载 '+sourceLink(page,'最新 GTFS 压缩包')+'，选择原始 ZIP 更新。</p><input aria-label="导入 GTFS 压缩包" type="file" accept=".zip" data-zip10>'}
-      ${loaded?'<button type="button" data-reset10>恢复内置时刻</button>':''}
+      ${window.RailAndroid?.scheduleMeta11?'<button type="button" onclick="openSchedule11()">检查更新与 Wi-Fi 设置</button>':'<p>下载 '+sourceLink(page,'最新 GTFS 压缩包')+'，选择原始 ZIP 更新。</p><input aria-label="导入 GTFS 压缩包" type="file" accept=".zip" data-zip10>'}
+      ${loaded&&!window.RailAndroid?.scheduleMeta11?'<button type="button" data-reset10>恢复内置时刻</button>':''}
       <p>查价仅向铁路 12306 发送日期和车站电报码。目的地留空时只查当日 G / D / C 始发终到目录。站间记录仅保存在本机。</p>
       <button type="button" data-clear10>清除联网查价记录</button></details>`;
  }
@@ -78,19 +82,28 @@ const refresh10=(()=>{
    try{
      await ready;
      if(kind==='reset'){
-       await storage('delete');national10=fallback;loaded=false;return '已恢复内置时刻';
+       await storage('delete');activate(built,fallback,false);return '已恢复内置时刻';
      }
-     const tables=kind==='web'?await unpack(file):JSON.parse(await native08('updateSchedule10'));
-     const data=nationalFromCSV10(tables);
+     const native=kind==='verified11';
+     if(!native&&kind!=='web')throw Error('请先检查时刻版本');
+     const tables=native?file.tables:await unpack(file);
+     const data=nationalFromCSV10(tables,undefined,native?'https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/'+file.meta.tag:undefined);
+     if(native){
+       if(!/^sha256:[0-9a-f]{64}$/.test(file.meta.digest))throw Error('digest');
+       data.releaseDigest=file.meta.digest;
+       data.updated=offsetDate(0);
+     }
      const feed=createNational10(data);
      if(feed.info.version<national10.info.version)return '所选版本早于本机，已保留当前时刻';
-     if(feed.info.count<5000||feed.stations.length<1500||feed.info.denseLast<offsetDate(0))return '更新包覆盖不足，已保留当前时刻';
+     if(feed.info.count<5000||feed.stations.length<1500||feed.info.denseLast<offsetDate(0)||
+        feed.info.denseLast<national10.info.denseLast||feed.count(offsetDate(0))<national10.count(offsetDate(0))*.5)
+       return '更新包覆盖不足，已保留当前时刻';
      await storage('put',data);
-     national10=feed;loaded=true;
+     activate(data,feed,true);
      return '时刻已更新至 '+feed.info.version+' 版 · '+feed.stations.length+' 站';
    }catch{return '更新失败，原时刻已保留。请检查网络、空间或中国铁路 GTFS 压缩包。';}
    finally{busy=false;}
  }
- return {summary,update,ready,unpack};
+ return {summary,update,ready,unpack,built,get external(){return loaded;},get writing(){return busy;}};
 })();
 

@@ -197,3 +197,10 @@
 | [阿勒泰站 · 站房实拍](https://commons.wikimedia.org/wiki/File:Aletai_Railway_Station_4.jpg) | Pazakui | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | [青岛站 · 站房实拍](https://commons.wikimedia.org/wiki/File:%E9%9D%92%E5%B2%9B%E7%AB%99%E4%B8%9C%E4%BE%A7%E5%85%A8%E6%99%AF.jpg) | Li Chao | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | [香港西九龙站 · 站房俯瞰](https://commons.wikimedia.org/wiki/File:Hong_Kong_West_Kowloon_Station_view_201810.jpg) | Wpcpey | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+
+## 0.11 新增资料
+
+- 模拟列车轨迹 `replaytracks11.js` 取自 [Chinese Railway GTFS 2026-12-14](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261214-231133)，wensimehrp（Jeremy Gao），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。对原线形按站间裁切、简化、量化和复用。站点与线路涉及 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。详见 [复现说明](tools/national10/README.md)。
+- `terrain11.js` 按上述站点和少量额外地理参照点向 [Open-Meteo Elevation API](https://open-meteo.com/en/docs/elevation-api) 取样，经取整按名称索引。来源为 Copernicus DEM GLO-90。含经处理的 Copernicus 数据，开放气象数据署名按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。预报来自 [Open-Meteo](https://open-meteo.com/)，高程不代表工程测量。
+- 工程日期、参数及相关报道参考各卡片中列出的带日期原文。`press11.js` 索引[中国中铁公司要闻](https://www.crecg.com/web/xwzx61/gsyw87/index.html)部分标题及网页编号，未包含文章全文。报道及原页面图片的权利归原作者所有。
+- 编号批次参考[中国动车组](https://www.china-emu.cn/Trains/Model/)公开型号资料，具体链接见 `passport11.js` 的 CR400AF-1、CR400BF-1、CR300AF-1、CRH380A 批次。仅按区间整理部分事实。照片沿用图鉴已有署名及授权，无具体车号依据时只作同系列参考。

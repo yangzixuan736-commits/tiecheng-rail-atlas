@@ -136,6 +136,11 @@ public class Main extends Activity {
         @JavascriptInterface public void refreshTrain(String id,String code,String day){tools.refreshTrain(id,code,day);}
         @JavascriptInterface public void railData10(String id,String day,String from,String to){tools.railData10(id,day,from,to);}
         @JavascriptInterface public void updateSchedule10(String id){tools.updateSchedule10(id);}
+        @JavascriptInterface public void scheduleMeta11(String id,boolean wifi){tools.schedule11(id,"",wifi,false,false);}
+        @JavascriptInterface public void syncSchedule11(String id,String digest,boolean wifi,boolean auto,boolean reuse){
+            tools.schedule11(id,digest,wifi,auto,reuse);
+        }
+        @JavascriptInterface public void clearSchedule11(String id){tools.clearSchedule11(id);}
         @JavascriptInterface public void optionalData(String id,String url){tools.download(id,url);}
         @JavascriptInterface public void vision(String id,String key,String prompt,String jpeg){tools.identify(id,key,prompt,jpeg);}
         @JavascriptInterface public void exportBackup(String text){runOnUiThread(()->backups.exportFile(text));}
@@ -213,10 +218,17 @@ public class Main extends Activity {
                 .put(new JSONObject().put("role","system").put("content",context))
                 .put(new JSONObject().put("role","user").put("content",question));
             byte[] body = new JSONObject().put("model","kimi-k3.1-pro").put("messages",messages)
-                .put("reasoning_effort","low").put("max_completion_tokens",2048).toString().getBytes("UTF-8");
+                .put("stream",true).put("reasoning_effort","low").put("max_completion_tokens",2048).toString().getBytes("UTF-8");
             try (OutputStream out=c.getOutputStream()) {out.write(body);}
             int status=c.getResponseCode();
             if (status!=200) return "Kimi 返回 "+status+"，请检查 Moonshot API Key、余额和模型权限。";
+            if(c.getContentType()!=null && c.getContentType().contains("text/event-stream")){
+                try(Reader input=new InputStreamReader(c.getInputStream(),"UTF-8")){
+                    return KimiStream11.read(input,partial->runOnUiThread(()->{
+                        if(!closed)web.evaluateJavascript("window.previewKimi11("+JSONObject.quote(partial)+")",null);
+                    }));
+                }
+            }
             String data;
             try (Reader in=new InputStreamReader(c.getInputStream(),"UTF-8")) {data=readReply(in);}
             String answer=new JSONObject(data).getJSONArray("choices").getJSONObject(0)

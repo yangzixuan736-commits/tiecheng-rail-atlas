@@ -30,7 +30,11 @@ function renderConstruction10(host){
    <div class="bm10list"></div><small>示意图 · ${sourceLink('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')} · 地区筛选参考 Natural Earth</small>`;
  const canvas=q('canvas'), search=q('input'), province=q('select'), detail=q('.bm10detail'), list=q('.bm10list');
  let phase=-1,proof=false,shown=rows,selected,limit=10,scale=1,near=[],hit=[],panX=0,panY=0;
- const status=r=>r.cite?['运营报道','工程资料','规划文件'][r.stage]:r.stage===1?'建设标注':'拟建标注';
+ const status=r=>engineering11.phase(r);
+ const stage=document.createElement('select');stage.setAttribute('aria-label','筛选工程节点');
+ stage.innerHTML='<option value="">全部工程节点</option>'+[...new Set(rows.map(status))].map(k=>'<option>'+esc(k)+'</option>').join('');
+ q('.bm10filter').after(stage);
+ stage.onchange=filter;
  const short=r=>r.labels?.replaceAll(' ',' · ')||r.regions.join(' · ')||'地区待补';
  function draw(){
    if(!canvas.clientWidth)return;
@@ -126,6 +130,7 @@ function renderConstruction10(host){
        <p>${r.osm&&r.labels?'地名参照 · ':''}${esc(short(r))}</p>
        ${r.cite?`<p>${esc(r.note)}</p>${sourceLink(r.cite[2],r.cite[0]+' · '+r.cite[1])}`:''}
        ${r.osm?`<small>${esc(r.alias||r.name)} · ${r.paths.length} 个地图线段<br>${esc(db.date)} · ${sourceLink('https://www.openstreetmap.org/way/'+r.paths[0][0],'查看首段 OSM 标注')}</small><p>地图标签可能滞后，线段可能不连续，不能据此推断整线进度。</p>`:'<p>节点仅示意方向，不表示实际走线或停站。</p>'}</article>`;
+     detail.querySelector('article').insertAdjacentHTML('beforeend',engineering11.archive(r));
      list.innerHTML='';return;
    }
    detail.innerHTML=near.length?`<div class="bm10near"><small>附近线路</small>${near.map(r=>`<button data-project="${r.id}">${esc(r.name)}</button>`).join('')}<button data-return>收起</button></div>`:'';
@@ -138,7 +143,7 @@ function renderConstruction10(host){
  function reset(){scale=1;panX=panY=0;}
  function filter(){
    const terms=search.value.trim().split(/\s+/).map(norm);
-   shown=rows.filter(r=>(phase<0||r.stage===phase)&&(!proof||r.cite)&&(!province.value||r.regions.includes(province.value))&&terms.every(k=>r.text.includes(k)));
+   shown=rows.filter(r=>(phase<0||r.stage===phase)&&(!stage.value||status(r)===stage.value)&&(!proof||r.cite)&&(!province.value||r.regions.includes(province.value))&&terms.every(k=>r.text.includes(k)));
    selected=null;near=[];reset();limit=10;render();
  }
  search.oninput=filter;province.onchange=filter;
@@ -172,9 +177,9 @@ function renderConstruction10(host){
  root.onclick=e=>{
    const btn=e.target.closest('button');if(!btn)return;
    const d=btn.dataset;
-   if('phase'in d){phase=+d.phase;filter();}
+   if('phase'in d){phase=+d.phase;stage.value='';filter();}
    if('proof'in d){proof=!proof;filter();}
-   if('showall'in d){proof=false;phase=-1;search.value=province.value='';filter();}
+   if('showall'in d){proof=false;phase=-1;search.value=province.value=stage.value='';filter();}
    if('next'in d){limit+=15;render();}
    if('project'in d||'return'in d){
      selected=rows[d.project];near=[];reset();
@@ -187,6 +192,8 @@ function renderConstruction10(host){
      controls();draw();
    }
  };
+ engineering11.panel(root,render);
+ root.querySelector('.bm10legend').after(root.querySelector('.news11'));
  render();
  if(window.ResizeObserver){
    const observer=new ResizeObserver(()=>{if(!canvas.isConnected||!canvas.clientWidth)observer.disconnect();else draw();});

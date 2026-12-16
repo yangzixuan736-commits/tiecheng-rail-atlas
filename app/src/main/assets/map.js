@@ -84,13 +84,79 @@ function overviewForLayers(){
 const places=[['北京',116.4,39.9],['上海',121.47,31.23],['广州',113.27,23.13],['武汉',114.3,30.59],['西安',108.94,34.34],['成都',104.07,30.67],['乌鲁木齐',87.62,43.83],['拉萨',91.13,29.65],['哈尔滨',126.63,45.75],['昆明',102.71,25.04],['兰州',103.83,36.06],['台北',121.52,25.05],['香港',114.17,22.3],['澳门',113.55,22.2],['海口',110.32,20.04],['沈阳',123.43,41.8],['长沙',112.98,28.2],['重庆',106.55,29.56],['郑州',113.62,34.75],['南宁',108.37,22.82],['杭州',120.16,30.25],['南京',118.8,32.06],['福州',119.3,26.07],['南昌',115.86,28.68],['西宁',101.78,36.62],['银川',106.23,38.49],['太原',112.55,37.87],['贵阳',106.63,26.65],['合肥',117.23,31.82],['济南',117,36.65],['呼和浩特',111.75,40.84],['天津',117.2,39.12],['石家庄',114.5,38.04],['长春',125.32,43.82]];
 let mapUI=null,picked=-1,railTerm='',mapBig=false;
 const fastName=s=>/高铁|高速|客专|客运专线/.test(s);
+// Quantized tile bounds sometimes cross integer grid edges. Bucket the true
+// bounds, then test each candidate exactly. Ordering stays stable on overlaps.
+const tileIndex11=(()=>{
+ let grid;
+ function inside(b,t){return !(t[2]>b[2]||t[4]<b[0]||t[3]>b[3]||t[5]<b[1]);}
+ function cells(x0,y0,x1,y1,visit){
+   for(let x=Math.floor(x0/10000);x<=Math.floor(x1/10000);x++)
+     for(let y=Math.floor(y0/10000);y<=Math.floor(y1/10000);y++)visit(x*128+y);
+ }
+ function find(b){
+   const tiles=network.tiles;
+   if(!grid){
+     grid=new Map();
+     tiles.forEach((t,i)=>cells(t[2],t[3],t[4],t[5],id=>{
+       if(!grid.has(id))grid.set(id,[]);grid.get(id).push(i);
+     }));
+   }
+   if((b[2]-b[0])*(b[3]-b[1])>4e10)return tiles.filter(t=>inside(b,t));
+   const hit=new Set();
+   cells(...b,id=>{for(const i of grid.get(id)||[])if(inside(b,tiles[i]))hit.add(i);});
+   return [...hit].sort((a,b)=>a-b).map(i=>tiles[i]);
+ }
+ return {find,inside};
+})();
+function ecoMap11(){return document.body?.classList?.contains('eco11')||false;}
+// At regional scales create just three compound paths per tile. Do not
+// allocate station tracks or thousands of point arrays while panning. Exact
+// polylines for tapping and selected line highlighting are decoded lazily.
+function readTile11(t,exact=false,yards=false,coarse=false){
+ const s=atob(t[6]);let pos=0;
+ function num(){let n=0,k=1,b;do{b=s.charCodeAt(pos++);n+=(b&127)*k;k*=128;}while(b&128);return n;}
+ const signed=()=>{const n=num();return n%2?-(n+1)/2:n/2;},groups=new Map(),paths=[];
+ while(pos<s.length){
+   const id=num(),n=num(),kind=railLayers.kinds[id];
+   if(!exact&&(!kind||!yards&&kind===4)){
+     let remaining=n*2;
+     while(remaining&&pos<s.length)if(s.charCodeAt(pos++)<128)remaining--;
+     continue;
+   }
+   const key=exact?id:kind;
+   let shape=groups.get(key);
+   if(!shape){shape=new Path2D();groups.set(key,shape);}
+   let x=t[0]*10000,y=t[1]*10000,px,py;
+   const points=exact?new Int32Array(n*2):null;
+   for(let i=0;i<n;i++){
+     x+=signed();y+=signed();
+     if(exact){points[2*i]=x;points[2*i+1]=y;}
+     // Regional only: merge vertices within roughly half a CSS pixel.
+     // Preserve segment endpoints and full precision for hit tests.
+     if(coarse&&i>0&&i<n-1&&Math.abs(x-px)<30&&Math.abs(y-py)<30)continue;
+     px=x;py=y;
+     if(!i)shape.moveTo(x/10000,y/10000);else shape.lineTo(x/10000,y/10000);
+   }
+   if(exact)paths.push([id,points]);
+ }
+ return {groups,paths};
+}
+const previewCache11=new Map(),regionCache11=new Map();
 function chunk(t){
- if(tileCache.has(t))return tileCache.get(t);
- const s=atob(t[6]);let pos=0;function num(){let n=0,k=1,b;do{b=s.charCodeAt(pos++);n+=(b&127)*k;k*=128;}while(b&128);return n;}
- const signed=()=>{const n=num();return n%2?-(n+1)/2:n/2;}, groups=new Map(),paths=[];
- while(pos<s.length){const id=num(),n=num();let x=t[0]*10000,y=t[1]*10000;let shape=groups.get(id);if(!shape){shape=new Path2D();groups.set(id,shape);}
- const points=new Int32Array(n*2);for(let i=0;i<n;i++){x+=signed();y+=signed();points[2*i]=x;points[2*i+1]=y;shape[i?'lineTo':'moveTo'](x/10000,y/10000);}paths.push([id,points]);}
- const out={groups,paths};tileCache.set(t,out);if(tileCache.size>75)tileCache.delete(tileCache.keys().next().value);return out;
+ let out=tileCache.get(t);
+ if(out)tileCache.delete(t);else out=readTile11(t,true);
+ tileCache.set(t,out);
+ if(tileCache.size>(ecoMap11()?12:36))tileCache.delete(tileCache.keys().next().value);
+ return out;
+}
+function visiblePaths11(t,yards,eco,scale){
+ const coarse=scale<=140&&!yards,cache=coarse?regionCache11:previewCache11;
+ let out=cache.get(t);
+ if(out)cache.delete(t);
+ if(!out||yards&&!out.yards)out={groups:readTile11(t,false,yards,coarse).groups,yards};
+ cache.set(t,out);
+ if(cache.size>(coarse?(eco?132:192):(eco?24:52)))cache.delete(cache.keys().next().value);
+ return out.groups;
 }
 function matches(q){const norm=s=>s.replace(/高速铁路/g,'高铁').replace(/铁路|线$/g,'');return network.names.map((n,i)=>[n,i]).filter(([n,i])=>i&&(!q||n.includes(q)||norm(q)&&norm(n).includes(norm(q)))).sort((a,b)=>a[0].length-b[0].length||a[0].localeCompare(b[0],'zh'));}
 function results(){return groupedSearch();}
@@ -109,18 +175,24 @@ function mountMap(canvas){
  const screen=canvas.getContext('2d'),buffer=document.createElement('canvas'),ptr=new Map();let ctx=screen,base=null;let W,H,scale,raf,stale=false,start=null,moved=false,stationsOnScreen=[];
  const project=(x,y)=>[W/2+(x-camera.lon)*scale,H/2-(y-camera.lat)*scale*1.25];
  const world=(x,y)=>[camera.lon+(x-W/2)/scale,camera.lat-(y-H/2)/(scale*1.25)];
- const intersects=(b,t)=>!(t[2]>b[2]||t[4]<b[0]||t[3]>b[3]||t[5]<b[1]);
+ const intersects=tileIndex11.inside;
+ let settle=0,gesturing=false,wheel=false;
  const outline=new Path2D();for(const ring of network.borders){for(let i=0;i<ring.length;i++)outline[i?'lineTo':'moveTo'](...ring[i]);outline.closePath();}
  function layer(p,color,width,dash=[]){ctx.setLineDash(dash.map(n=>n/scale));ctx.strokeStyle=color;ctx.lineWidth=width/scale;ctx.stroke(p);ctx.setLineDash([]);}
  function paint(){
-  if(stale||!canvas.isConnected)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const d=Math.min(window.devicePixelRatio||1,2);
+  if(stale||!canvas.isConnected)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const eco=ecoMap11(),d=Math.min(window.devicePixelRatio||1,eco?1.25:2);
   if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);}
   scale=Math.min(W/67,H/48)*camera.z;
   const lo=world(0,H),hi=world(W,0),b=[lo[0]*1e4,lo[1]*1e4,hi[0]*1e4,hi[1]*1e4];
-  const pad=96,ready=Boolean(overviewImage.naturalWidth);
+  const pad=eco?54:78,ready=Boolean(overviewImage.naturalWidth);
   const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('');
   let dx=base?(base.lon-camera.lon)*scale:0,dy=base?(camera.lat-base.lat)*scale*1.25:0;
-  if(!base||base.visibility!==visibility||base.scale!==scale||base.W!==W||base.H!==H||base.d!==d||base.ready!==ready||Math.abs(dx)>pad-2||Math.abs(dy)>pad-2){
+  const factor=scale/(base?.scale||scale);
+  // During pinch/wheel gestures reuse the previous raster only while it
+  // covers the viewport. A final frame always redraws the exact zoom tier.
+  const reuse=gesturing&&base&&base.ready===ready&&base.W===W&&base.H===H&&base.d===d&&base.visibility===visibility&&
+    factor>=.86&&factor<=2.6&&Math.abs(dx)+W/2+1<(W/2+pad)*factor&&Math.abs(dy)+H/2+1<(H/2+pad)*factor;
+  if(!reuse&&(!base||base.visibility!==visibility||base.scale!==scale||base.W!==W||base.H!==H||base.d!==d||base.ready!==ready||Math.abs(dx)>pad-2||Math.abs(dy)>pad-2)){
    base={lon:camera.lon,lat:camera.lat,scale,W,H,d,ready,visibility};dx=dy=0;
    buffer.width=Math.ceil((W+2*pad)*d);buffer.height=Math.ceil((H+2*pad)*d);
    ctx=buffer.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
@@ -143,7 +215,7 @@ function mountMap(canvas){
     if(image){
      ctx.save();ctx.translate(70,56);ctx.scale(1/30,-1/37.5);
      ctx.imageSmoothingQuality='high';
-     if(camera.z<2.5){
+     if(camera.z<2.5&&!eco){
       ctx.shadowColor='#58d7ff96';
       ctx.shadowBlur=3*d;
       ctx.drawImage(image,0,0);
@@ -156,26 +228,27 @@ function mountMap(canvas){
    }
    if(camera.z>=8){
     const area=[left[0]*1e4,left[1]*1e4,right[0]*1e4,right[1]*1e4];
-    for(const t of network.tiles){if(!intersects(area,t))continue;
-     for(const [id,path] of chunk(t).groups){
-      const k=railLayers.kinds[id];if(!railVisible(k,camera.z))continue;
-      if(k<3)layer(path,railInk[k]+'25',4.2);
+    for(const t of tileIndex11.find(area)){
+     for(const [k,path] of visiblePaths11(t,camera.z>=65&&mapLayers.sidings,eco,scale)){
+      if(!railVisible(k,camera.z))continue;
+      if(k<3&&!eco&&scale>90)layer(path,railInk[k]+'25',4.2);
       layer(path,railInk[k],k===4?.85:k===3?1.15:1.8,k===3?[5,3]:k===4?[1.8,1.8]:[]);
      }
     }
    }
   }
-  ctx=screen;ctx.setTransform(d,0,0,d,0,0);ctx.drawImage(buffer,dx-pad,dy-pad,buffer.width/d,buffer.height/d);
+  ctx=screen;ctx.setTransform(d,0,0,d,0,0);const r=scale/base.scale;
+  ctx.drawImage(buffer,W/2+dx-(W/2+pad)*r,H/2+dy-(H/2+pad)*r,buffer.width/d*r,buffer.height/d*r);
   ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,-scale*1.25);ctx.translate(-camera.lon,-camera.lat);
   ctx.save();ctx.setTransform(d,0,0,d,0,0);metroOverlay08(ctx,project,lo,hi,W,H);ctx.restore();
   const selection=picked>0?network.bounds[picked]:null;
   // Keep the footprint visible as an outer band when the selected trip follows the same rails.
   const overlap=selection||activeRun()||searchLeg;
   if(mapLayers.footprints)drawFootprints(ctx,(path,color,width,dash)=>layer(path,color==='#82529b'?'#c39afe':'#1b1c40',width+(overlap?5:0),dash));
-  if((selection||activeRun()||searchLeg)&&typeof preferences09==='object'&&preferences09.glow&&!preferences09.oled){
+  if(!eco&&(selection||activeRun()||searchLeg)&&typeof preferences09==='object'&&preferences09.glow&&!preferences09.oled){
     ctx.shadowBlur=8*d;ctx.shadowColor=selection?'#ff578e':'#35dbff';
   }
-  if(selection&&!activeRun())for(const t of network.tiles){if(intersects(b,t)&&intersects(selection,t)){const p=chunk(t).groups.get(picked);if(p){layer(p,'#2b142d',5.8);layer(p,selectionInk,3.2);}}}
+  if(selection&&!activeRun())for(const t of tileIndex11.find(b)){if(intersects(selection,t)){const p=chunk(t).groups.get(picked);if(p){layer(p,'#2b142d',5.8);layer(p,selectionInk,3.2);}}}
   drawServiceTrack(ctx,layer);drawSearchLeg(ctx,layer);
   ctx.restore();const taken=[];ctx.font='600 11px system-ui';ctx.textBaseline='middle';
   for(const [name,x,y] of (camera.z>=13||activeRun()||searchLeg?[]:places)){
@@ -200,6 +273,9 @@ function mountMap(canvas){
  }
  function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
  function zoom(n,x=W/2,y=H/2){
+  if(ptr.size>=2||wheel){
+   gesturing=true;clearTimeout(settle);settle=setTimeout(()=>{gesturing=false;draw();},105);
+  }
   const a=world(x,y);
   camera.z=Math.min(1400,Math.max(1,camera.z*n));
   scale=Math.min(W/67,H/48)*camera.z;
@@ -211,7 +287,7 @@ function mountMap(canvas){
  function pick(x,y){const near=(mapLayers.stations?stationsOnScreen:[]).map(m=>[Math.hypot(m.x-x,m.y-y),m]).filter(([d])=>d<10).sort((a,b)=>a[0]-b[0]);if(near.length&&near[0][1].special){selectedStop=near[0][1].name;nearbyOptions=[];nearbyStation=null;updateMapCard();draw();return;}
   searchLeg=null;const minDist=new Map();
   const [a,c]=world(x,y),r=11/scale,b=[(a-r)*1e4,(c-r)*1e4,(a+r)*1e4,(c+r)*1e4];let best=r*r,hit=-1;
-  for(const t of network.tiles){if(!intersects(b,t))continue;for(const [id,pts] of chunk(t).paths){if(!railVisible(railLayers.kinds[id],camera.z))continue;for(let i=2;i<pts.length;i+=2){let x1=pts[i-2]/1e4-a,y1=(pts[i-1]/1e4-c)*1.25,dx=(pts[i]-pts[i-2])/1e4,dy=(pts[i+1]-pts[i-1])/1e4*1.25;let u=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/(dx*dx+dy*dy||1)));let dist=(x1+u*dx)**2+(y1+u*dy)**2;if(dist<=r*r&&dist<(minDist.get(id)??Infinity))minDist.set(id,dist);if(dist<best){best=dist;hit=id;}}}}
+  for(const t of tileIndex11.find(b)){for(const [id,pts] of chunk(t).paths){if(!railVisible(railLayers.kinds[id],camera.z))continue;for(let i=2;i<pts.length;i+=2){let x1=pts[i-2]/1e4-a,y1=(pts[i-1]/1e4-c)*1.25,dx=(pts[i]-pts[i-2])/1e4,dy=(pts[i+1]-pts[i-1])/1e4*1.25;let u=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/(dx*dx+dy*dy||1)));let dist=(x1+u*dx)**2+(y1+u*dy)**2;if(dist<=r*r&&dist<(minDist.get(id)??Infinity))minDist.set(id,dist);if(dist<best){best=dist;hit=id;}}}}
   nearbyOptions=[...minDist].filter(([id])=>id>0).sort((v,u)=>v[1]-u[1]).slice(0,3).map(([id])=>id);
   nearbyStation=near.length?near[0][1]:null;
   if(nearbyOptions.length>=2 || nearbyOptions.length&&nearbyStation){updateMapCard();draw();return;}
@@ -223,7 +299,7 @@ function mountMap(canvas){
   if(ptr.size===2){const other=[...ptr].find(([k])=>k!==e.pointerId)[1];zoom(Math.hypot(p[0]-other[0],p[1]-other[1])/Math.max(1,Math.hypot(old[0]-other[0],old[1]-other[1])),(other[0]+p[0])/2,(other[1]+p[1])/2);}
   else{if(Math.hypot(p[0]-start[0],p[1]-start[1])>3)moved=true;camera.lon=Math.max(69,Math.min(139,camera.lon-(p[0]-old[0])/scale));camera.lat=Math.max(12,Math.min(56,camera.lat+(p[1]-old[1])/scale/1.25));draw();}};
  canvas.onpointerup=e=>{ptr.delete(e.pointerId);if(!moved)pick(...point(e));};canvas.onpointercancel=e=>ptr.delete(e.pointerId);
- canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.4:1/1.4,...point(e));};
+ canvas.onwheel=e=>{e.preventDefault();wheel=true;zoom(e.deltaY<0?1.4:1/1.4,...point(e));wheel=false;};
  const clock08=setInterval(()=>{if(!document.hidden&&activeRun())draw();},30000);
  const detachSheet=mountRailSheet(canvas.closest('.railFrame'));const ob=new ResizeObserver(draw);ob.observe(canvas);overviewImage.onload=draw;paint();
  return {draw,zoom,fit(b){
@@ -246,7 +322,7 @@ function mountMap(canvas){
  },dispose(){
   stale=true;
   if(overviewImage.onload===draw)overviewImage.onload=null;
-  clearInterval(clock08);detachSheet();
+  clearTimeout(settle);clearInterval(clock08);detachSheet();
   ob.disconnect();
   cancelAnimationFrame(raf);
   buffer.width=buffer.height=0;

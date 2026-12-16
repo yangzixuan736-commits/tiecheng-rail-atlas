@@ -32,7 +32,7 @@ function serviceMargin(c) {
   const n=c.marginMinutes;
   return n===null?'未设到达时限':n===0?'正好按时到达':n>0?'提前 '+n+' 分钟':'超出 '+(-n)+' 分钟';
 }
-const comparisonOrders={arr:'最早到达',duration:'用时最短',dep:'最早出发'};
+const comparisonOrders={arr:'最早到达',duration:'用时最短',dep:'最早出发',cheap:'最低价',value:'性价比'};
 let compareSelection={};
 function comparisonView(t,rows) {
   const key=JSON.stringify([t.day,stationName(t.from||''),stationName(t.to||''),t.deadline||'',rows.map(c=>[c.date,c.code])]);
@@ -44,6 +44,10 @@ function comparisonView(t,rows) {
   const visible=rows.filter(c=>!state.onTime||c.marginMinutes>=0);
   if(state.order==='duration')visible.sort((a,b)=>a.durationMinutes-b.durationMinutes);
   if(state.order==='dep')visible.sort((a,b)=>a.dep.localeCompare(b.dep));
+  if(['cheap','value'].includes(state.order)){
+    const score=c=>(c.price?.[0]||Infinity)+(state.order==='value'?5*c.durationMinutes:0);
+    visible.sort((x,y)=>score(x)-score(y)||x.durationMinutes-y.durationMinutes);
+  }
   // Automatic choices follow the sort. Keep explicit picks even when temporarily hidden.
   let selected=state.codes?visible.filter(c=>state.codes.includes(c.code)):[];
   if(!selected.length) {
@@ -127,7 +131,8 @@ function chooseCompareColumn(el) {
 }
 function comparisonContents(rows,historical,t) {
   const {visible,selected}=comparisonView(t,rows),codes=selected.map(c=>c.code);
-  const order=Object.entries(comparisonOrders).map(([value,label])=>
+  const quoted=rows.some(c=>c.price?.[0]);
+  const order=Object.entries(comparisonOrders).filter(([value])=>quoted||!['cheap','value'].includes(value)).map(([value,label])=>
     '<button type="button" data-control="'+value+'" value="'+value+'" aria-pressed="'+(compareSelection.order===value)+'" onclick="updateComparison(this,\'order\')">'+label+'</button>'
   ).join('');
   const timed=serviceMinutes(t.deadline)!==null;
@@ -136,6 +141,7 @@ function comparisonContents(rows,historical,t) {
     'onchange="updateComparison(this,\'filter\')">只看按时到达</label>':'';
   const status=onTime?'符合时限 '+visible.length+' / '+rows.length+' 趟':(historical?'历史参考 ':'已核对 ')+rows.length+' 趟';
   const controls=(rows.length>1?'<div role="group" aria-label="车次排序" class="cmpSort">'+order+'</div>':'')+
+    (quoted&&['cheap','value'].includes(compareSelection.order)?'<small class="pfNote">按二等座参考价排序，性价比按每小时 30 元加计时间成本。缺价排后。</small>':'')+
     '<div class="cmpFilterRow"><span role="status">'+status+'</span>'+toggle+'</div>';
   if(!visible.length) {
     return controls+'<div class="cmpEmpty">没有能在 '+esc(t.deadline)+' 前或准时到达的车次。'+
@@ -171,11 +177,11 @@ function diagnoseServiceQuery(t,ev=serviceEvidence(t)) {
     }
   } else if(!onDate.length) {
     reason='date';summary='所选日期未收录';
-    message=t.day+' 尚无已收录时刻，请到 12306 查询该日开行情况。';
+    message=t.day+' 尚无已核实的 12306 时刻，请到 12306 查询该日开行情况。';
   } else if(!onDate.some(covers)) {
     reason='outside';summary='区间超出当日收录线路';
     const missing=[from,to].filter(n=>!onDate.some(r=>via(r).includes(n)));
-    message=missing.length?missing.join('、')+' 不在当日已收录车次的线路范围内。':'当日已收录的单趟线路未覆盖这两个站。';
+    message=missing.length?missing.join('、')+' 不在当日已核实的 12306 时刻范围内。':'当日已核实的 12306 单趟时刻未覆盖这两个站。';
   } else if(!direction.length) {
     reason='direction';summary='该方向未收录';
     message='当日资料仅覆盖相反方向，缺少 '+from+' → '+to+' 的同向车次。';
@@ -195,7 +201,7 @@ function diagnoseServiceQuery(t,ev=serviceEvidence(t)) {
     const selected=ev.confirmed.find(c=>c.code===code);
     if(selected.marginMinutes<0&&reason!=='late')intent='意向车次 '+code+' 晚 '+(-selected.marginMinutes)+' 分钟。';
   } else if(code && onDate.length) {
-    if(!requested) intent='意向车次 '+code+' 未收录该日时刻。';
+    if(!requested) intent='本机未收录意向车次 '+code+' 当日经 12306 核实的时刻。';
     else if(!covers(requested)) intent='意向车次 '+code+' 的线路未覆盖所选区间。';
     else if(!forward(requested)) intent='意向车次 '+code+' 从 '+requested.stops[0].name+' 开往 '+requested.stops.at(-1).name+'，与所选方向相反。';
     else if(nonStops(requested).length) intent='意向车次 '+code+' 通过 '+nonStops(requested).join('、')+'，该车在通过站不办理上下客。';

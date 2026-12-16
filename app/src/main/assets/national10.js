@@ -196,7 +196,7 @@ const railFeed10=(()=>{
       }
       return out;
     }
-    return {info,count,legs,stations:Array.from(index.keys()),cities:{},points,telecodes,hasDay:day=>count(day)>0};
+    return {data,info,count,legs,stations:Array.from(index.keys()),cities:{},points,telecodes,hasDay:day=>count(day)>0};
   }
   return {create,fromCSV};
 })();

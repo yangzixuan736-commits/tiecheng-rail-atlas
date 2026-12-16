@@ -97,6 +97,7 @@ const rail10=(()=>{
    index.set(day,data);return data;
  }
  const route=(day,a,b)=>byDay(day).routes.get(a+'/'+b)||[];
+ const dated11=day=>byDay(day).all.values();
  async function get(day,a,b){
    if(!active(day))throw Error('请选择今天至 '+offsetDate(14)+' 的日期');
    const f=codeOf(a),g=codeOf(b);
@@ -181,6 +182,6 @@ const rail10=(()=>{
  function priceText(l,seat){
    return seats.map((s,i)=>(seat===undefined||Number(seat)===i)&&fare(l,i)?s+' ¥'+fare(l,i):'').filter(Boolean).join(' · ');
  }
- return {decode,valid,active,city,names,station,codeOf,normalize,legs,route,service,get,clear,priceText,seats,fare,sum,db,live,terminals};
+ return {decode,valid,active,city,names,station,codeOf,normalize,legs,route,service,get,clear,priceText,seats,fare,sum,db,live,terminals,dated11};
 })();
 

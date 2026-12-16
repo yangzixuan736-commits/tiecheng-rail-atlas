@@ -157,15 +157,18 @@ function openSeat08(value=''){
 }
 function weatherStops08(t){
   const card=daybookDefaults(t),stops=legStops08(t,card);
+  if(!stops.length&&typeof tripStops11==='function')stops.push(...tripStops11(t,card));
   const names=stops.length?stops.map(x=>x.name):[t.from,t.to];
   return names.map((name,i)=>{
     const station=stationBook[stationIndex.get(officialName(name))];
-    return {name,day:i===names.length-1?card.arrDay||t.day:t.day,x:station?.[3],y:station?.[4]};
+    const loc=typeof national10==='object'?national10.points[officialName(name)]:null;
+    return {name,day:i===0?t.day:stops[i]?.arrDay||(i===names.length-1?card.arrDay||t.day:t.day),x:station?.[3]||loc?.[0],y:station?.[4]||loc?.[1]};
   });
 }
 function weatherName08(code){
   if(code===0)return '晴';
   if([1,2,3].includes(code))return ['','晴间多云','多云','阴'][code];
+  if(code==null)return '暂无天气';
   if([45,48].includes(code))return '雾';
   if(code>=95)return '雷暴';
   if([71,73,75,77,85,86].includes(code))return '降雪';
@@ -174,10 +177,10 @@ function weatherName08(code){
 function openWeather08(t){
   const stops=weatherStops08(t),points=stops.filter(p=>p.x&&p.y&&p.day>=offsetDate(0)&&p.day<=offsetDate(15));
   const d=toolDialog08('沿途天气',`<p>${esc(t.day)} · ${esc(t.train||'出行两端')}</p>
-    <p class="help">按已核对的当日停站或行程两端查询。点击后仅发送车站坐标到 Open-Meteo，不发送车票、姓名或座位。</p>
+    <p class="help">按车次停站、匹配的计划或行程两端查询。风险提示来自天气预报，不代表官方预警或停运。点击后仅发送车站坐标到 Open-Meteo，不发送车票、姓名或座位。</p>
     <button class="primary wide" ${points.length?'':'disabled'}>联网查询天气</button>
     <div id="wx08">${stops.map((p,i)=>`<div class="row item08"><b>${esc(p.name)}</b><span>${!p.x?'暂无坐标':points.includes(p)?'待查询':'不在预报范围'}</span></div>`).join('')}</div>
-    <p class="help">${sourceLink('https://open-meteo.com/','Open-Meteo')} · CC BY 4.0 · 北京时间各日预报，临近出行请复核。</p>`,'weather08');
+    <p class="help">${sourceLink('https://www.weather.com.cn/alarm/','中国天气网 · 台风与气象预警')}<br>${sourceLink('https://open-meteo.com/','Open-Meteo')} · CC BY 4.0 · 北京时间各日预报，临近出行请复核。</p>`,'weather08');
   const b=d.querySelector('button.primary');
   b.onclick=async()=>{
     b.disabled=true;b.textContent='正在查询…';
@@ -187,7 +190,7 @@ function openWeather08(t){
         if(!d.open)return;
         const batch=points.slice(i,i+32);
         const q=new URLSearchParams({latitude:batch.map(p=>p.y.toFixed(4)).join(','),longitude:batch.map(p=>p.x.toFixed(4)).join(','),
-          daily:'weather_code,temperature_2m_max,temperature_2m_min',timezone:'Asia/Shanghai',forecast_days:'16'});
+          daily:'weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max',wind_speed_unit:'kmh',timezone:'Asia/Shanghai',forecast_days:'16'});
         const url='https://api.open-meteo.com/v1/forecast?'+q;
         const raw=window.RailAndroid?.optionalData?JSON.parse(await native08('optionalData',url)):
           await (await fetch(url,{signal:AbortSignal.timeout(16000),redirect:'error'})).json();
@@ -196,12 +199,16 @@ function openWeather08(t){
         rows.push(...values);
       }
       if(rows.length!==points.length||!rows[0]?.daily?.time)throw Error('no result');
-      const labels=d.querySelectorAll('#wx08 span');
+      const labels=d.querySelectorAll('#wx08 span'),risks=[];
       points.forEach((p,i)=>{
         const day=rows[i].daily,n=day?.time.indexOf(p.day),a=day?.temperature_2m_min[n],z=day?.temperature_2m_max[n];
+        const warning=n>=0&&typeof wxRisk11==='function'?wxRisk11(day.weather_code[n],a,z,day.wind_speed_10m_max?.[n]):'';
+        if(warning)risks.push(p.day.slice(5)+' '+p.name+' · '+warning);
         labels[stops.indexOf(p)].textContent=n>=0&&Number.isFinite(a)&&Number.isFinite(z)?
           p.day.slice(5)+' '+weatherName08(day.weather_code[n])+' '+Math.round(a)+'～'+Math.round(z)+'°C':'暂无预报';
       });
+      d.querySelector('.wx11')?.remove();
+      if(risks.length)b.insertAdjacentHTML('afterend','<div class="warn11 wx11" role="alert"><b>沿途天气风险</b>'+risks.map(esc).join('、')+'。预留接驳时间，出行前查看 '+sourceLink('https://www.weather.com.cn/alarm/','中国天气网预警')+'。</div>');
       b.textContent='刷新预报';
     }catch{b.textContent='未能取得天气，点此重试';}finally{b.disabled=false;}
   };
@@ -209,5 +216,5 @@ function openWeather08(t){
 function cardTools08(t){
   return `<div class="cardTools08"><button onclick="openWeather08(record.find(t=>t.id===${+t.id}))">沿途天气</button>
   <button onclick="openSeat08(this.dataset.seat)" data-seat="${esc(t.card?.seat||'')}">座位图</button>
-  <button onclick="openTrainPosition08(${+t.id})">列车位置</button></div>${expenseButton(t)}`;
+  <button onclick="openTrainPosition08(${+t.id})">列车位置</button><button onclick="openLeave11(${+t.id})">出门时间</button></div>${expenseButton(t)}`;
 }

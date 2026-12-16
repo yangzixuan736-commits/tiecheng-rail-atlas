@@ -19,6 +19,7 @@ function openMuseum08(initial){
  let left=Math.max(0,stock.findIndex(a=>a[0]===initial)),right=left===1?0:1,mode='car',yaw=-.91,pitch=.2,zoom=1;
  let running='',frame=0,elapsed=0,last=0,paused=false,door=0,shift=0,closed=false;
  const textures=new Map();
+ let spread=0,lamp=0;
  const texture=i=>{
    if(i>3)return;
    if(!textures.has(i)){
@@ -62,6 +63,14 @@ function openMuseum08(initial){
     ${inside||duo?'':`<div class="m8Motion"><button data-act="motion">运行与进站</button><button data-act="door">开关门</button><button data-act="stop">复位</button></div><div class="m8Status" aria-live="polite">动画演示 · 非实时运行</div>`}
     ${inside?'<div class="m8Info"><b>'+coach[cabin]+' · 结构示意</b><p>'+['前窗下方布置操纵台与仪表，侧面为观察窗。','独立座椅间留出较大间距，部分车型提供可调腿托。','过道两侧各两席，靠窗席位通常为 A、F。','常见动车组座椅为 A、B、C 与 D、F，过道位于 C 与 D 之间。'][cabin]+'</p></div>':'<div class="m8Columns '+(duo?'m8Pair':'')+'">'+data(left)+(duo?data(right):'')+'</div>'}
     <p class="m8Fine">外形、比例、车内布局和动画均为教学示意。内饰展示动车组常见结构，老式机车与客车的组合仅演示牵引关系。参数按代表型号列出，实际车型可能有差异。</p></div>`;
+   if(mode==='car'&&left<4&&!running){
+     const controls=document.createElement('div');
+     controls.className='grid08 m8Part11';
+     controls.innerHTML=`<label>部件分离<input type="range" min="0" max="100" value="${spread*100}" aria-label="分离车体、车门和转向架"></label><label>灯光方向<input type="range" min="-100" max="100" value="${lamp*100}" aria-label="灯光方向"></label><small>拖动滑杆查看车体、车门和转向架的相对位置，间隔为教学示意。</small>`;
+     d.querySelector('.m8Control').after(controls);
+     controls.oninput=()=>{const inputs=controls.querySelectorAll('input');spread=inputs[0].valueAsNumber/100;lamp=inputs[1].valueAsNumber/100;requestDraw();};
+     controls.onchange=e=>e.stopPropagation();
+   }
    for(const canvas of d.querySelectorAll('canvas')){
      let drag;
      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId];};
@@ -76,7 +85,7 @@ function openMuseum08(initial){
    d.scrollTop=0;requestDraw();
  }
  function reset(){
-   running='';paused=false;elapsed=last=shift=door=0;zoom=1;
+   running='';paused=false;elapsed=last=shift=door=spread=lamp=0;zoom=1;
    yaw=mode==='inside'?(cabin?-.58:-1.25):mode==='all'?-.25:mode==='compare'?-1.03:-.91;
    pitch=mode==='inside'?.46:mode==='all'?.16:.2;
  }
@@ -137,7 +146,7 @@ function openMuseum08(initial){
  function paint(canvas,id){
    const cw=canvas.clientWidth,ch=canvas.clientHeight;
    if(!cw||!ch)return;
-   const factor=Math.min(Math.max(1.6,devicePixelRatio||1),running?1.05:1.8,940/cw);
+   const factor=Math.min(Math.max(1.6,devicePixelRatio||1),running?1.05:1.8,940/cw,document.body.classList.contains('eco11')?1:2);
    const w=Math.round(cw*factor),h=Math.round(ch*factor);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
    const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),rgba=img.data,zbuf=new Float32Array(w*h);
@@ -148,10 +157,10 @@ function openMuseum08(initial){
    const nearDoor=running==='door';
    const center=inside?0:all?(cars-1)*6.1:nearDoor?(modern?-2.5:id===7?-5:7):modern?-3.5:id===4?.2:0;
    const length=inside?6:all?cars*12.2:nearDoor?4:modern?6.8:13;
-   const height=inside?3.7:all?3:nearDoor?2.3:modern?2.4:3.1;
+   const height=inside?3.7:all?3:nearDoor?2.3:modern?2.4+spread*2:3.1;
    const depth=all?215:inside?14:modern?11:23;
    const scale=zoom*Math.min(w*.9/(length*Math.abs(cy)+(inside?3.6:2.25)*Math.abs(sy)),h*.77/(height+Math.abs(sy*sp)*length*.72));
-   const focus=inside?1.2:modern?.98:1.05;
+   const focus=inside?1.2:modern?.98+spread*.66:1.05;
    function project(x,y,z,u=0,v=0,light=1){
      x-=center;y-=focus;
      const k=x*sy+z*cy;
@@ -252,10 +261,10 @@ function openMuseum08(initial){
          const y=(top+bottom)*.5+signed(Math.cos(angle),.87-.19*blend)*(top-bottom)*.5;
          const z=signed(Math.sin(angle),.94-.34*blend)*r;
          const px=X(u);
-         ring.push(project(px,y,z,(u+6.1)/12*2047,i/count*511,.84+.16*Math.cos(angle-.36)));
+         ring.push(project(px,y+spread*1.32,z,(u+6.1)/12*2047,i/count*511,.86+.22*Math.cos(angle-.36-lamp*2)));
          if(!i)continue;
          if(previous)quad(previous[i-1],previous[i],ring[i],ring[i-1],null);
-         if(!j||j===sections.length-1)tri(project(px,(top+bottom)/2,0),ring[i],ring[i-1],j?0x718392:0xbec7ce);
+         if(!j||j===sections.length-1)tri(project(px,(top+bottom)/2+spread*1.32,0),ring[i],ring[i-1],j?0x718392:0xbec7ce);
        }
        previous=ring;
      }
@@ -265,8 +274,8 @@ function openMuseum08(initial){
    }
    function slidingDoor(x,half,color,width){
      for(const sign of [-1,1]){
-       const outside=sign*half;
-       const add=(d,y,offset,length,height,col)=>box(x+d,y,outside+sign*offset-.008,length,height,.016,col);
+       const outside=sign*(half+spread*.96);
+       const add=(d,y,offset,length,height,col)=>box(x+d,y+spread*1.32,outside+sign*offset-.008,length,height,.016,col);
        add(-.02,.46,.012,width+.04,1.04,0x273a48);
        add(.015,.48,.022,width-.03,.08,0xfbd178);
        add(.015,1.34,.021,width-.03,.12,0xb2d8e4);
