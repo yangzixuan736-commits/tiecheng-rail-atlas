@@ -1,4 +1,4 @@
-// Only manually checked arrival offsets. Never reschedule an alarm or invent a live status.
+// Only manually checked arrival offsets. Plan alarms are kept; extra reminders require confirmation.
 function openDelay15(id){
  const key='tc-punctual15',official='https://kyfw.12306.cn/otn/view/onTimeOrLate.html';
  const stamp=x=>new Date(x+28800000).toISOString().slice(0,16).replace('T',' ');
@@ -39,7 +39,7 @@ function openDelay15(id){
     <label>到站晚点（分）<input type="number" name="delta" min="0" max="1440" step="1" required inputmode="numeric" placeholder="正点填 0"></label>
     <label>核对渠道<select name="source" required><option value="">请选择</option>${sources.map((s,i)=>`<option value="${i}">${s}</option>`).join('')}</select></label></div>
     <label>实际核对时间 · 北京时间<input name="checked" type="datetime-local"></label>
-    <small>时间留空按保存时刻记录。仅保留每张卡最近一次手动核对，改签后需重新核对。原时刻和已设置的提醒都保持不变。</small>
+    <small>时间留空按保存时刻记录。仅保留每张卡最近一次手动核对，改签后需重新核对。原计划提醒保留。重新记录会取消上次追加的预计到站提醒，需要重新确认。</small>
     <button class="primary wide">记录这次核对</button><small role="status" data-answer></small></form><div data-next></div>`;
    const f=q('form');
    f.onsubmit=e=>{
@@ -54,7 +54,7 @@ function openDelay15(id){
      try{
        const rows=[...read().filter(r=>ids.has(r.key)),row];
        localStorage.setItem(key,JSON.stringify(checkBackupPrivacy(rows)));f.reset();
-       refresh();window.dispatchEvent(new Event('delay16'));status.textContent='已保存在本机，提醒不变。';head.scrollIntoView({block:'center'});
+       window.dispatchEvent(new Event('delay16'));refresh();status.textContent='已保存在本机，保留计划提醒。';head.scrollIntoView({block:'center'});
      }catch{status.textContent='保存失败，请检查隐私字段和存储空间。';}
    };
    refresh();
@@ -67,14 +67,16 @@ function openDelay15(id){
    const age=chosen?Math.floor((Date.now()-chosen.at)/60000):0;
    head.innerHTML=`<div class="split12"><b>${esc(t.train)} · ${esc(stationName(t.to))}站</b><span>${chosen?'手动记录':'待核对'}</span></div>
     <strong>${chosen?chosen.delay?'晚点 '+chosen.delay+' 分钟':'正点':'尚无核对记录'}</strong>
-    <p>${Number.isFinite(eta)?'计划到达 '+stamp(eta)+(chosen?'<br>预计到达 '+stamp(eta+chosen.delay*60000):''):'请在乘车卡补齐到达时间'}</p>
+    <p>${Number.isFinite(eta)?'计划到达 '+stamp(eta)+(chosen&&age<180?'<br>预计到达 '+stamp(eta+chosen.delay*60000):''):'请在乘车卡补齐到达时间'}</p>
     ${chosen?'<small>'+sources[chosen.source]+' · '+stamp(chosen.at)+' 核对</small>':''}
+    ${reliable17.reminderPreview(t)}
+    ${chosen?'<div class="grid12"><button data-undo17>撤回本次记录</button><button data-share17>接站说明</button></div>':''}
     ${age>=15?'<small class="warnD12">距上次核对已有 '+age+' 分钟，建议再次查询。</small>':''}`;
-   q('[data-next]').innerHTML=chosen&&Number.isFinite(eta)?`<section class="card12"><b>按这次记录试算</b>
+   q('[data-next]').innerHTML=chosen&&age<180&&Number.isFinite(eta)?`<section class="card12"><b>按这次记录试算</b>
     <p>${next?'下一段 '+esc(next.train)+' · '+esc(next.from)+' 发车':'末班地铁按行程最后一站核对'}</p>
     ${next?'<button data-nextstep>代入换乘倒计时</button>':''}
     <button data-timeline>代入时间轴与末班风险</button>
-    <small>只代入当前区段的到达晚点。仍需选择地铁方向，后段列车按原计划计算。</small></section>`:'';
+    <small>逐段采用有效的到达晚点。后段发车按原计划计算，请核实地铁方向。</small></section>`:'';
  }
  const apply=(f,k,v)=>{const x=f?.elements[k];if(!x)return;x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));};
  root.onclick=async e=>{
@@ -88,12 +90,27 @@ function openDelay15(id){
        note.textContent='已复制 '+s;
      }catch{x.select();note.textContent='请长按上方文字复制。';}
    }
+   if(b.hasAttribute('data-share17')){if(current())reliable17.pickup(t);return;}
+   if(b.hasAttribute('data-adjust17')){
+     const on=b.dataset.adjust17==='1';
+     note.textContent=reliable17.adjust(t,on,chosen)?(on?'请核对系统通知状态。':'已撤回追加提醒，原提醒保留。'):'记录变化或已过时，请重新核对。';
+     refresh();return;
+   }
+   if(b.hasAttribute('data-undo17')){
+     if(!current()||!chosen)return;
+     try{
+       const list=read().filter(r=>r.key!==signature||r.at!==chosen.at);
+       localStorage.setItem(key,JSON.stringify(list));window.dispatchEvent(new Event('delay16'));refresh();
+       note.textContent='已撤回核对记录和追加提醒，原提醒保留。';
+     }catch{note.textContent='撤回失败，请检查本机存储。';}
+     return;
+   }
    if(b.hasAttribute('data-clear')){
      try{localStorage.removeItem(key);refresh();window.dispatchEvent(new Event('delay16'));note.textContent='本机核对记录已清除。';}catch{note.textContent='清除失败，请检查存储权限。';}
    }
    if(b.hasAttribute('data-go')){closeRailDialog(d);go('plan');return;}
    if(!b.matches('[data-nextstep],[data-timeline]'))return;
-   if(!current()||!chosen||!read().some(r=>r.key===signature&&r.at===chosen.at&&r.delay===chosen.delay)){
+   if(!current()||!chosen||Date.now()-chosen.at>=10800000||!read().some(r=>r.key===signature&&r.at===chosen.at&&r.delay===chosen.delay)){
      note.textContent='记录有变化，请重新打开。';return;
    }
    if(b.hasAttribute('data-nextstep')){

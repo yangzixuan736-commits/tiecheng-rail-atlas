@@ -123,7 +123,7 @@ const optional12=(()=>{
    const restore=()=>update(()=>storage('get'),true);
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});else restore();
  }
- return {open,available:!!manifest};
+ return {open,available:!!manifest,fine};
 })();
 function optionalReady12(){return optional12.available;}
 function openOptional12(){optional12.open();}

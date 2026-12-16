@@ -77,11 +77,13 @@ const journey12=(()=>{
    const d=toolDialog08('长辈接送卡','<section class="mod12"><div class="grid08"><button>去送站</button><button>去接站</button></div><div class="big12"></div><small>不含座位和身份证信息。接送时间与出入口请在出发前核实。</small><button class="primary wide">分享接送说明</button></section>','family12');
    const btns=d.querySelectorAll('.grid08 button');
    function show(arr){
-     const station=arr?t.to:t.from,day=arr?c.arrDay:t.day,time=arr?c.arr:c.dep,verb=arr?'计划到达':'计划出发';
+     const change=arr&&reliable17.info(t,c);
+     const station=arr?t.to:t.from,day=arr?change.day||c.arrDay:t.day,time=arr?change.time||c.arr:c.dep,verb=arr?change.late?'按手动晚点预计到达':'计划到达':'计划出发';
      btns.forEach((b,i)=>b.setAttribute('aria-pressed',i===+arr));
      d.querySelector('.big12').innerHTML=`<div>${esc(day||'日期待核对')}<br>${esc(t.train||'车次待核对')}　${verb}</div><h2>${esc(station)}站</h2><strong>${esc(time||'时间待核对')}</strong>${stationWarning11(station)}${sourceLink(amapSearch(station+'站',rail10.city(station)),'地图找站')}`;
      const b=d.querySelector('.primary');b.disabled=!time;
      b.onclick=async()=>{
+       if(arr&&change.eta!==reliable17.info(t).eta){show(true);return msg('时间已更新，请再次核对');}
        const text=[arr?'接站':'送站',station+'站',day,t.train,verb+' '+time,'请看准车站全名，临时变化以车站公告为准。'].join('\n');
        if(window.RailAndroid?.shareCard)return RailAndroid.shareCard(text);
        try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);msg('已复制');}}catch(e){if(e.name!=='AbortError')d.querySelector('small').textContent=text;}
@@ -102,7 +104,7 @@ const journey12=(()=>{
    if(c.arr&&c.arrDay){
      const list=Care09.schedule(gateway08(t.to));
      for(const v of list.slice(0,5)){
-       const slack=serviceMinutes(v.last)+1440*(Number(v.after)-Number(c.arr<'04:00'))-serviceMinutes(c.arr)-20;
+       const slack=serviceMinutes(v.last)+1440*(Number(v.after)-Number(c.arr<'04:00'))-serviceMinutes(c.arr)-20-reliable17.info(t,c).late;
        result.push(v.label+' 往'+v.to+' · 常规末班 '+v.last+'，预留 20 分钟后'+(slack<0?'差 '+(-slack):'余 '+slack)+' 分钟');
      }
      if(!list.length)result.push('暂无本站对应方向的末班资料，请在末班地铁页手动核对。');
@@ -122,7 +124,7 @@ const journey12=(()=>{
    const id=+t.id;
    return `<div class="grid08 deck12"><button onclick="sun12.open(${id})">防晒选座</button><button onclick="journey12.check(${id})">出行体检</button></div>
    <details class="diaryDetails"><summary>日历、接送、睡眠与应急</summary><div class="grid08 deck12">
-    ${[['加入日历','journey12.calendar'],['长辈接送','journey12.elder'],['睡眠乘车','journey12.sleep'],['错过列车','openRescue12'],['全程费用','openCost12'],['通勤助手','openCommute12'],['行李寄存','openStorage12'],['车窗讲解','adviser12.scenery']].map(([s,fn])=>'<button onclick="'+fn+'('+id+')">'+s+'</button>').join('')}
+    ${[['异常监测','reliable17.open'],['锁屏行程','reliable17.live'],['加入日历','journey12.calendar'],['长辈接送','journey12.elder'],['睡眠乘车','journey12.sleep'],['错过列车','openRescue12'],['全程费用','openCost12'],['通勤助手','openCommute12'],['行李寄存','openStorage12'],['车窗讲解','adviser12.scenery']].map(([s,fn])=>'<button onclick="'+fn+'('+id+')">'+s+'</button>').join('')}
    </div></details>`;
  }
  return {calendarFile,calendar,health,elder,sleep,buttons,audit,check};

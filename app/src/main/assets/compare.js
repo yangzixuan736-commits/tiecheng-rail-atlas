@@ -176,8 +176,8 @@ function diagnoseServiceQuery(t,ev=serviceEvidence(t)) {
       reason='late';summary='收录车次均超过到达时限';message='最早到达 '+ev.confirmed[0].arr+'，晚 '+(-ev.confirmed[0].marginMinutes)+' 分钟。';
     }
   } else if(!onDate.length) {
-    reason='date';summary='所选日期未收录';
-    message=t.day+' 尚无已核实的 12306 时刻，请到 12306 查询该日开行情况。';
+    reason='date';summary='当日未收录核实时刻';
+    message=t.day+' 无对应的 12306 核实记录。资料缺失或计划调整均有可能，不能据此判断停运，请查 12306。';
   } else if(!onDate.some(covers)) {
     reason='outside';summary='区间超出当日收录线路';
     const missing=[from,to].filter(n=>!onDate.some(r=>via(r).includes(n)));

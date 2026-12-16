@@ -24,10 +24,10 @@ shortcuts09.push(['date','一日往返','openDay13(question)'],['swap','换乘�
 function pref09(name,init){
  try{return JSON.parse(localStorage.getItem(name))||init;}catch{return init;}
 }
-const defaults09=()=>({theme:'blue',smart16:true,eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
+const defaults09=()=>({theme:'galaxy',smart16:true,eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
 function getSettings09(){
  const v=pref09('tc-style09',{}),p=defaults09();
- if(['blue','silver','green','purple','red','dawn','ice','neon','aurora','titan','carbon'].includes(v.theme))p.theme=v.theme;
+ if(['blue','silver','green','purple','red','dawn','ice','neon','aurora','titan','carbon','galaxy','sundown','polar'].includes(v.theme))p.theme=v.theme;
  for(const k of ['large','oled','glow','motion','haptic','eco','automatic','solar15','learn15','smart16'])if(typeof v[k]==='boolean')p[k]=v[k];
  if(Array.isArray(v.slots)&&v.slots.length===4&&new Set(v.slots).size===4&&v.slots.every(i=>Number.isInteger(i)&&shortcuts09[i]))p.slots=v.slots;
  return p;
@@ -37,8 +37,8 @@ function setTheme09(p){
  const b=document.body;
  b.dataset.theme=p.oled?'black':p.solar15&&typeof peak15==='object'?peak15.theme(p):p.automatic&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: light)').matches?'silver':(p.automatic&&['silver','red','ice'].includes(p.theme)?'blue':p.theme);
  b.dataset.star=b.dataset.theme;
- if(p.automatic&&p.theme==='titan'&&b.dataset.theme==='titan')b.dataset.star='blue';
- b.dataset.theme=({aurora:'blue',titan:'silver',carbon:'blue'})[b.dataset.star]||b.dataset.star;
+ if(p.automatic&&['titan','polar'].includes(p.theme)&&b.dataset.theme===p.theme)b.dataset.star='blue';
+ b.dataset.theme=({aurora:'blue',titan:'silver',carbon:'blue',galaxy:'blue',sundown:'dawn',polar:'ice'})[b.dataset.star]||b.dataset.star;
  const autoEco=p.smart16!==false&&((navigator.deviceMemory||8)<=3||(navigator.hardwareConcurrency||8)<=4||navigator.connection?.saveData===true);
  b.classList.toggle('eco11',!!p.eco||autoEco);
  b.classList.toggle('large09',p.large);
@@ -63,7 +63,7 @@ function settings09(){
  const root=d.querySelector('.prefs09');
  function draw(){
   root.innerHTML=`<h3>列车主题</h3>
-  <div class="swatches09">${[['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹'],['aurora','深海极光'],['titan','钛金银翼'],['carbon','暗夜赤焰']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
+  <div class="swatches09">${[['galaxy','星河领航'],['sundown','落日远征'],['polar','极地银翼'],['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹'],['aurora','深海极光'],['titan','钛金银翼'],['carbon','暗夜赤焰']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
   ${[['solar15','日出日落主题','按所选出发站的日照时间切换，缺坐标时使用 06–18 时'],['learn15','常用工具优先','在本机统计工具使用次数，自动排列四个快捷位'],['automatic','跟随系统','浅色时用复兴银，深色时用已选深色主题'],['smart16','自动降低特效','低内存、四核及以下或系统节省流量时自动精简动画'],['eco','低性能模式','减轻地图和 3D 负担，关闭装饰动效'],['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['haptic','轻触反馈','安卓轻振，跟随系统触觉设置'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
   <div class="grid08"><button onclick="openData12()">数据中心</button><button onclick="journey12.health()">安卓运行检测</button></div>
   ${typeof optionalReady12==='function'&&optionalReady12()?'<button class="wide" onclick="openOptional12()">导入离线资源</button>':''}
@@ -138,7 +138,12 @@ function syncWidget09(rows){
  try{
   const p=pref09(pinKey09,{}),t=rows.find(r=>r.id===p.id&&!(typeof trips13==='object'&&trips13.closed(r)));
   if(!t&&p.id)localStorage.removeItem(pinKey09);
-  return RailAndroid.widgetCard(JSON.stringify(t?widgetRow09(t,p):{}));
+  const row=t?widgetRow09(t,p):{};
+  if(row.arr&&typeof reliable17==='object'){
+    const v=reliable17.info(t);
+    if(v.late){row.eta=v.eta;row.expires=v.expires;}
+  }
+  return RailAndroid.widgetCard(JSON.stringify(row));
  }catch{return false;}
 }
 function openWidget09(id){
@@ -148,13 +153,14 @@ function openWidget09(id){
  <p class="help">${ok?'设定一张乘车卡，在桌面显示车次、区间和北京时间倒计时。改签后会同步更新。':'请在安卓安装版里使用桌面小组件和锁屏通知。'}</p>
  <label class="prefToggle09">桌面显示我的车厢座位<input type="checkbox" name="seat" ${here&&p.seat===true?'checked':''}></label>
  <label class="prefToggle09">锁屏显示车次与区间<input type="checkbox" name="lock" ${here&&p.lock===true?'checked':''}></label>
- <p class="help">锁屏对他人可见，不展示座位。系统权限、节电和桌面设置可能影响刷新，请以票面时间为准。</p>
+ <p class="help">此处开启后将替换动态锁屏，车次与区间对他人可见，不展示座位。系统权限、节电和桌面设置可能影响刷新，请以票面时间为准。</p>
  <button class="wide primary" data-select ${!ok||!c.dep?'disabled':''}>${c.dep?(here?'更新展示':'设为展示卡'):'请先填发车时间'}</button>
- <button class="wide" data-widget ${!ok?'disabled':''}>添加安卓桌面小组件</button>
+ <button class="wide" onclick="reliable17.live(${Number(id)})">仅显示时间 · 动态锁屏设置</button><button class="wide" data-widget ${!ok?'disabled':''}>添加安卓桌面小组件</button>
  <button class="wide" data-clear ${here?'':'hidden'}>取消展示与锁屏通知</button><p role="status"></p>`,'widget09');
  const status=d.querySelector('[role=status]'),clear=d.querySelector('[data-clear]');
  function storePin(value){
   try{localStorage.setItem(pinKey09,JSON.stringify(value));}catch{status.textContent='设置保存失败，请检查本机存储。';return;}
+  if(value.lock)RailAndroid.liveJourney17?.('stop');
   status.textContent=syncWidget09(record)?(value.id?'展示卡已更新。可添加桌面组件。':'已取消展示。'):'安卓暂未确认，请重新打开铁程。';
   clear.hidden=!value.id;
   if(value.lock){

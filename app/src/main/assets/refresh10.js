@@ -3,7 +3,7 @@ const refresh10=(()=>{
  const page='https://github.com/wensimehrp/chinese-railway-gtfs/releases/latest';
  const tables={'feed_info.txt':4096,'trips.txt':1400000,'stop_times.txt':7500000,'stops.txt':400000,'calendar_dates.txt':900000};
  const fallback=national10, built=window.GTFS10;
- let busy=false,loaded=false;
+ let busy=false,loaded=false,previous='',recovery='';
  function activate(data,feed,external,restoring=false){
    // Loading a previously installed feed at startup is not a new revision.
    if(!restoring&&typeof data12==='object'){
@@ -22,17 +22,47 @@ const refresh10=(()=>{
    try{
      return await new Promise((resolve,reject)=>{
        const t=db.transaction('schedule',op==='get'?'readonly':'readwrite'),s=t.objectStore('schedule');
-       const r=op==='put'?s.put(data,1):op==='delete'?s.delete(1):s.get(1);
+       let r;
+       if(op==='put'){
+         // Rotate only the active verified feed. Both writes commit together.
+         if(loaded){s.put(window.GTFS10,2);s.put(national10.info.version,3);}
+         else {s.delete(2);s.delete(3);}
+         r=s.put(data,1);
+       }else if(op==='delete'){s.delete(2);s.delete(3);r=s.delete(1);}
+       else r=s.get(data||1);
        t.oncomplete=()=>resolve(r.result);
        t.onabort=t.onerror=()=>reject(Error('未保存'));
      });
    }finally{db.close();}
  }
- const ready=storage('get').then(data=>{
-   if(!data)return;
-   const feed=createNational10(data);
-   if(feed.info.version>=fallback.info.version&&!regression(fallback,feed))activate(data,feed,true,true);
- }).catch(()=>{});
+ function acceptable(feed){
+   return feed.info.version>=fallback.info.version&&feed.info.denseLast>=fallback.info.denseLast&&
+     feed.info.count>=5000&&feed.stations.length>=1500&&!regression(fallback,feed);
+ }
+ const ready=(async()=>{
+   try{
+     // offsetDate and the schedule change handlers are defined by later
+     // scripts. A fast database read can finish before those scripts load.
+     if(typeof document!=='undefined'&&document.readyState==='loading')
+       await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+     for(const slot of [1,2]){
+       if(slot===2&&loaded){
+         const label=await storage('get',3);
+         if(label==null)return;
+         if(typeof label==='string'&&/^\d{4}-\d\d-\d\d$/.test(label)){previous=label;return;}
+       }
+       const data=await storage('get',slot);
+       if(!data){if(slot===1)return;continue;}
+       try{
+         const feed=createNational10(data);
+         if(!acceptable(feed))throw Error('coverage');
+         if(slot===1)activate(data,feed,true,true);
+         else if(loaded)previous=feed.info.version;
+         else {activate(data,feed,true,true);recovery='当前时刻校验未通过，已回退到上一份通过校验的资料。';}
+       }catch{if(slot===1)recovery='本机更新包未通过校验，已使用内置时刻。';}
+     }
+   }catch{if(!loaded)recovery='无法读取时刻库，正在使用内置资料。';}
+ })();
  // Web edition reads only five bounded CSV records. Skip the large shape layer.
  async function unpack(file){
    if(file.size<100||file.size>165*1024*1024||!window.DecompressionStream)throw Error('zip');
@@ -101,7 +131,14 @@ const refresh10=(()=>{
    try{
      await ready;
      if(kind==='reset'){
-       await storage('delete');activate(built,fallback,false);return '已恢复内置时刻';
+       await storage('delete');previous=recovery='';activate(built,fallback,false);return '已恢复内置时刻';
+     }
+     if(kind==='rollback'&&previous){
+       const data=await storage('get',2),feed=createNational10(data);
+       if(!acceptable(feed)||feed.info.version!==previous)return '旧版时刻已不适用，已保留当前资料';
+       await storage('put',data);
+       previous=national10.info.version;recovery='';
+       activate(data,feed,true);return '已恢复上一份时刻 · '+feed.info.version;
      }
      const native=kind==='verified11';
      if(!native&&kind!=='web')throw Error('请先检查时刻版本');
@@ -120,11 +157,12 @@ const refresh10=(()=>{
      const bad=regression(national10,feed);
      if(bad)return bad+' 始发车次异常减少，已保留当前时刻';
      await storage('put',data);
+     previous=loaded?national10.info.version:'';recovery='';
      activate(data,feed,true);
      return '时刻已更新至 '+feed.info.version+' 版 · '+feed.stations.length+' 站';
    }catch{return '更新失败，原时刻已保留。请检查网络、空间或中国铁路 GTFS 压缩包。';}
    finally{busy=false;}
  }
- return {summary,update,ready,unpack,built,get external(){return loaded;},get writing(){return busy;}};
+ return {summary,update,ready,unpack,built,get external(){return loaded;},get previous(){return previous;},get recovery(){return recovery;},get writing(){return busy;}};
 })();
 

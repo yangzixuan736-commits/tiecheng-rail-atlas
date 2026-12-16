@@ -4,7 +4,7 @@ const peak15=(()=>{
  ['range','乘车中心','openRide15()'],['time','全程时间轴','openTimeline15()'],['buddy','同行区段','openTogether15()'],
  ['ticket','候补决策','openWait15()'],['swap','退改费用','openRefund15()'],['date','多日比价','openPrice15()'],
  ['date','通勤月历','openCommute15()'],['fleet','车队图鉴','openFleet15()'],['globe','运行沙盘','openReplay11()'],
- ['atlas','探索地图','openExplore15()'],['camera','摄影地图',"openExplore15('photo')"],['book','探索任务','medal15.open()'],
+ ['atlas','探索地图','openExplore15()'],['camera','摄影地图',"openExplore15('photo')"],['book','我的勋章','medal15.open()'],
  ['ticket','纪念车票','medal15.ticket()'],['bag','分类备份','openVault15()'],['style','隐私与锁','openPrivacy15()'],
  ['time','正晚点','openDelay15()'],['station','接站会合','openPickup11()'],['metro','到站交通','hubShortcut08(true)']];
  const keywords=['实时仪表盘 速度 GPS 下车防遗忘提醒','接驳 交通 换乘 出发时间','同乘 一起坐 朋友 同一趟','备用票 截止','手续费 退票 改签','票价 省钱','上班 月票','列车 家族 车型','模拟 动态','热力 未乘坐 进度','机位 日照 黄金时间','勋章 徽章 成就','分享 个人 电子票','GPS 导入 恢复','指纹 锁屏 隐私保护'];
@@ -36,7 +36,7 @@ const peak15=(()=>{
     const p=range09.point(trip.from);
     if(p)light=sun12.solar(offsetDate(0),min,p[0],p[1]).alt>=-.833;
    }catch{}
-   return (light??(min>=360&&min<1080))?'ice':(['ice','silver','red','titan'].includes(v.theme)?'blue':v.theme);
+   return (light??(min>=360&&min<1080))?'ice':(['ice','silver','red','titan','polar'].includes(v.theme)?'blue':v.theme);
  }
  function actions(t){
    return `<div class="tripMore15"><button onclick="openTimeline15(${+t.id})">${railIcon('time')}时间轴</button><button onclick="medal15.ticket(${+t.id})">${railIcon('ticket')}纪念车票</button><button onclick="openRefund15(${+t.id})">退改试算</button></div>`;
@@ -51,7 +51,7 @@ const peak15=(()=>{
     <h2>${mine?'我的铁程':'我的铁路足迹'} ${railIcon('angle')}</h2>
     <div><b>${dist}</b> km <i></i> <b>${s.cities.size}</b> 城市 <i></i> <b>${s.models.size}</b> 车型</div>
     <p>${s.rides?'已记录 '+s.rides+' 段 · 里程含估算':'乘车后确认足迹，点亮沿途车站'}</p></div>
-   </button>${mine?'':`<div class="mutebar15"><button onclick="medal15.open()">探索任务</button><button onclick="openReplay16()">旅行回放</button><button onclick="openGapAI14(question)">补线旅行</button></div>`}
+   </button>${mine?'':`<div class="mutebar15"><button onclick="medal15.open()">我的勋章</button><button onclick="openReplay16()">旅行回放</button><button onclick="openGapAI14(question)">补线旅行</button></div>`}
    </section>`;
  }
  function home(){

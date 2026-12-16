@@ -27,6 +27,14 @@ public class Main extends Activity {
     private volatile boolean closed;
     private String export12;
     private Resource12 resources12;
+    private final Recorder17 recorder17=new Recorder17();
+    private final ModelFile17 model17=new ModelFile17();
+    private void audioResult17(String id,String audio){
+        runOnUiThread(()->{
+            if(!closed&&START_PAGE.equals(web.getUrl()))
+                web.evaluateJavascript("window.toolResult08("+JSONObject.quote(id)+","+(audio==null?"null":JSONObject.quote(audio))+")",null);
+        });
+    }
     private JourneyGps13 gps13;
     private Release13 release13;
     private int shortcut13=-1;
@@ -59,6 +67,8 @@ public class Main extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
         if(privacy15!=null&&privacy15.result(request,result))return;
+        if(request==Recorder17.REQUEST){recorder17.finish(this,result,data,this::audioResult17);return;}
+        if(request==ModelFile17.CREATE){model17.result(this,result,data);return;}
         if(request==Release13.FILE){release13.read(result,data);return;}
         if(request==Resource12.FILE){resources12.result(result,data);return;}
         if(request==Mobile12.FILE){
@@ -212,6 +222,12 @@ public class Main extends Activity {
         super.onDestroy();
     }
     public class Bridge {
+        @JavascriptInterface public boolean saveModel17(String name,String file){
+            return !closed&&model17.create(Main.this,name,file);
+        }
+        @JavascriptInterface public void audio17(String id){
+            runOnUiThread(()->{if(!closed)recorder17.open(Main.this,id,Main.this::audioResult17);});
+        }
         @JavascriptInterface public boolean online15(){
             try{
                 android.net.ConnectivityManager m=getSystemService(android.net.ConnectivityManager.class);
@@ -302,6 +318,9 @@ public class Main extends Activity {
             return DepartureReminder.reconcile(Main.this,payload);
         }
         @JavascriptInterface public boolean remindersAllowed() {return DepartureReminder.allowed(Main.this);}
+        @JavascriptInterface public String liveJourney17(String payload) {
+            return LiveJourney17.update(Main.this,payload);
+        }
         @JavascriptInterface public void requestReminderPermission() {runOnUiThread(()->{
             DepartureReminder.notifications(Main.this);
             if (android.os.Build.VERSION.SDK_INT>=33 &&

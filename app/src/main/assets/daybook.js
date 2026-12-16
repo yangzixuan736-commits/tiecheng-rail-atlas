@@ -139,6 +139,7 @@ function boardingCard(t) {
     <div class="diaryWhen"><strong>${esc(c.dep||'待填时间')}</strong><span>${esc(t.day||'日期待确认')} 出发</span></div>
     <h2>${esc(t.from)} → ${esc(t.to)}</h2>
     ${c.arr?'<p class="diaryArrival">到达　'+esc(c.arrDay)+'　'+esc(c.arr)+'</p>':''}
+    ${nova17.ticket(t,c)}
     ${typeof source11==='function'?'<small class="source11">'+source11(t,c)+'</small>'+stationWarning11(t.from):''}
     ${typeof trips13==='object'?trips13.tools(t):''}
     ${typeof journeyClock==='function'?journeyClock(t,c):''}

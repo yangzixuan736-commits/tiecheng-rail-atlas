@@ -207,6 +207,7 @@ function openWeather08(t){
         labels[stops.indexOf(p)].textContent=n>=0&&Number.isFinite(a)&&Number.isFinite(z)?
           p.day.slice(5)+' '+weatherName08(day.weather_code[n])+' '+Math.round(a)+'～'+Math.round(z)+'°C':'暂无预报';
       });
+      if(typeof reliable17==='object')reliable17.cacheWeather(t,risks,Array.from(labels).filter(x=>x.textContent.includes('°C')).length,stops.length);
       d.querySelector('.wx11')?.remove();
       if(risks.length)b.insertAdjacentHTML('afterend','<div class="warn11 wx11" role="alert"><b>沿途天气风险</b>'+risks.map(esc).join('、')+'。预留接驳时间，出行前查看 '+sourceLink('https://www.weather.com.cn/alarm/','中国天气网预警')+'。</div>');
       b.textContent='刷新预报';

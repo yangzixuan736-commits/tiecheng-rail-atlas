@@ -75,6 +75,7 @@ function nearbyCard(){return '<div class="runTitle"><b>选择附近轨道</b><bu
 function dateEvidenceStatus(){
  if(!trip.from||!trip.to||!trip.day)return '';
  const ev=serviceEvidence(trip),d=diagnoseServiceQuery(trip,ev);
+ if(typeof nova17==='object')return nova17.coverageText(trip,ev)+(d.reason==='late'?'<b>核对车次均超时</b>':'');
  const ref=!ev.confirmed.length && ev.references.length?' · 历史时刻参考 '+ev.referenceDate:'';
  return '<span>出行日 '+esc(trip.day)+'</span><b>'+esc(d.summary+ref)+'</b>'+(ev.confirmed.length?'':'<button type="button" onclick="booking()">去 12306 查当日 ↗</button>');
 }

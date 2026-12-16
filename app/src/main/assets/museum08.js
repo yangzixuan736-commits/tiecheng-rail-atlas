@@ -229,12 +229,14 @@ function openMuseum08(initial,preview){
    const target=scaled(center);
    const gauge=modern?.37625/fz:.6;
    function project(x,y,z,u=0,v=0,light=1){
+     if(preview?.mesh17)return [2*scaled(x),2*y*fy,2*z*fz,u/2047,v/511];
      x=scaled(x)-target;y=(y-focus)*fy;z*=fz;
      const k=x*sy+z*cy;
      const f=depth/(depth-k*cp-y*sp);
      return [w*.5+(x*cy-z*sy)*f*scale,h*.54-(y*cp-k*sp)*f*scale,f,u,v,light];
    }
    function tri(a,b,c,col,light=1){
+     if(preview?.mesh17){preview.mesh17.add(a,b,c,col,light);return;}
      if(a[2]<=0||b[2]<=0||c[2]<=0)return;
      const ax=a[0],ay=a[1],bx=b[0],by=b[1],cx=c[0],cy=c[1];
      const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
@@ -286,6 +288,7 @@ function openMuseum08(initial,preview){
      }
    }
    if(inside)interior();else train();
+   if(preview?.mesh17){preview.mesh17.skin=skin;return;}
    // Project the visible fragments back through the plane of the dark floor.
    if((!preview||preview.reflect)&&!inside&&!all&&!fast&&pitch>.04){
      for(let n=0;n<w*h;n++){
@@ -379,7 +382,7 @@ function openMuseum08(initial,preview){
      let previous;
      for(let j=0;j<sections.length;j++){
        const [u,bottom,top,r]=sections[j],blend=Math.min(1,(u+6.1)/2.0),ring=[];
-       const count=all?16:fast?32:detail?68:48;
+       const count=all?16:fast?32:preview?.hd17?96:detail?68:48;
        for(let i=0;i<=count;i++){
          const angle=(i*2/count-1)*Math.PI;
          const y=(top+bottom)*.5+signed(Math.cos(angle),.87-.19*blend)*(top-bottom)*.5;
@@ -450,7 +453,7 @@ function openMuseum08(initial,preview){
        const base=x+a;
        if(!under||a>0)box(base-.68,.16,-.305,1.36,.20,.61,0x212c36);
        if(under&&a>0)continue;
-       const N=under?(fast?18:30):fast?10:16;
+       const N=fast?10:preview?.hd17?40:under?30:16;
        for(const j of [-axle,axle]){
          const q=base+j;
          if(!all)cylinder(q,radius,-.706*wz,1.412*wz,.041,0x5d6d80,2,N);
@@ -545,7 +548,7 @@ function openMuseum08(initial,preview){
        box(x-5.97,green?.835:.805,z-.01,11.94,.063,.02,accent);
        if(green)box(x-5.97,1.46,z-.01,11.94,.032,.02,accent);
        if(all){
-         box(x-4.85,1.01,z-.01,9.66,.33,.02,0x233749);
+         box(x-4.85,1.01,z-.01,9.66,.33,.02,night?0xe3b380:0x233749);
          for(let i=1;i<14;i++)box(x-4.85+i*.69,1.01,z-.02,.081,.33,.04,body);
          for(const offset of [-5.4,5.01]){
            box(x+offset,.46,z-.012,.42,1.04,.024,0xbfc9d1);

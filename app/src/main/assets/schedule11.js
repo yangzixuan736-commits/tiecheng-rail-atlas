@@ -11,7 +11,7 @@ const schedule11=(()=>{
    if(Number.isSafeInteger(stored?.checked)&&stored.checked>=0&&stored.checked<=Date.now())settings.checked=stored.checked;
  }catch{}
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(settings));return true;}catch{return false;}};
- let busy=false,offer=null,note='',dialog=null,nextAttempt=0,resetPending=false;
+ let busy=false,offer=null,note='',dialog=null,nextAttempt=0,resetPending=false,undoPending=false;
  const native=()=>!!(window.RailAndroid?.scheduleMeta11&&window.RailAndroid?.syncSchedule11);
  const mb=bytes=>(bytes/1000000).toFixed(1)+' MB';
  const checked=()=>settings.checked?new Date(settings.checked+8*3600000).toISOString().slice(0,16).replace('T',' ')+' 北京时间':'尚未检查';
@@ -60,7 +60,8 @@ const schedule11=(()=>{
      <label>导入时刻包<input type="file" accept=".zip" name="localzip" ${disabled}></label>`;
    const inspector=typeof shield16==='object'?shield16.audit()+'<button class="wide" onclick="sky16.verify()">核对我的近期车次</button>':'';
    const centre=typeof data12==='object'&&!document.getElementById('centre12')?'<button class="wide reviewPrice12" onclick="openData12()">每日覆盖与行程变化 ›</button>':'';
-   root.innerHTML=status+inspector+`<p class="result11" aria-live="polite">${esc(note)}</p>`+centre+(native()?android:web)+
+   const undo=refresh10.previous?`<button class="wide" data-sched="rollback" ${disabled}>${undoPending?'再次确认，回到上份资料':'回退到上份资料 · '+esc(refresh10.previous)}</button>`:'';
+   root.innerHTML=status+(refresh10.recovery?'<p>'+esc(refresh10.recovery)+'</p>':'')+undo+'<button class="wide" onclick="nova17.coverage()">当前区间 · 14 天覆盖</button>'+inspector+`<p class="result11" aria-live="polite">${esc(note)}</p>`+centre+(native()?android:web)+
       (refresh10.external?`<button class="wide" data-sched="reset" ${disabled}>${resetPending?'再次点击确认恢复内置时刻':'恢复内置时刻'}</button>`:'');
  }
  function status(s){note=s;show();}
@@ -68,11 +69,11 @@ const schedule11=(()=>{
    if(busy||refresh10.writing)return;
    const auto=action==='startup';
    if(auto&&(!settings.check||!native()||document.hidden||Date.now()<nextAttempt||Date.now()-settings.checked<43200000))return;
-   busy=true;resetPending=false;show();
+   busy=true;resetPending=undoPending=false;show();
    try{
      await refresh10.ready;
-     if(action==='reset'||action==='web'){
-       status(action==='web'?'正在校验压缩包…':'正在恢复内置资料…');
+     if(action==='reset'||action==='web'||action==='rollback'){
+       status(action==='web'?'正在校验压缩包…':'正在恢复资料…');
        const text=await refresh10.update(action,file);
        if(text.startsWith('已恢复')&&native()){
          settings.auto=false;save();
@@ -124,7 +125,7 @@ const schedule11=(()=>{
    if(dialog?.open)return;
    dialog=toolDialog08('全国时刻更新','<div class="su11"></div>','schedule11');
    const currentFeed=national10,d=dialog;
-   resetPending=false;show();
+   resetPending=undoPending=false;show();
    refresh10.ready.then(show);
    d.addEventListener('change',e=>{
      const el=e.target;
@@ -139,6 +140,11 @@ const schedule11=(()=>{
    d.addEventListener('click',e=>{
      const op=e.target.closest('[data-sched]')?.dataset.sched;
      if(!op||busy)return;
+     if(op!=='rollback')undoPending=false;
+     if(op!=='reset')resetPending=false;
+     if(op==='rollback'&&!undoPending){
+       undoPending=true;status('恢复上次通过校验的版本，将关闭自动下载。请重新核对近期行程。');return;
+     }
      if(op==='reset'&&!resetPending){
        resetPending=true;status('恢复将移除已安装的时刻表并关闭自动下载，保留行程。');return;
      }

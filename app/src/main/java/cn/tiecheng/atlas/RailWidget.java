@@ -35,7 +35,9 @@ public final class RailWidget extends AppWidgetProvider {
             if(r.length()>0){
                 if(!r.getString("id").matches("[1-9][0-9]{0,15}")||r.getLong("dep")<1L)return false;
                 if(r.getString("route").length()>170||r.getString("train").length()>24)return false;
-                String[] allowed={"id","train","dep","arr","route","when","seat","lock"};
+                String[] allowed=r.has("eta")?
+                    new String[]{"id","train","dep","arr","route","when","seat","lock","eta","expires"}:
+                    new String[]{"id","train","dep","arr","route","when","seat","lock"};
                 if(r.length()!=allowed.length || !(r.get("lock") instanceof Boolean))return false;
                 for(String field:allowed)if(!r.has(field))return false;
             }
@@ -55,8 +57,11 @@ public final class RailWidget extends AppWidgetProvider {
         String key=r.optString("id");
         boolean empty=key.isEmpty();
         long now=System.currentTimeMillis(),dep=r.optLong("dep"),arr=r.optLong("arr");
+        long expires=r.optLong("expires"),eta=r.optLong("eta");
+        boolean adjusted=expires>now&&eta>arr&&arr>dep;
+        if(adjusted)arr=eta;
         long next=boundary(now,dep,arr);
-        String phase=phase(now,dep,arr);
+        String phase=adjusted&&now>=dep?(now<arr?"距预计到达":"已过预计时间"):phase(now,dep,arr);
         String title=empty?"铁程 · 我的行程":r.optString("train")+" · "+phase;
         String route=empty?"选择一张乘车卡":r.getString("route");
         String note=empty?"在乘车卡中打开「桌面与锁屏」":r.optString("when");
@@ -77,7 +82,8 @@ public final class RailWidget extends AppWidgetProvider {
         AlarmManager a=c.getSystemService(AlarmManager.class);
         PendingIntent p=PendingIntent.getBroadcast(c,NOTICE,new Intent(c,RailWidget.class).setAction(REFRESH),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         a.cancel(p);
-        if(next>0)a.setAndAllowWhileIdle(AlarmManager.RTC,next,p);
+        long refresh=adjusted?Math.min(expires,next):next;
+        if(refresh>0)a.setAndAllowWhileIdle(AlarmManager.RTC,refresh,p);
         NotificationManager m=c.getSystemService(NotificationManager.class);
         if(next==0||!r.optBoolean("lock")||!m.areNotificationsEnabled()){m.cancel(NOTICE);return;}
         NotificationChannel channel=new NotificationChannel(CHANNEL,"锁屏乘车卡",NotificationManager.IMPORTANCE_LOW);
@@ -85,7 +91,7 @@ public final class RailWidget extends AppWidgetProvider {
         Notification.Builder n=new Notification.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title+" · "+route).setContentText(note).setContentIntent(open)
             .setWhen(next).setUsesChronometer(true).setChronometerCountDown(true).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOnlyAlertOnce(true).setOngoing(true).setTimeoutAfter(Math.max(1000,next-now));
+            .setOnlyAlertOnce(true).setOngoing(true).setTimeoutAfter(Math.max(1000,refresh-now));
         m.notify(NOTICE,n.build());
     }
     @Override public void onReceive(Context c,Intent i){

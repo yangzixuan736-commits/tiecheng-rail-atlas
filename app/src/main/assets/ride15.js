@@ -43,19 +43,23 @@ const ride15=(()=>{
    <div class="railpair15"><strong>${esc(t.from)}</strong><i>→</i><strong>${esc(t.to)}</strong></div>
    <div class="railpath15"><i></i></div><div class="along15"><small>${esc(c.dep||'待填')}</small><small>${esc((c.arrDay&&c.arrDay!==t.day?c.arrDay.slice(5)+' ':'')+(c.arr||'待填'))}</small></div>
    <div class="next15"></div>
-   <div class="along15"><span>车厢　<b>${esc(c.carriage||'—')}</b></span><span>座位　<b>${esc(c.seat||'—')}</b></span></div>
-   <small>按计划估算 · 未接入实际晚点</small></div>
-   <section class="rideTools15"><button onclick="openTransfer13(${id})">换乘计时</button><button onclick="openViews09(${id})">沿途风景</button><button onclick="ride15.pack(${id})">下车提醒</button><button onclick="openTimeline15(${id})">时间轴</button></section>`;
+   <div class="along15 privateSeat17"><span>车厢　<b>${esc(c.carriage||'—')}</b></span><span>座位　<b>${esc(c.seat||'—')}</b></span></div>
+   <small data-basis17>按计划估算 · 未接入实时调度</small></div>
+   <section class="rideTools15"><button onclick="reliable17.open(${id})">异常监测</button><button onclick="reliable17.live(${id})">锁屏行程</button><button onclick="openTransfer13(${id})">换乘计时</button><button onclick="openViews09(${id})">沿途风景</button><button onclick="ride15.pack(${id})">下车提醒</button><button onclick="openTimeline15(${id})">时间轴</button></section>`;
  }
  function refresh(panel,t,c,l){
   if(!panel.isConnected||!t)return;
+  const {eta,late,day,time,stale}=reliable17.info(t,c);
+  const basis=panel.querySelector('[data-basis17]');
+  if(basis)basis.textContent=late?'已计入晚点 '+late+' 分钟 · 估计 '+(day===t.day?'':day.slice(5)+' ')+time+' 到达，途中站时刻待核对':stale?'核对记录已过期，按计划估算':'按计划估算 · 未接入实时调度';
+  if(late)l={...l,b:eta,list:[{name:t.to,last:true,at:eta}]};
   const {before,after,pct,dwell,next,target,incomplete}=state(l);
-  const title=incomplete?'目的地 · 时刻待补':before?'距计划发车':after?'计划已到达':dwell?'计划停站':next?.last?'目的地':'下一停靠站';
+  const title=incomplete?'目的地 · 时刻待补':before?'距计划发车':after?(late?'预计已到达':'计划已到达'):dwell?'计划停站':next?.last?'目的地':'下一停靠站';
   const name=before?t.from:after?t.to:next?.name||t.to;
   const remaining=target&&Number.isFinite(target)?desk14.remain(target):'—';
   panel.querySelector('.railpath15 i').style.width=pct+'%';
   const el=panel.querySelector('.next15');
-  el.innerHTML=`<div><small>${title}</small><b>${esc(name)}</b></div><div><small>${target?(dwell?'计划开车 ':'计划 ')+clock(target):after?'核对实际到达':'请补全时刻'}</small><b>${remaining}</b></div>`;
+  el.innerHTML=`<div><small>${title}</small><b>${esc(name)}</b></div><div><small>${target?(late&&!before?'预计 ':dwell?'计划开车 ':'计划 ')+clock(target):after?'核对实际到达':'请补全时刻'}</small><b>${remaining}</b></div>`;
   const near=!incomplete&&!after&&!before&&l.b>Date.now()&&l.b-Date.now()<=900000;
   panel.classList.toggle('near15',!!near);
   if(near&&!el.parentNode.querySelector('.bag15'))el.insertAdjacentHTML('afterend','<div class="bag15">即将到站 · 检查行李架、座椅袋与充电器</div>');
@@ -64,7 +68,7 @@ const ride15=(()=>{
  function pack(id){
   const t=record.find(r=>r.id===id);
   if(!t)return msg('请先保存行程');
-  const d=toolDialog08('下车前检查',`<section class="mod12"><article class="tile12"><small>${esc(t.train||t.day)}</small><h2>${esc(displayStation(t.to))}</h2><p>按计划到达前提醒，晚点需另行核对。</p>${arrivalControls08(t)}</article>
+  const d=toolDialog08('下车前检查',`<section class="mod12"><article class="tile12"><small>${esc(t.train||t.day)}</small><h2>${esc(displayStation(t.to))}</h2><p>保留计划提醒，可在正晚点页另行追加预计到站提醒。</p>${arrivalControls08(t)}</article>
   <div class="tile12 check15">${['证件、手机和钱包','行李架及大件行李处','耳机、充电线与充电宝','座椅后袋、挂钩与座位下方','随身衣物和雨伞'].map(v=>`<label><input type="checkbox"><span>${v}</span></label>`).join('')}</div>
   <button class="primary">完成检查</button></section>`,'pack15');
   d.querySelector('.primary').onclick=()=>{if(d.querySelector('input:not(:checked)'))return msg('请核对剩余物品');closeRailDialog(d);msg('检查完成，旅途愉快');};

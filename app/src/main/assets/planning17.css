@@ -1,0 +1,34 @@
+
+#planner11 .p17sum,.p17dialog{display:grid;gap:10px;border:1px solid var(--line);padding:14px;background:linear-gradient(115deg,#32c6e71c,transparent),var(--surface);border-radius:18px;margin-bottom:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#planner11 .p17sum>.pfHead,#planner11 .p17card>.pfHead{margin:0}
+.p17buttons{display:flex;flex-wrap:wrap;gap:6px}
+#planner11 .p17buttons button{flex:1;min-height:46px;padding-inline:5px}
+#planner11 .p17buttons button[aria-pressed=true],#planner11 .p17sum>b,.p17dialog .modified span,.p17card strong,.p17line>div:last-child b,#door16 summary span{color:var(--accent)}
+#planner11 .p17buttons button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:currentColor}
+.p17card .p17line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;gap:2px}
+.p17line>div{display:grid;align-content:start}
+.p17line>div:nth-child(2){text-align:center}
+.p17line>div:last-child{text-align:right}
+#planner11 .p17card .p17line b{font-size:clamp(16px,5.25vw,26px);font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+#planner11 .p17card .p17line>div:last-child b{color:var(--accent)}
+#planner11 .p17card:not([data-group="0"]) strong,#planner11 .p17card[data-group="2"] .p17line>div:last-child b{color:var(--ink);border-bottom:2px solid #f6a542}
+#planner11 .p17card{background:transparent;padding:0;margin:0;border:none}
+#planner11 article:has([data-group="0"]){border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+#planner11 :is(.pfBody,article){scroll-margin-top:72px}
+#planner11 .p17buttons button[data-deadline]{font-size:16px}
+#door16 summary span{float:right;font-size:13px}
+.p17dialog>div{display:flex;justify-content:space-between;gap:12px}
+.p17dialog span{text-align:right}
+.p17dialog s{color:var(--muted);font-size:13px}
+.travel16.p17tool :is(article,form){gap:12px}
+.p17tool input[type=checkbox]{width:22px;min-height:20px}
+.p17tool .p17result{display:grid;gap:10px;scroll-margin-top:75px}
+.p17tool :is(h3,b,samp){font-variant-numeric:tabular-nums;line-height:1.5}
+.p17tool p{white-space:pre-line}
+.p17tool [data-writing]{line-height:1.85;white-space:pre-wrap}
+@media(min-width:740px){#planner11 .pfFields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:400px){
+ .p17tool .pair16:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
+ #planner11 .p17buttons button:not([data-deadline]){font-size:12px;padding:4px 1px}
+}
+

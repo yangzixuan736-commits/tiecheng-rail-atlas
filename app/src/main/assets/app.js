@@ -231,8 +231,8 @@ function arrivalDeadline(q) {
   else if ((['下午','傍晚','晚上'].includes(time[1])||(time[1]==='中午'&&hour<=5))&&hour<12) hour+=12;
   return hour<=23 && min<=59 ? String(hour).padStart(2,'0')+':'+String(min).padStart(2,'0') : '';
 }
-function parseLocal() {
-  const q=question.trim();
+function parseLocal(sourceText=question) {
+  const q=sourceText.trim();
   const leg=q.match(/(?:从|由)([\u3400-\u9fff]{1,20}?)(?:出发)?(?:前往|去往|到达|至|到|去)([\u3400-\u9fff]{1,20})/)
     ||q.match(/([\u3400-\u9fff]{1,20}?)(?:前往|去往|至|到|去)([\u3400-\u9fff]{1,20})/);
   let from='',to='';

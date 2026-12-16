@@ -121,7 +121,7 @@ const Care09=(()=>{
         return true;
       }catch{error.textContent='保存失败，请检查本机存储空间或移除疑似密钥的信息。';return false;}
     }
-    const session={arrDay:card.arrDay||t.day,arr:card.arr,late:'0'};
+    const session={arrDay:card.arrDay||t.day,arr:card.arr,late:String(reliable17.info(t,card).late)};
     const input=(name,label,value='',type='text',extra='')=>`<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" autocomplete="off" ${extra}></label>`;
     const num=(name,label,value)=>input(name,label,value,'number','inputmode="numeric" min="0" max="1440"');
     const field=n=>q('[name="'+n+'"]');
@@ -133,15 +133,16 @@ const Care09=(()=>{
     const follow=()=>{for(const k of Object.keys(session))session[k]=value(k);};
     const status=()=>q('.careOutcome');
     function delay(){
-      const next=relatedRebookLegs(record,t).next;
-      const legs=record.filter(r=>r.id!==t.id);
+      const open=record.filter(r=>r.id===t.id||!trips13.closed(r));
+      const next=relatedRebookLegs(open,t).next;
+      const legs=open.filter(r=>r.id!==t.id);
       const chosen=next?legs.findIndex(r=>r.id===next.id):-1;
       main.innerHTML=`<h3>晚点后还能换乘吗</h3>${common()}
         ${select('next','下一段',opt(-1,'手动填写',chosen<0)+legs.map((r,i)=>opt(i,[r.day,r.train,r.from+' → '+r.to].join(' '),i===chosen)).join(''))}
         ${input('station','下一段出发站',t.to,'text','maxlength="60"')}
         <div class="grid08">${input('day','发车日期',session.arrDay,'date')+input('dep','发车时间','','time')}</div>
-        ${lag('换乘预留（分钟）',30)}
-        <p class="careHint">同站默认预留 30 分钟，同城跨站 90 分钟。跨城或城市未知请自填全程耗时，包含出站、交通、安检和停检余量。试算不修改原票。</p>
+        ${lag('换乘预留（分钟）',copilot16.reserve(true))}
+        <p class="careHint">同站默认预留 ${copilot16.reserve(true)} 分钟，同城跨站 ${copilot16.reserve(false)} 分钟。已保存的单次预留优先。跨城或城市未知请自填全程耗时，包含出站、交通、安检和停检余量。试算不修改原票。</p>
         <button class="wide" data-book>去 12306 核对 ↗</button>`;
       const kind=()=>transferSummary(t,{from:value('station'),day:value('day'),card:{dep:value('dep')}}).kind;
       const linked=()=>{
@@ -156,7 +157,8 @@ const Care09=(()=>{
         if(name==='next'){linked();prev=null;}
         if(['day','dep','station'].includes(name))field('next').value='-1';
         const k=kind();
-        if(k!==prev){field('buffer').value=k==='同站换乘'?30:k==='同城跨站换乘'?90:'';prev=k;}
+        if(legs[value('next')]&&transferSummary(t,legs[value('next')]).sameSeatLeg){status().textContent='同车分段，请按后段车票核座并听广播。';return;}
+        if(k!==prev){field('buffer').value=['同站换乘','同城跨站换乘'].includes(k)?reliable17.reserve(k==='同站换乘',t,legs[value('next')]):'';prev=k;}
         if(!stationName(value('station'))||value('buffer')===''){
           status().innerHTML='<p class="careHint">请核对下一站，并填写两站之间需要预留的分钟数。</p>';return;
         }

@@ -295,12 +295,12 @@ function mountMap(canvas){
   const focus=picked>0||activeRun()||searchLeg?.path?.length;
   if(focus||extra?.speed()){ctx.fillStyle=focus?'#020b2087':'#020b20a3';ctx.fillRect(0,0,W,H);}
   ctx.save();matrix(0);
-  extra?.paint(layer);
+  extra?.paint(layer,gesturing);
   if(!gesturing){ctx.save();ctx.setTransform(d,0,0,d,0,0);metroOverlay08(ctx,project,lo,hi,W,H);ctx.restore();}
   const selection=picked>0?network.bounds[picked]:null;
   // Keep the footprint visible as an outer band when the selected trip follows the same rails.
   const overlap=selection||activeRun()||searchLeg;
-  if(mapLayers.footprints)drawFootprints(ctx,(path,color,width,dash)=>layer(path,color==='#82529b'?'#c39afe':'#1b1c40',width+(overlap?5:0),dash));
+  if(mapLayers.footprints&&(!gesturing||!mapLayers.highSpeed&&!mapLayers.trunks))drawFootprints(ctx,(path,color,width,dash)=>layer(path,color==='#82529b'?'#c39afe':'#1b1c40',width+(overlap?5:0),dash));
   if(!gesturing&&!eco&&(selection||activeRun()||searchLeg)&&typeof preferences09==='object'&&preferences09.glow&&!preferences09.oled){
     ctx.shadowBlur=8*d;ctx.shadowColor=selection?'#ff578e':'#35dbff';
   }
@@ -353,9 +353,10 @@ function mountMap(canvas){
   camera.lat=Math.max(12,Math.min(56,camera.lat+a[1]-b[1]));
   draw();
  }
- function pick(x,y){const near=(mapLayers.stations?stationsOnScreen:[]).map(m=>[Math.hypot(m.x-x,m.y-y),m]).filter(([d])=>d<10).sort((a,b)=>a[0]-b[0]);if(near.length&&near[0][1].special){selectedStop=near[0][1].name;nearbyOptions=[];nearbyStation=null;updateMapCard();draw();return;}
+ function pick(x,y){
+  if(extra?.exitFocus?.())return;
+  const near=(mapLayers.stations?stationsOnScreen:[]).map(m=>[Math.hypot(m.x-x,m.y-y),m]).filter(([d])=>d<10).sort((a,b)=>a[0]-b[0]);if(near.length&&near[0][1].special){selectedStop=near[0][1].name;nearbyOptions=[];nearbyStation=null;updateMapCard();draw();return;}
   if(extra?.hit(x,y))return;
-  if(document.body.classList.contains('fullMap15'))extra?.exitFocus?.();
   searchLeg=null;const minDist=new Map();
   const [a,c]=world(x,y),r=11/scale/F,b=[(a-r)*1e4,(c-r)*1e4,(a+r)*1e4,(c+r)*1e4];let best=121,hit=-1;
   for(const t of tileIndex11.find(b)){for(const [id,pts] of chunk(t).paths){

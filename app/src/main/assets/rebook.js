@@ -133,7 +133,7 @@ function rebookAlarm(t) {
 }
 function rebookInterval(a,b) {
   const gap=transferSummary(a,b);
-  return gap.kind+' · '+gap.stations+' · '+gap.interval;
+  return gap.kind+' · '+gap.stations+' · '+gap.interval+'。'+transferRisk08(gap)[1];
 }
 function rebookArrival08(t){
   if(!t.arrivalLead)return '未设置';
@@ -152,6 +152,7 @@ function rebookChanges(old,fresh,{previous,next}) {
     ['出发提醒（北京时间）',rebookAlarm(old),rebookAlarm(fresh)]
   ];
   if(old.arrivalLead)rows.push(['到站提醒（北京时间）',rebookArrival08(old),rebookArrival08(fresh)]);
+  if(typeof reliable17==='object'&&reliable17.lateRow(old))rows.push(['追加提醒','按核对晚点估算','取消，按新票重新核对']);
   if(previous) rows.push(['上一段换乘',rebookInterval(previous,old),rebookInterval(previous,fresh)]);
   if(next) rows.push(['下一段换乘',rebookInterval(old,next),rebookInterval(fresh,next)]);
   if(old.footprint) rows.push(['已登记足迹',old.footprint.from+' → '+old.footprint.to,'保留实际乘坐记录，可在乘车卡中移除']);

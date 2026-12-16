@@ -33,7 +33,7 @@ function railMapScreen(){
     <button data-act15="location" aria-label="定位到我的位置" title="我的位置"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button>
     <button data-act15="camera" aria-label="视角和昼夜" title="视角和昼夜"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 5 22l7-5 7 5z"/><path d="M12 2v15" stroke="#ffb65f"/></svg></button>
    </div>
-   <div class="m13entries"><button onclick="openGap13()">补线旅行</button><button onclick="openExplore15()">${railIcon('atlas')}探索地图</button><button onclick="openExplore16()">星轨模式</button></div>
+   <div class="m13entries"><button class="mode17" onclick="explorer17.open()">${railIcon('atlas')}地图模式</button></div>
   </div>
   <div class="atlasBottom">
    <div class="mapMeter"><small id="mapLevel">全国</small><span id="railScale" aria-label="中心区域参考比例尺"></span></div>

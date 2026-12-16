@@ -54,11 +54,11 @@ const planner11=(()=>{
   function* routes(opts){
     const {day,tab='direct',order='fast',seat=0,near=false,cutoff=-1,trainCode='',via=''}=opts;
     const hourly=Number.isFinite(opts.hourly)?Math.max(0,Math.min(9999,opts.hourly)):30;
-    const minWait=Math.max(20,Math.min(120,Number(opts.wait)||30)),maxWait=240;
+    const minWait=Math.max(1,Math.min(360,Number(opts.wait)||(typeof copilot16==='object'?copilot16.reserve(true):20))),maxWait=Math.max(240,minWait+60);
     const {names,days,origin,byName}=data(),date=Date.parse(day)/MS-origin;
     const a=rail10.normalize(opts.from),b=rail10.normalize(opts.to);
-    const expand=n=>new Set(near?rail10.names(rail10.city(n)):[n]);
-    const startNames=expand(a),endNames=expand(b);
+    const expand=(n,fixed)=>new Set(near&&!fixed?rail10.names(rail10.city(n)):[n]);
+    const startNames=expand(a,opts.lockFrom||opts.atGate),endNames=expand(b,opts.lockTo);
     const first=new Map(),last=new Map(),direct=new Map(),results=[];
     const fastest=new Map(),dates=new Map([[0,day]]),quotes=new Map();
     const lastMinute=serviceMinutes(opts.deadline);
@@ -112,9 +112,10 @@ const planner11=(()=>{
       const row={legs,start,end,duration,cost:cost(legs,seat),full};
       if(!multi){results.push(row);return;}
       if(duration>2*DAY)return;
+      if(opts.doorCalc)opts.doorCalc.set(row);
       const key=legs.length===2?legs[0].to:legs[0].to+'/'+legs[1].to;
       const prev=fastest.get(key);
-      if(!prev||fit(row,prev,order,hourly)<0)fastest.set(key,row);
+      if(!prev||(opts.doorCalc?opts.doorCalc.compare(row,prev):fit(row,prev,order,hourly))<0)fastest.set(key,row);
     }
     function remember(map,k,p){
       if(!map.has(k))map.set(k,[]);
@@ -218,14 +219,20 @@ const planner11=(()=>{
         function best(list,at,left,middle){
           const lo=left?at-maxWait:at+minWait,hi=left?at-minWait:at+maxWait;
           const field=left?'end':'start';
-          let best=null,second=null;
+          // Preserve alternatives at each endpoint. A later train arrival can
+          // win once the last walk or metro ride has been included.
+          const ends=new Map();
           const cmp=(x,y)=>score(x,left)-score(y,left)||(left?y.start-x.start:x.end-y.end);
           for(let i=lower(list,lo,field);i<list.length&&list[i][field]<=hi;i++){
             const row=list[i];if(row.trainNo===middle)continue;
-            if(!best||cmp(row,best)<0){second=best;best=row;}
-            else if(!second||cmp(row,second)<0)second=row;
+            const key=opts.doorCalc?(left?row.from:row.to):'';
+            const pair=ends.get(key);
+            if(!pair){ends.set(key,[row]);continue;}
+            if(opts.doorCalc&&pair[1])limited=true;
+            if(cmp(row,pair[0])<0){pair[1]=pair[0];pair[0]=row;}
+            else if(!pair[1]||cmp(row,pair[1])<0)pair[1]=row;
           }
-          return best?[best,second].filter(Boolean):[];
+          return Array.from(ends.values()).flat();
         }
         outer:for(const [stop,left] of first){
           if(via&&names[stop]!==via)continue;
@@ -312,17 +319,19 @@ function autoFare11(){
   if(planner11.shouldQuery(trip.day,a,b))fetchPrice10(target);
 }
 
-function openPlanner11(tab='direct',door=false){
+function openPlanner11(tab='direct',door=false,preset={}){
   const P=planner11;
   if(!Object.hasOwn(P.modeNames,tab))tab='direct';
   const today=offsetDate(0);
   const opts={tab,from:trip.from||'北京南',to:trip.to||'上海虹桥',day:trip.day>=today?trip.day:today,
-    seat:0,wait:30,order:'fast',near:tab==='night',nightType:'all',trainCode:tab==='split'?(trip.train||''):'',via:'',deadline:''};
+    seat:0,wait:typeof copilot16==='object'?copilot16.reserve(true):20,order:'fast',near:tab==='night',nightType:'all',trainCode:tab==='split'?(trip.train||''):'',via:'',deadline:'',
+    origin:'',destination:'',budget:'',lockFrom:false,lockTo:false,atGate:false};
   const T=typeof travel16==='object'?travel16:null;
   opts.hourly=T?T.hourly():30;
-  if(door&&T)opts.near=true;
-  let generation=0,shown=5,results=[],limited=false;
-  const dialog=toolDialog08('省钱与中转','<div class="pfTabs"></div><form></form><div class="pfStatus" role="status"></div><div class="pfBody"></div>','planner11');
+  if(door&&T){opts.near=true;Object.assign(opts,preset);}
+  else if(preset.day&&preset.from&&preset.to)Object.assign(opts,{day:preset.day,from:preset.from,to:preset.to});
+  let generation=0,shown=5,results=[],limited=false,filterGroup=-1;
+  const dialog=toolDialog08(door?'门到门规划':'省钱与中转','<div class="pfTabs"></div><form></form><div class="pfStatus" role="status"></div><div class="pfBody"></div>','planner11');
   const q=s=>dialog.querySelector(s),form=q('form'),status=q('.pfStatus'),body=q('.pfBody');
   const say=t=>{status.textContent=t;};
   const calendar=()=>opts.tab==='calendar';
@@ -334,6 +343,7 @@ function openPlanner11(tab='direct',door=false){
   const read=()=>{
     for(const [k,v] of new FormData(form))opts[k]=v.trim();
     opts.near=!!form.elements.near?.checked;
+    if(door&&!calendar()){for(const k of ['lockFrom','lockTo','atGate'])opts[k]=!!form.elements[k]?.checked;}
     opts.seat=Number(opts.seat);opts.wait=Number(opts.wait);opts.trainCode=opts.trainCode.trim().toUpperCase();
     opts.hourly=Number(opts.hourly);
     if(!multi()&&!split())opts.via='';
@@ -345,22 +355,26 @@ function openPlanner11(tab='direct',door=false){
     const list='required maxlength="24" list="pfNames" autocomplete="off"';
     form.innerHTML=`<div class="pfFields">${field('from','出发站',list)}${field('to','到达站',list)}
       ${calendar()?'':field('day','上车日','type="date" min="'+today+'" required')}
-      ${pick('seat','成人参考价',rail10.seats)}${calendar()?'':pick('order','排序方式',P.defaultRank)}
+      ${pick('seat','成人参考价',rail10.seats)}${calendar()?'':pick('order','排序方式',door?planning17.orders:P.defaultRank)}
       ${calendar()?'':field('hourly','时间成本（元/时）','type="number" required min="0" max="9999" step="1"')}
-      ${multi()?pick('wait','至少预留',{20:'20 分钟',30:'30 分钟',45:'45 分钟',60:'60 分钟',90:'90 分钟'}):''}
+      ${multi()?field('wait','换乘预留（分）','type="number" min="1" max="360" required'):''}
       ${opts.tab==='night'?pick('nightType','夜车类型',{all:'全部夜车',D:'D 字头',other:'非 G / D / C'}):''}
       ${multi()||split()?field('via',split()?'分段站':'首个中转站','placeholder="选填" list="pfNames" maxlength="24"'):''}
       ${split()?field('trainCode','车次号','placeholder="选填" maxlength="6"'):''}
-      ${!calendar()&&opts.tab!=='night'?field('deadline','当天最晚抵达','type="time"'):''}
+      ${!calendar()&&opts.tab!=='night'?field('deadline',door?'当天最晚到目的地':'当天最晚抵达','type="time"'):''}
+      ${door&&!calendar()?field('budget','全程预算（元）','type="number" min="0" max="99999" step=".01" placeholder="不限"')+field('origin','出发地或地铁站','maxlength="32" placeholder="选填"')+field('destination','目的地或地铁站','maxlength="32" placeholder="如 陆家嘴"'):''}
       </div><datalist id="pfNames"></datalist>
+      ${door&&!calendar()?'<div class="pfChecks"><label><input type="checkbox" name="lockFrom" '+(opts.lockFrom?'checked':'')+'>仅此出发站</label><label><input type="checkbox" name="lockTo" '+(opts.lockTo?'checked':'')+'>仅此到达站</label></div>':''}
+      ${door&&!calendar()?'<div class="pfChecks"><label><input type="checkbox" name="atGate" '+(opts.atGate?'checked':'')+'>仅从所选出发站入口算起，预留进站时间</label></div>':''}
       <div class="pfChecks">${calendar()?'':`<label><input name="near" type="checkbox" ${opts.near?'checked':''}>含同城其他站</label>`}
       <button type="button" data-swap>交换车站 ⇄</button></div>
       <button class="primary wide">${calendar()?'查看票价日历':'查找方案'}</button>
-      ${T&&!calendar()?'<button type="button" class="wide" data-door>门到门比价 · 设置接驳与通勤</button>':''}
+      ${T&&!calendar()?'<button type="button" class="wide" data-door>'+(door?'编辑接驳 · 按地铁站估算时长':'门到门比价 · 设置接驳与通勤')+'</button>':''}
       <details><summary>查价设置 · ${P.automatic()?'自动':'按需'}</summary>${P.checkBox()}</details>`;
     form.onsubmit=e=>{e.preventDefault();read();run(true);};
     form.oninput=e=>{
       if(!e.target.name)return;
+      if(e.target.name==='origin'&&form.elements.atGate)form.elements.atGate.checked=false;
       invalidate();
       if(!['from','to','via'].includes(e.target.name))return;
       const str=e.target.value.trim().replace(/站$/,'');
@@ -424,20 +438,21 @@ function openPlanner11(tab='direct',door=false){
   }
   const display=()=>{
     let hint='已排除过点车次。';
-    if(multi())hint+='按相同站点编号匹配，每次最多等待 4 小时，总用时不超过 48 小时。各换乘点组合仅列优选，换乘通道及停检时间请另核对。';
+    if(multi())hint+='按相同站点编号匹配，每次最多等待 '+Math.max(240,opts.wait+60)+' 分钟，总用时不超过 48 小时。各换乘点组合仅列优选，换乘通道及停检时间请另核对。';
     if(opts.tab==='two')hint+='两次换乘按中间车次筛选代表方案，默认过滤明显绕行，可填写首个中转站放宽范围。';
     if(split())hint+='两段属于同一趟列车的运行计划，仅按列车停靠站分段，余票待查。';
     if(opts.tab==='night')hint+='17 时起发车，次日 12 时前到站，全程至少 6 小时。卧铺、动卧席别请另查。';
-    if(door&&T)hint+='门到门模式 · 按已填接驳排序，缺项另列。最晚抵达筛选仍指火车到站。';
+    if(door&&T)hint+='门到门按两端接驳和进站预留估算。时间按北京时间计算，不含临时管制及实时路况。';
     else if(opts.near)hint+='同城站按车站索引归组，可打开门到门比价补充接驳。';
     if(opts.order==='value')hint+='按总价加每小时 '+opts.hourly+' 元时间成本排序。';
     hint+='仅用各段均在 15 分钟内的有效报价比价，过期与缺价另作参考。时刻及价格以 12306 为准。';
     if(opts.day>national10.info.denseLast)hint+=' 该日的计划资料较少，请更新时刻。';
     const cheapest=results.filter(c=>c.cost!==null).reduce((n,r)=>Math.min(n,r.cost),Infinity);
-    body.innerHTML=`<div class="pfHead"><b>${limited?'部分结果 · ':''}${results.length} 个方案</b>${isFinite(cheapest)?'<strong>已查最低 ¥'+cheapest+'</strong>':''}</div>
-    <p>${hint}</p>
-    ${results.length?results.slice(0,shown).map(card).join(''):'<p>暂无符合条件的组合。可改日期、清除时限、选择同城其他站，或去 12306 查当天。</p><button class="wide" data-book>去铁路 12306 ↗</button>'}
-    ${results.length>shown?'<button class="wide" data-more>再看 '+Math.min(5,results.length-shown)+' 个</button>':''}`;
+    const ids=results.map((_,i)=>i).filter(i=>filterGroup<0||results[i].access16?.group===filterGroup);
+    body.innerHTML=`${door?planning17.summary(results,opts,limited,hint):'<div class="pfHead"><b>'+(limited?'部分结果 · ':'')+results.length+' 个方案</b>'+(isFinite(cheapest)?'<strong>已查最低 ¥'+cheapest+'</strong>':'')+'</div><p>'+hint+'</p>'}
+    ${filterGroup<0?'':'<button class="wide" data-unfilter>正在查看'+(filterGroup===1?'待补资料':'不符合条件')+' · 显示全部</button>'}
+    ${results.length?ids.slice(0,shown).map(i=>card(results[i],i)).join(''):'<p>暂无符合条件的组合。可改日期、清除时限、选择同城其他站，或去 12306 查当天。</p><button class="wide" data-book>去铁路 12306 ↗</button>'}
+    ${ids.length>shown?'<button class="wide" data-more>再看 '+Math.min(5,ids.length-shown)+' 个</button>':''}`;
   };
   function drawCalendar(){
     const a=rail10.normalize(opts.from),b=rail10.normalize(opts.to);
@@ -461,7 +476,7 @@ function openPlanner11(tab='direct',door=false){
   }
   async function run(submit=false,note=''){
     const seq=++generation,active=()=>dialog.open&&seq===generation;
-    body.replaceChildren();shown=5;results=[];
+    body.replaceChildren();shown=5;results=[];filterGroup=-1;
     const from=rail10.normalize(opts.from),to=rail10.normalize(opts.to);
     if(!from||!to||from===to)return say('请填写不同的出发站和到达站。');
     if(calendar()){say('');drawCalendar();return;}
@@ -483,9 +498,14 @@ function openPlanner11(tab='direct',door=false){
     const deadline=serviceMinutes(opts.deadline);
     opts.benchmark=rail10.route(opts.day,from,to).filter(l=>l.start>cutoff&&(deadline===null||l.end<=deadline)&&rail10.fresh(l,opts.seat))
       .sort((a,b)=>a.price[opts.seat]-b.price[opts.seat])[0];
-    const data=await P.find({...opts,via:rail10.normalize(opts.via),cutoff},active);
+    const doorCalc=door?planning17.calculator(opts):null;
+    if(door)opts.benchmark=null;
+    const data=await P.find({...opts,deadline:door?'':opts.deadline,doorCalc,via:rail10.normalize(opts.via),cutoff},active);
     if(!active()||!data)return;
-    ({results,limited}=data);if(door&&T)T.rank(results,opts);say(note);display();
+    ({results,limited}=data);
+    if(doorCalc){results.forEach(doorCalc.set);results.sort(doorCalc.compare);}
+    say(note);display();
+    if(submit&&door)body.scrollIntoView({block:'start'});
   }
   async function prices(row,button){
     if(button.disabled)return;
@@ -542,11 +562,13 @@ function openPlanner11(tab='direct',door=false){
       if(!split()&&!multi())opts.via='';
       controls();run(!!k.day);dialog.scrollTop=0;return;
     }
-    if('swap'in k){read();[opts.from,opts.to]=[opts.to,opts.from];controls();run();return;}
+    if('swap'in k){read();opts.atGate=false;[opts.from,opts.to]=[opts.to,opts.from];[opts.origin,opts.destination]=[opts.destination,opts.origin];[opts.lockFrom,opts.lockTo]=[opts.lockTo,opts.lockFrom];controls();run();return;}
+    if('deadline'in k){read();opts.deadline=k.deadline;controls();run();return;}
+    if('unknown'in k||'failed'in k||'unfilter'in k){filterGroup='unknown'in k?1:'failed'in k?2:-1;shown=5;display();body.scrollIntoView({block:'start'});return;}
     if('more'in k){const top=dialog.scrollTop;shown+=5;display();dialog.scrollTop=top;return;}
     if('book'in k){booking();return;}
     if('door'in k&&T){
-      read();T.access(opts,()=>{if(!dialog.open)return;door=true;opts.near=true;opts.hourly=T.hourly();controls();run();});return;
+      read();T.access(opts,()=>{if(!dialog.open)return;if(!door)opts.near=true;door=true;dialog.querySelector('h2').textContent='门到门规划';opts.hourly=T.hourly();controls();run(true);});return;
     }
     const item=b.closest('[data-result]'),row=results[+item?.dataset.result];if(!row)return;
     if('split16'in k&&T){T.split(row,item,dialog);return;}
@@ -573,6 +595,6 @@ function openPlanner11(tab='direct',door=false){
     window.removeEventListener('fare12change',refresh);
     window.removeEventListener('fare14expired',refresh);
   },{once:true});
-  controls();if(door&&T&&!calendar())q('[data-door]').click();run();
+  controls();run();
 }
 

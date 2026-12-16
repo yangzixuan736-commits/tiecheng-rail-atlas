@@ -371,8 +371,8 @@ const plan15=(()=>{
        ${legs.map((v,i)=>{
         const c=daybookDefaults(v),price=accessQuote(v,c),same=i&&stationName(legs[i-1].to)===stationName(v.from);
         return `<details><summary>${esc(labels(v))}</summary>
-         ${i&&transferSummary(legs[i-1],v).sameSeatLeg?'<small>同车分段，核对本段车厢与座位</small>':i?grid(input('换乘预留（分）','change'+i,same?25:90,mins),input('换乘费用（元）','transfer'+i,same?0:'',number,true)):''}
-         ${grid(input('火车票（元）','ticket'+i,price??'',number,true),input('预计到站晚点（分）','delay'+i,0,mins))}
+         ${i&&transferSummary(legs[i-1],v).sameSeatLeg?'<small>同车分段，核对本段车厢与座位</small>':i?grid(input('换乘预留（分）','change'+i,reliable17.reserve(same,legs[i-1],v),mins),input('换乘费用（元）','transfer'+i,same?0:'',number,true)):''}
+         ${grid(input('火车票（元）','ticket'+i,price??'',number,true),input('预计到站晚点（分）','delay'+i,reliable17.info(v,c).late,mins))}
          <small data-price="${i}">${price?'已带入 15 分钟内二等座报价 · 可按票面改填':'票价需按实际票面填写'}</small>
         </details>`;
        }).join('')}
@@ -480,6 +480,13 @@ const plan15=(()=>{
    });
    draw();
    for(const event of ['fare14expired','fare12change','schedule11change'])listen(event,refresh);
+   for(const event of ['delay16','reserve17'])listen(event,()=>{
+     const f=form.querySelector('form');
+     legs.forEach((v,i)=>{
+       if(event==='delay16')f.elements['delay'+i].value=reliable17.info(v).late;
+       if(event==='reserve17'&&i&&f.elements['change'+i])f.elements['change'+i].value=reliable17.reserve(stationName(legs[i-1].to)===stationName(v.from),legs[i-1],v);
+     });calc();
+   });
    const timer=setInterval(()=>{if(!d.open||!d.isConnected)clearInterval(timer);else risk();},30000);
    d.addEventListener('close',()=>clearInterval(timer),{once:true});
  }

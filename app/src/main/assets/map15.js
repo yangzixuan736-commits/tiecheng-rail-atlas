@@ -60,6 +60,24 @@ const map15=(()=>{
    if(k==='city'&&camera.z<40)camera.z=40;
    refreshMapLayers();
  }
+ // Explicit snapshots only. Camera coordinates and temporary GPS fixes never enter a preset.
+ function snapshot(){
+   return {layers:{...mapLayers},style:{...atlas12.config},...opts,stars:!!prior};
+ }
+ function recall(v){
+   if(!v||!v.layers||!v.style)return false;
+   stars(false);grades=null;
+   for(const k in mapLayers)if(typeof v.layers[k]==='boolean')mapLayers[k]=v.layers[k];
+   for(const k of ['speed','operating','trains'])opts[k]=v[k]===true;
+   if(modes.includes(v.cycle))opts.cycle=v.cycle;
+   atlas12.apply(v.style);
+   try{
+     localStorage.setItem('tc-map-cycle15',opts.cycle);
+     localStorage.setItem('tc-map-look12',JSON.stringify(atlas12.config));
+   }catch{}
+   if(v.stars===true){stars(true);prior.trains=false;}
+   refreshMapLayers();return true;
+ }
  function actions(){
    const name=officialName(selectedLocalStation||selectedStop);
    if(name)return '<button onclick="openExplore15(\'photo\',officialName(selectedLocalStation||selectedStop))">取景与日照</button><button onclick="openMaps13(\'hub\',officialName(selectedLocalStation||selectedStop))">枢纽方向</button>';
@@ -207,6 +225,9 @@ const map15=(()=>{
      if(cv.width!==c.width||cv.height!==c.height){cv.width=c.width;cv.height=c.height;}
      ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
      const cells=new Set(),spacing=eco?45:33;
+     // A cell can display only one icon. Drop off-screen or already filled cells
+     // before calculating orientation and avoid pathological overdraw on tablets.
+     const budget=eco?55:Math.min(215,Math.ceil(W*H/1600));
      const [x0,y0]=view.lo,[x1,y1]=view.hi,border=12/view.scale;
      dots=[];
      for(const r of s.pool){
@@ -237,6 +258,7 @@ const map15=(()=>{
        ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(b-y,a-x));ctx.fillStyle=['','#ffc573','#65f0ff','#96feb3','','','#d0b1ff'][r.category];ctx.lineWidth=1.3;ctx.strokeStyle='#06162b';
        ctx.beginPath();ctx.moveTo(-5,-3.5);ctx.lineTo(2,-3.5);ctx.quadraticCurveTo(6,-2,7,1.5);ctx.lineTo(7,3.5);ctx.lineTo(-5,3.5);ctx.closePath();ctx.fill();ctx.stroke();
        ctx.fillStyle='#091c30';ctx.fillRect(-3,-1.5,4,2);ctx.fillRect(2,-1,2,2);ctx.restore();
+       if(dots.length>=budget)break;
      }
      status(play,'计划模拟 · '+s.date.slice(5)+' '+replay11.hhmm(minute)+(still?' 静帧':' 120×')+' · 抽样 '+dots.length+' ›');
      if(!still)timer=setTimeout(animate,115);
@@ -252,7 +274,7 @@ const map15=(()=>{
        speed.dataset.mode=String(opts.operating);
        speed.innerHTML=(opts.operating?'最高运营':'设计')+' km/h　'+[...new Set(design().map(v=>v.n))].sort((a,b)=>b-a).map(n=>'<span style="color:'+ink(n)+'">━ '+n+'</span>').join('　')+(opts.operating?' · 代表线路 ›':' · 虚线在建 ›');
      }
-     if(!opts.trains)cancel();
+     if(!opts.trains){if(sim||cv.width)cancel();}
      else if(v.gesturing){clearTimeout(timer);dots=[];ctx.clearRect(0,0,cv.width,cv.height);}
      else animate();
      if(marker){
@@ -286,7 +308,7 @@ const map15=(()=>{
    let last=day();
    document.addEventListener('visibilitychange',changed);window.addEventListener('schedule11change',refresh);
    return {daylight:()=>!prior&&day(),stars:()=>!!prior,display,hit,exitFocus,speed:()=>opts.speed,
-     paint(layer){if(opts.speed)for(const {path,n,built} of design()){layer(path,'#071931',5);layer(path,ink(n),2.8,built?[]:[5,4]);}},
+     paint(layer,draft){if(opts.speed&&!draft)for(const {path,n,built} of design()){layer(path,'#071931',5);layer(path,ink(n),2.8,built?[]:[5,4]);}},
      dispose(){stale=true;cancel();stopGps();exitFocus();modals.disconnect();clearInterval(sundial);document.removeEventListener('visibilitychange',changed);window.removeEventListener('schedule11change',refresh);cv.remove();}
    };
  }
@@ -494,6 +516,6 @@ const map15=(()=>{
    }
    show(Object.hasOwn(tabs,tab)?tab:'heat');
  }
- return {mount,preset,settings,actions,exitFocus,open,heatData,search,locate,speedRows,stars,isStars:()=>!!prior};
+ return {mount,preset,snapshot,recall,settings,actions,exitFocus,open,heatData,search,locate,speedRows,stars,isStars:()=>!!prior};
 })();
 function openExplore15(tab='heat',start=''){map15.open(tab,start);}

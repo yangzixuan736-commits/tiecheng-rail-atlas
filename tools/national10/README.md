@@ -2,7 +2,7 @@
 
 ## 数据与署名
 
-[中国铁路时刻表 GTFS · gtfs-20261215-092506](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261214-231133) 由 wensimehrp（Jeremy Gao）发布，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权。上游运行资料由 [RailGo-Parser](https://github.com/RailGoApps/Railgo-Parser) 获取。站点坐标来自 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。本应用沿用原数据许可和署名，应用代码的许可不替代数据许可。上游作者未为本应用背书。
+[中国铁路时刻表 GTFS · gtfs-20261215-092506](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261215-092506) 由 wensimehrp（Jeremy Gao）发布，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权。上游运行资料由 [RailGo-Parser](https://github.com/RailGoApps/Railgo-Parser) 获取。站点坐标来自 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。本应用沿用原数据许可和署名，应用代码的许可不替代数据许可。上游作者未为本应用背书。
 
 本次归档的 GTFS 版本日期为 2026-12-14，北京时间 2026-12-15 07:11 发布。取用 feed_info、calendar_dates、trips、stop_times、stops 五张表。时刻索引不含径路形状或翻译。0.11 另存一份匹配此版本的模拟轨迹。主要改动如下。
 

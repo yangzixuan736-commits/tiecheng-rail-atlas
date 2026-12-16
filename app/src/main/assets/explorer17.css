@@ -1,0 +1,48 @@
+/* Keep one explicit escape button in fullscreen, plus source and simulation information. */
+.railFrame .atlasDock12 .m13entries .mode17{background:linear-gradient(110deg,#8ef8e9,#79c9ff);color:#08213d;min-height:46px;box-shadow:0 6px 19px #071f42a6;border-color:#affff1}
+.fullMap15 .railFrame .atlasBottom{display:none!important}
+.fullMap15 .railFrame .atlasDock12{bottom:max(16px,env(safe-area-inset-bottom))!important}
+.fullMap15 .railFrame .side15 [data-act15=focus]{width:46px;height:46px;opacity:.83}
+.ex17 [hidden],.ex17.mod12 [hidden]{display:none!important}
+.ex17 .pair17,.ex17 .stack17{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.ex17 .stack17{grid-template-columns:minmax(0,1fr)}
+.ex17 .row17{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.ex17 .mast17{position:relative;isolation:isolate;overflow:hidden;padding:17px;border-radius:20px;border:1px solid #317996;background:radial-gradient(120% 110% at 104% 20%,#17566b,#0b2d4f 52%,#08172d);display:grid;gap:10px}
+.ex17 .mast17:before,.ex17 .mast17:after{content:"";pointer-events:none;position:absolute;z-index:-1;inset:-60px -128px 26px 36%;transform:rotate(-26deg);border:1px solid #67d8ff69;border-radius:50%;box-shadow:0 6px 0 #95f2ff10,0 16px 55px #0051ab22,inset 1px 4px 18px #037aa933}
+.ex17 .mast17:after{transform:rotate(-31deg);inset:-32px -154px 28px 22%}
+.ex17 .mast17 small{letter-spacing:1.2px;color:#6df4e4}
+.ex17 .mast17 h3{color:white;font-size:23px}
+.ex17 .mast17 p{color:#c9dfef}
+.ex17.mod12 .mast17 button:not(.primary):not([aria-pressed=true]){background:#195476a6;color:#f4ffff;border-color:#4894ad}
+.ex17 button{min-height:46px;min-width:0;overflow-wrap:anywhere}
+.ex17 .launch17,.ex17 .entry17{display:block;text-align:left;padding:12px 11px;border-radius:15px}
+.ex17 :is(.entry17,.launch17) small{display:block;font-size:12px;color:var(--muted);margin-top:3px;white-space:normal}
+.ex17 .launch17 b{font-size:15px}
+.ex17 .entry17 b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.45}
+.ex17 .entry17 img{width:60px;height:60px;object-fit:cover;float:right;margin:2px 0 5px 7px;border-radius:10px}
+.ex17 :is(img,audio){width:100%;max-width:100%;display:block}
+.ex17 img.shot17{max-height:30vh;object-fit:contain;border-radius:16px}
+.ex17 .preview17{border-radius:15px}
+.ex17 label{display:block;min-width:0}
+.ex17.mod12 input:is([type=date],[type=datetime-local]),.ex17.mod12 select{min-width:0;max-width:100%;min-height:46px;margin-top:3px;box-sizing:border-box;font-size:14px}
+.ex17 .pair17 .tile12{padding:10px;font-variant-numeric:tabular-nums}
+.ex17 .tile12 b{font-size:14px;overflow-wrap:anywhere}
+.ex17 textarea{width:100%;min-height:92px;margin-top:4px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);padding:12px;border-radius:13px;font:inherit;box-sizing:border-box;resize:vertical}
+.ex17 .chart17{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;background:#061529;border-radius:17px;border:1px solid #265375;color:white;padding:12px}
+.ex17 .chart17 canvas{width:100%;height:clamp(232px,34vh,338px)}
+.ex17 .chart17 .row17{font-size:12px}
+.ex17 .chart17 .row17 button{flex:1 1 0;min-height:41px;font-size:13px}
+.ex17 details summary{cursor:pointer;padding:14px 0;color:var(--accent);font-weight:bold}
+.ex17 details .row17{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ex17 details h3{margin:12px 0}
+.ex17 progress{height:7px;border-radius:8px;width:100%;accent-color:var(--accent)}
+.ex17 :is(small:empty,div:empty){display:none}
+.ex17 .wipe17{--split:50%;position:relative;width:100%;height:clamp(206px,37vh,435px);background:#061529;overflow:hidden;border-radius:18px;touch-action:pan-y;cursor:ew-resize}
+.ex17 .wipe17 img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;pointer-events:none}
+.ex17 .wipe17 img+img{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.ex17 .wipe17 i{position:absolute;left:var(--split);width:2px;background:white;height:100%;box-shadow:0 0 14px #03112199}
+.ex17 .wipe17 i:before{content:"‹　›";position:absolute;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;display:grid;place-content:center;background:#061529df;color:#e0f8ff;box-shadow:0 0 0 2px white;font:600 15px sans-serif}
+.ex17 .wipe17 span{position:absolute;left:9px;top:9px;border-radius:11px;padding:7px 13px;font-weight:700;background:#061529ca;color:white}
+.ex17 .wipe17 span+span{left:auto;right:9px}
+.ex17 input[type=range]{padding:0;accent-color:var(--accent);min-height:38px}
+@media(max-width:355px){.ex17 .pair17{gap:6px}.ex17 .launch17,.ex17 .pair17 .tile12{padding:10px 7px}.ex17.mod12 .pair17 input[type=date]{padding:8px 2px;font-size:12px}.ex17 .mast17{padding:12px}.ex17 .mast17 h3{font-size:19px}}

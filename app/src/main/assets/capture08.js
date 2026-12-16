@@ -5,7 +5,7 @@ let next08=0;
 function native08(method,...args){
   return new Promise((ok,fail)=>{
     const id='op'+(++next08);
-    const timer=setTimeout(()=>{replies08.delete(id);fail(Error('timeout'));},['chooseImage','takePhoto','updateSchedule10','syncSchedule11'].includes(method)?300000:95000);
+    const timer=setTimeout(()=>{replies08.delete(id);fail(Error('timeout'));},['chooseImage','takePhoto','audio17','updateSchedule10','syncSchedule11'].includes(method)?300000:95000);
     replies08.set(id,data=>{clearTimeout(timer);data?ok(data):fail(Error('no result'));});
     try{window.RailAndroid[method](id,...args);}catch(e){clearTimeout(timer);replies08.delete(id);fail(e);}
   });

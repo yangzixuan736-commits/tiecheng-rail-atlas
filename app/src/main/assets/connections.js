@@ -73,7 +73,9 @@ function transferSummary(prev,next) {
   else if (mins<0) interval='时刻冲突 · 后段提前 '+(-mins)+' 分钟发车';
   else if (mins>0) interval='换乘间隔 '+mins+' 分钟';
   if(sameSeatLeg16(prev,next,mins))return {sameSeatLeg:true,kind:'同车分段',interval:'计划停站 '+mins+' 分钟',mins,stations:prev.to};
-  return {kind,interval,mins,stations:from===to?prev.to:prev.to+' → '+next.from};
+  const reserve=typeof reliable17==='object'?reliable17.reserve(kind==='同站换乘',prev,next):kind==='同站换乘'?20:90;
+  const late=typeof reliable17==='object'&&prev.id?reliable17.info(prev,a).late:0;
+  return {kind,interval,mins,reserve,late,stations:from===to?prev.to:prev.to+' → '+next.from};
 }
 function transferRisk08(gap) {
   if(gap.sameSeatLeg)return ['check','请核实是否同一列车，按下一段车票核对座位。'];
@@ -81,17 +83,17 @@ function transferRisk08(gap) {
   if(gap.mins<=0)return ['danger','无法按所填时刻衔接，请更换车次'];
   const same=gap.kind==='同站换乘';
   if(!same&&gap.kind!=='同城跨站换乘')return ['check','请先核实两站间交通和进站时间'];
-  const reserve=same?30:90,diff=gap.mins-reserve;
+  const reserve=gap.reserve??(typeof copilot16==='object'?copilot16.reserve(same):same?20:90),diff=gap.mins-reserve-(gap.late||0);
   const check=same?'核对换乘通道及停检时间':'请另查交通耗时和二次安检';
-  return [diff<0?'danger':'check',(diff<0?'时间偏紧，少 '+(-diff)+' 分钟':'超过预留 '+diff+' 分钟')+
-    '。按 '+reserve+' 分钟经验预留，'+check+'。'];
+  return [diff<0?'danger':'check',(gap.late?'计入晚点 '+gap.late+' 分钟，':'')+(diff<0?'预留不足 '+(-diff)+' 分钟':diff===0?'已无余量':'余量 '+diff+' 分钟')+
+    '。按 '+reserve+' 分钟预留（含停检），'+check+'。'];
 }
 function connectionTimeline(legs) {
   return legs.map((t,i)=>{
     const c=daybookDefaults(t), gap=i?transferSummary(legs[i-1],t):null;
     const [level,hint]=gap?transferRisk08(gap):[];
     const seats=gap?.sameSeatLeg?[daybookDefaults(legs[i-1]),c].map(v=>(v.carriage?v.carriage+' 车 ':'')+(v.seat||'待核座位')).join(' → '):'';
-    const join=gap?`<div class="connGap ${level==='danger'?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span>${seats?'<strong>'+esc(seats)+'</strong>':''}<small>${esc(hint)}</small></div>`:'';
+    const join=gap?`<div class="connGap ${level==='danger'?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span>${seats?'<strong class="privateSeat17">'+esc(seats)+'</strong>':''}<small>${esc(hint)}</small><button type="button" onclick="reliable17.steps(${Number(legs[i-1].id)},${Number(t.id)})">${gap.sameSeatLeg?'换座指引':'换乘引导'}</button></div>`:'';
     return join+`<div class="connStop"><strong>${esc(t.train||'车次待选')}　${esc(t.from)} → ${esc(t.to)}</strong>
     <span>出发　${esc(t.day)}　${esc(c.dep||'待填')}${c.dep?' · '+(c.verified?'时刻表':'手填'):''}</span>
     <span>到达　${esc(c.arrDay||'')}　${esc(c.arr||'待填')}${c.arr?' · '+(c.arrVerified?'时刻表':'手填'):''}</span>

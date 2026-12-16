@@ -72,17 +72,17 @@ function nextDepartureCard(data){
  const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard();desk14.tick()">
    ${items.map(item=>`<option value="${Number(item.t.id)}" ${item===selected?'selected':''}>${item.t.day===today?'':esc(item.t.day.slice(5))+' '}${esc(item.card.dep||'时间待填')} · ${esc(item.t.from)} → ${esc(item.t.to)}</option>`).join('')}</select>`:'';
  return `<div class="todayTicket" data-minute="${now}" data-phase="${selected.phase}" data-today-id="${Number(t.id)}">
-   <div class="todayTop"><b>${t.day===today?'今日乘车':'跨日乘车'}</b><span>${esc(t.day)} 出发</span></div>
+   ${nova17.top(t,selected,today)}
    ${choices}
    ${typeof ride15==='object'&&selected.phase==='travel'?ride15.compact(t,card):''}
    <div class="todayLead"><div><small>${selected.phase==='travel'?'到达站':'出发站'}</small><strong>${esc(displayStation(selected.phase==='travel'?t.to:t.from))}</strong></div>
    <div><small>${selected.phase==='travel'?caption:'发车时间'}</small><strong>${esc((selected.phase==='travel'?arrival:card.dep)||'待填写')}</strong></div></div>
-   <p>${esc(t.train||'车次待填')}　${selected.phase==='travel'?'从 '+esc(displayStation(t.from))+' 出发':'→　'+esc(displayStation(t.to))}</p>
+   <p>${selected.phase==='travel'?'从 '+esc(displayStation(t.from))+' 出发':'开往 '+esc(displayStation(t.to))}</p>
    ${typeof desk14==='object'?desk14.clock(t,card,selected.late):''}
-   ${eta?'<p>已登记晚点 '+selected.late+' 分钟 · 原计划 '+esc(card.arrDay.slice(5)+' '+card.arr)+' 到。乘车中心及提醒仍按计划。</p>':journeyClock(t,card,now)}
+   ${eta?'<p>已登记晚点 '+selected.late+' 分钟 · 原计划 '+esc(card.arrDay.slice(5)+' '+card.arr)+' 到。保留原提醒，可追加预计到站提醒。</p>':journeyClock(t,card,now)}
    ${typeof trips13==='object'?trips13.scene(t,card,now):typeof todayBar09==='function'?todayBar09(t,card):''}
    ${typeof copilot16==="object"&&selected.phase==="upcoming"?copilot16.ticketHint():""}<div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
-   <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div></div>`;
+   <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div>${nova17.now(t,selected)}</div>`;
 }
 function openHomeCard(id){go('trips');document.getElementById('trip-card-'+id)?.scrollIntoView({block:'start'});}
 function departureHome(){return railHome();}

@@ -173,7 +173,7 @@ const plan13=(()=>{
    function draw(){
      const options=list.map(t=>[t.id,label(t)]),same=stationName(first.to)===stationName(next.from);
      form.innerHTML=select('上一段到达','first',first.id,options)+select('下一趟发车','next',next.id,options)+
-      '<div class="grid12">'+field('前车晚点（分）','delay',typeof star16==='object'?star16.delay(first,daybookDefaults(first)):0,'type="number" min="0" max="1440"')+field('换乘预留（分）','reserve',typeof copilot16==='object'?copilot16.reserve(same):same?20:90,'type="number" min="1" max="1440"')+'</div>';
+      '<div class="grid12">'+field('前车晚点（分）','delay',typeof star16==='object'?star16.delay(first,daybookDefaults(first)):0,'type="number" min="0" max="1440"')+field('换乘预留（分）','reserve',reliable17.reserve(same,first,next),'type="number" min="1" max="1440"')+'</div>';
      learner?.dispose();learner=null;q('.t14home').replaceChildren();
      if(first!==next&&typeof transfer14==='object')learner=transfer14.attach(d,q('.t14home'),first,next,form,update);
      update();
@@ -182,6 +182,7 @@ const plan13=(()=>{
      clearInterval(timer);hero.replaceChildren();back.replaceChildren();lastReady=null;
      if(first===next||!form.checkValidity()){hero.textContent='请选两段不同行程并核对分钟数。';return;}
      const gap=transferSummary(first,next),b=daybookDefaults(next);
+     if(gap.sameSeatLeg){hero.innerHTML='<p>同车分段 · 请核实是否同一列车并按后段车票换座，无需预留换乘时间。</p><button class="wide">查看换座指引</button>';hero.querySelector('button').onclick=()=>reliable17.steps(first,next);return;}
      if(gap.mins===null){hero.innerHTML='<p>请先在乘车卡补齐到达日期、到达与发车时间。</p>';return;}
      learner?.hint();
      const p=read(form),at=connectionMinute(next.day,b.dep),eta=at-gap.mins+(+p.delay);
@@ -195,7 +196,7 @@ const plan13=(()=>{
       <div class="split12"><span>下一趟发车</span><b>${time(at)}</b></div>
       <p>换乘预留 ${reserve} 分钟 · 建议最晚下车 ${time(limit)}</p>
       <b class="p13risk"></b><small class="p13basis"></small><small>按乘车卡和手填晚点估算，未接入实时调度。预留需包含走路和提前停止检票的时间。${same?'':'跨站请另计交通和进站安检。'}</small></section>
-      <div class="grid12"><button data-guide>换乘指引</button><button data-back>备用车次</button></div><div class="p13guide"></div>`;
+      <button data-reserve17 class="wide">将预留同步到本次换乘</button><div class="grid12"><button data-guide>换乘指引</button><button data-back>备用车次</button></div><div class="p13guide"></div>`;
      estimate=()=>projection().ready;
      function tick(){
        if(!d.isConnected||!d.open){dispose();return;}
@@ -221,12 +222,13 @@ const plan13=(()=>{
        back.innerHTML=`<h3>备用直达 · ${time(ready)} 起</h3><small>按当前换乘进度与预留估算，原站出发。仅查当天和次日计划，另请核对备用车次的检票口及步行时间。</small>
        ${alts.map((l,i)=>`<section class="card12">${leg(l)}<button class="wide" data-alt="${i}">带入查询条件</button></section>`).join('')||'<p>未找到备用直达，请查询其他车站和中转。</p>'}<button class="wide" onclick="openRescue12(${Number(next.id)})">更多应急方案</button><button class="wide" onclick="booking()">去 12306 核对 ↗</button>`;
      }
+     q('[data-reserve17]').onclick=()=>{const ok=reliable17.setReserve(first,next,form.elements.reserve.valueAsNumber);q('[data-reserve17]').textContent=ok?'预留已同步':'无法保存，请核对预留时间';};
      q('[data-back]').onclick=()=>{alternatives();back.scrollIntoView({block:'start'});};
      q('[data-guide]').onclick=()=>{
        q('.p13guide').innerHTML=`<section class="card12"><b>${esc(full(first.to))} → ${esc(full(next.from))}</b>
         <p>${same?'请看站台便捷换乘标识，询问工作人员确认换乘通道是否开放。':'请先查清出站、跨站交通和下一站进站路线。'}</p><p>按站内大屏确认检票口与停止检票时间，时间紧张时联系车站人员。</p>
-        <button class="wide">查看下一站进站指引</button></section>`;
-       q('.p13guide button').onclick=()=>openInside08(next.from);
+        <button class="wide">查看下一站进站指引</button><button data-steps17 class="wide primary">逐步确认换乘进度</button></section>`;
+       q('.p13guide button').onclick=()=>openInside08(next.from);q('[data-steps17]').onclick=()=>reliable17.steps(first,next);
      };
    }
    back.onclick=e=>{
@@ -239,9 +241,16 @@ const plan13=(()=>{
      else update();
    };
    form.onsubmit=e=>e.preventDefault();draw();
+   const sync=e=>{
+     if(e.type==='reserve17')form.elements.reserve.value=reliable17.reserve(stationName(first.to)===stationName(next.from),first,next);
+     else form.elements.delay.value=reliable17.info(first).late;
+     update();
+   };
+   window.addEventListener('reserve17',sync);window.addEventListener('delay16',sync);
    window.addEventListener('fare14expired',update);window.addEventListener('schedule11change',update);
    function dispose(){
      clearInterval(timer);learner?.dispose();
+     window.removeEventListener('reserve17',sync);window.removeEventListener('delay16',sync);
      window.removeEventListener('fare14expired',update);window.removeEventListener('schedule11change',update);
    }
    d.addEventListener('close',dispose,{once:true});
@@ -343,7 +352,7 @@ const plan13=(()=>{
  }
  function log(kind,before,result){
    const info=f=>f.info.version+' · '+f.info.count+' 趟';
-   const mode=kind==='reset'?'恢复内置':kind==='web'?'本地导入':'在线安装';
+   const mode=kind==='rollback'?'回退时刻':kind==='reset'?'恢复内置':kind==='web'?'本地导入':'在线安装';
    try{localStorage.setItem(journal,JSON.stringify([...entries(),{at:Date.now(),summary:mode+'　'+result+'\n'+info(before)+' → '+info(national10)}].slice(-24)));}catch{}
  }
  function sources(t){

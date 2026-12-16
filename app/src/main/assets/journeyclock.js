@@ -37,10 +37,12 @@ function journeyStop(t,card,now) {
 }
 
 function journeyClockContent(t,card,now) {
-  const state=journeyStatus(t,card,now);
+  const eta17=typeof reliable17==='object'&&reliable17.info(t,card);
+  const adjusted=eta17?.late?{...card,arrDay:eta17.day,arr:eta17.time}:card;
+  const state=journeyStatus(t,adjusted,now);
   if(state.phase==='unknown')return '';
   let heading='',track='';
-  if(state.phase==='finished')heading='计划行程已结束';
+  if(state.phase==='finished')heading=eta17?.late?'已过预计到达时间':'计划行程已结束';
   if(state.phase==='departed')heading='已过计划发车时间';
   if(state.phase==='upcoming'){
     const days=Math.floor(state.remaining/1440),minutes=state.remaining%1440;
@@ -48,7 +50,7 @@ function journeyClockContent(t,card,now) {
   }
   if(state.phase==='travel'){
     heading='距到达 '+serviceDuration(state.remaining);
-    const detail=journeyStop(t,card,now)||'计划到达 '+(card.arrDay===t.day?'':card.arrDay.slice(5)+' ')+card.arr;
+    const detail=eta17?.late?'预计到达 '+(eta17.day===t.day?'':eta17.day.slice(5)+' ')+eta17.time:journeyStop(t,card,now)||'计划到达 '+(card.arrDay===t.day?'':card.arrDay.slice(5)+' ')+card.arr;
     track=`<div class="journeyTrack" role="progressbar" aria-label="计划时间进度" aria-valuenow="${state.percent}">
       <i style="width:${state.percent}%"></i></div>
       <div class="journeyMeters"><span>${esc(detail)}</span><b>${state.percent}%</b></div>`;

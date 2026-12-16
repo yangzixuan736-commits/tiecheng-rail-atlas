@@ -128,36 +128,60 @@ const travel16=(()=>{
  const store='tc-approach16';
  const prefs=()=>pref09(store,{})||{};
  const hourly=()=>Number.isInteger(prefs().hourly)?prefs().hourly:30;
- const money=v=>v===null?'待补':'¥'+Number(v.toFixed(2));
  function access(opts,done){
    const a=rail10.normalize(opts.from),b=rail10.normalize(opts.to),old=prefs();
    if(!a||!b||a===b)return msg('请先选好不同车站。');
    const rows=[];
    function stations(name,idx){
-     const list=[...new Set([name,...rail10.names(rail10.city(name))])].slice(0,60);
-     return '<article><h3>'+(idx?'到达站 → 目的地':'出发地 → 上车站')+'</h3>'+list.map(n=>{
-       const i=rows.length,k=idx+'|'+n;rows.push(k);
+     if(!idx&&opts.atGate)return '<p>从车站入口算起，已跳过出发地接驳。</p>';
+     const list=opts[idx?'lockTo':'lockFrom']?[name]:[...new Set([name,...rail10.names(rail10.city(name))])].filter(n=>n===name||stationIndex.has(n)||national10.stations.includes(n)).slice(0,60);
+     const place=idx?opts.destination:opts.origin;
+     const title=idx?'到达站 → '+(place||'目的地'):(place||'出发地')+' → 上车站';
+     return '<article><h3>'+esc(title)+'</h3>'+list.map(n=>{
+       const i=rows.length,k=planning17.accessKey(opts,idx,n);rows.push({k,n,idx,place});
        const r=old.rows?.[k]||{};
-       return `<details ${n===name||r.m!=null?'open':''}><summary>${esc(n)}站</summary>
-       ${pair(num('m'+i,idx?'含出站步行（分）':'交通耗时（分）',r.m,1440),num('y'+i,'费用（元）',r.y,9999,.01))}</details>`;
+       return `<details ${n===name?'open':''}><summary>${esc(n)}站 <span data-short="${i}">${r.m==null?'待补':esc(String(r.m))+' 分钟'}</span></summary>
+       ${pair(num('m'+i,idx?'含出站总耗时（分）':'交通总耗时（分）',r.m,1440),num('y'+i,'费用（元）',r.y,9999,.01))}
+       ${pair(num('w'+i,'其中步行（分）',r.w,1440),num('t'+i,'其中换乘（次）',r.t,30))}
+       ${place?'<button type="button" data-guess="'+i+'">用地铁线路估算</button>':''}
+       <small data-note="${i}">${esc(r.note||'')}</small></details>`;
      }).join('')+'</article>';
    }
-   const {d,q,error,action}=panel('door','门到门比价',`<p>填写常用交通耗时和费用，步行可填 0 元。保存到本机，留空表示未知。同城站按索引列出。</p>
+   const {d,q,error,action}=panel('door','两端接驳',`<p>按地点分别保存在本机。总耗时请含等车、步行和出站，进站预留另算。步行可填 0 元，留空表示未知。</p>
     <form>${pair(num('buffer','进站预留（分）',old.buffer??40,360),num('hourly','时间成本（元/时）',opts.hourly))}
     ${num('days','每月同价单程次数',old.days??22,124,1,1)}
     ${stations(a,0)}${stations(b,1)}
-    <button type="submit" class="primary">保存并比较同城站</button>${cmd('remove','清空全部接驳偏好')}</form>`);
+    <button type="submit" class="primary">保存并比较</button>${cmd('remove','清空全部接驳偏好')}</form>`);
    const f=q('form');
    for(const n of ['buffer','hourly','days'])f.elements[n].required=true;
+   const val=k=>f.elements[k].value===''?null:f.elements[k].valueAsNumber;
+   function sync(i){
+     const v=val('m'+i);
+     q('[data-short="'+i+'"]').textContent=v==null?'待补':v+' 分钟';
+   }
+   f.oninput=e=>{
+     const v=/^([mwt])(\d+)$/.exec(e.target.name);if(!v)return;
+     sync(v[2]);q('[data-note="'+v[2]+'"]').textContent='';
+   };
+   f.onclick=e=>{
+     const i=e.target.closest('[data-guess]')?.dataset.guess;
+     if(i==null)return;
+     const {n,place,idx}=rows[i];
+     const plan=planning17.metro(n,place,!idx);
+     const note=q('[data-note="'+i+'"]');
+     if(!plan){note.textContent='未匹配到地铁站或路径，请核对站名并手填。';return;}
+     for(const key of ['m','w','t'])f.elements[key+i].value=plan[key];
+     note.textContent=plan.note;sync(i);
+   };
    f.onsubmit=e=>{
      e.preventDefault();
-     const val=k=>f.elements[k].value===''?null:f.elements[k].valueAsNumber;
      const cfg={hourly:val('hourly'),buffer:val('buffer'),days:val('days'),rows:{...old.rows}};
-     rows.forEach((k,i)=>{
-       const m=val('m'+i),y=val('y'+i);
-       if(m===null&&y===null)delete cfg.rows[k];else cfg.rows[k]={m,y};
-     });
-     try{localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(cfg)));}catch{return error('无法保存接驳设置');}
+     for(const [i,{k,n}] of rows.entries()){
+       const m=val('m'+i),y=val('y'+i),w=val('w'+i),t=val('t'+i),note=q('[data-note="'+i+'"]').textContent;
+       if(m!=null&&w!=null&&w>m)return error(n+'站步行时长不能超过总耗时。');
+       if([m,y,w,t].every(v=>v===null))delete cfg.rows[k];else cfg.rows[k]={m,y,w,t,note};
+     }
+     try{localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(cfg)));}catch{return error('无法保存接驳设置，请检查内容及可用空间');}
      closeRailDialog(d);done();
    };
    action((k,b)=>{
@@ -167,37 +191,21 @@ const travel16=(()=>{
    });
  }
  function rank(rows,opts){
-   const cfg=prefs(),buffer=cfg.buffer??40,day=connectionMinute(opts.day,'00:00');
-   for(const c of rows){
-     const start=c.legs[0].from,end=c.legs.at(-1).to;
-     const a=cfg.rows?.['0|'+start],b=cfg.rows?.['1|'+end];
-     const out=Number.isFinite(a?.m)?day+c.start-buffer-a.m:null;
-     const arrive=Number.isFinite(b?.m)?day+c.end+b.m:null;
-     const mins=out===null||arrive===null?null:arrive-out;
-     const access=Number.isFinite(a?.y)&&Number.isFinite(b?.y)?a.y+b.y:null;
-     const total=c.cost===null||access===null?null:c.cost+access;
-     const score=opts.order==='early'?arrive:opts.order==='fast'?mins:opts.order==='cheap'?total:
-       total===null||mins===null?null:total+mins*opts.hourly/60;
-     c.access16={out,arrive,mins,access,total,score:score??Infinity,days:cfg.days??22,late:out!==null&&out*60000<=Date.now()+28800000};
-   }
-   rows.sort((x,y)=>Number(x.access16.late)-Number(y.access16.late)||x.access16.score-y.access16.score||x.duration-y.duration);
+   const calc=planning17.calculator(opts);
+   rows.forEach(calc.set);
+   rows.sort(calc.compare);
  }
- function detail(c){
-   const {out,arrive,mins,access,total,days,late}=c.access16;
-   return `<section class="door16"><b>全程 ${money(total)} · ${mins===null?'耗时待补':serviceDuration(mins)}</b>
-     <span>${out===null?'待补':stamp(out)} 出门 → ${arrive===null?'待补':stamp(arrive)} 到达</span>
-     <small>两端接驳 ${money(access)} · ${days} 次同价单程 ${money(total===null?null:days*total)}</small>
-     ${late?'<small class="flag16">建议出门时间已过，需另行核对。</small>':''}</section>`;
- }
+ function detail(c){return planning17.detail(c);}
  const trips=()=>record.filter(r=>!trips13.closed(r)).sort((a,b)=>a.day.localeCompare(b.day));
  const current=id=>trips().find(r=>r.id===Number(id))||trips().find(r=>r.day>=offsetDate(0))||trips().at(-1);
  const select=t=>'<label>选择乘车卡<select name="it">'+trips().map(r=>`<option value="${r.id}" ${t?.id===r.id?'selected':''}>${esc(route(r))}</option>`).join('')+'</select></label>';
  function hub(){
    const entries=[
-    ['联程批量导入',openBatch16],['门到门比价',openDoor16],['应急与出站',openRescue16],['提醒中心',openAlerts16],
+    ['联程批量导入',openBatch16],['门到门规划',openDoor16],['应急与出站',openRescue16],['提醒中心',openAlerts16],
+    ['改签决策',planning17.change],['通勤管理',planning17.commute],
     ['家庭分享',openFamily16],['智能行李',openPack16],['换乘实测库',openSamples14],['通勤月历',openCommute15],
     ['全程时间轴',openTimeline15],['站内服务',openGuide14],['票面录入',openVision08],['候补管理',openBuy14]];
-   const {action}=panel('travel','出行助手','<p>星轨同行 · 出行与接驳</p><div class="pair16">'+entries.map(([n],i)=>cmd(i,n)).join('')+'</div>');
+   const {action}=panel('travel','出行助手','<p>星河领航 · 出行与接驳</p><div class="pair16">'+entries.map(([n],i)=>cmd(i,n)).join('')+'</div>');
    action(k=>entries[k][1]());
  }
  function rescue(id){
@@ -228,27 +236,27 @@ const travel16=(()=>{
    refresh();d.addEventListener('change',e=>{if(e.target.name==='it')rescue(e.target.value);else refresh();});
    action(k=>({later:()=>openRescue12(t.id),station:()=>openStationHub(t.from),delay:()=>openDelay15(t.id),last:()=>openCare09(t.id,'metro'),
     audit:()=>openAudit13(t.id),timeline:()=>openTimeline15(t.id),ticket:openBatch16,transfer:()=>openTransfer13(t.id),sample:openSamples14,alert:openAlerts16,
-    traffic:()=>openStationHub(t.to),meet:()=>openMeet15(station,t.train,c.arrDay,c.arr)})[k]());
+    traffic:()=>openStationHub(t.to),meet:()=>{const v=reliable17.info(t,c);openMeet15(station,t.train,v.day||c.arrDay,v.time||c.arr);}})[k]());
  }
  function alerts(id){
    const rows=trips(),items=[];
    const put=(r,title,id)=>{if(r)items.push({r,title,id,at:connectionMinute(r.day,r.dep)-r.lead});};
    for(const t of rows){
-     put(reminderRow(t),'出发',t.id);put(arrivalRow08(t),seatNext16(t)?'换座':'到站',t.id);put(trips13.saleRow(t),'开售',t.id);
+     put(reliable17.lateRow(t),'预计到站',t.id);put(reminderRow(t),'出发',t.id);put(arrivalRow08(t),seatNext16(t)?'换座':'到站',t.id);put(trips13.saleRow(t),'开售',t.id);
    }
    for(const r of purchase14.alerts())put(r,'候补');
    if(sun12.ready)for(const r of sun12.alertRows(rows))put(r,'风景',Number(r.id.slice(1)));
    items.sort((a,b)=>a.at-b.at);
    const upcoming=items.filter(r=>r.at*60000>Date.now()+28800000);
    const signals={blocked:'通知被拦截',approx:'可能延迟',sent:'已发送',late:'已过期',exact:'已安排'};
-   const {q,action}=panel('alerts','提醒中心',`<p>${reminderBridge()?'按北京时间和计划时刻提醒。通知权限、省电策略可能影响送达。':'安卓安装版支持系统通知。'} 系统日历提醒请到日历管理。</p>
+   const {q,action}=panel('alerts','提醒中心',`<p>${reminderBridge()?'按北京时间提醒。预计到站提醒需手动确认。通知权限、省电策略可能影响送达。':'安卓安装版支持系统通知。'} 系统日历提醒请到日历管理。</p>
     ${pair(cmd('refresh','同步状态'),cmd('wait','候补管理'))}<h3>待提醒 · ${upcoming.length}</h3>
     ${upcoming.map(({r,title},i)=>cmd(i,stamp(upcoming[i].at)+' · '+title+' '+r.from+' '+r.train+' · '+(signals[reminderStatuses[r.id]]||'待确认'))).join('')}
     <h3>管理乘车卡</h3>${rows.length?select(current(id))+'<div data-edit></div>':cmd('add','导入联程')}`);
    const sel=q('[name=it]'),pick=()=>rows.find(t=>t.id===Number(sel?.value));
    const edit=()=>{
      const t=pick();if(!t)return;
-     q('[data-edit]').innerHTML='<article>'+reminderControls(t)+arrivalControls08(t)+pair(cmd('sale','开售提醒'),cmd('cal','日历提醒'))+pair(cmd('time','出门时间轴'),cmd('card','乘车卡'))+'</article>';
+     q('[data-edit]').innerHTML='<article>'+reminderControls(t)+arrivalControls08(t)+pair(cmd('delay17','预计到站提醒'),cmd('live17','锁屏行程'))+pair(cmd('sale','开售提醒'),cmd('cal','日历提醒'))+pair(cmd('time','出门时间轴'),cmd('card','乘车卡'))+'</article>';
    };
    if(sel){sel.onchange=edit;edit();}
    action(k=>{
@@ -256,7 +264,7 @@ const travel16=(()=>{
      if(k==='wait'||upcoming[k]?.title==='候补')return openBuy14();
      if(k==='add')return batch();
      if(upcoming[k])return openReminderCard(upcoming[k].id);
-     const t=pick();if(t)({sale:()=>trips13.sale(t.id),cal:()=>journey12.calendar(t.id),time:()=>openTimeline15(t.id),card:()=>openReminderCard(t.id)})[k]?.();
+     const t=pick();if(t)({delay17:()=>openDelay15(t.id),live17:()=>reliable17.live(t),sale:()=>trips13.sale(t.id),cal:()=>journey12.calendar(t.id),time:()=>openTimeline15(t.id),card:()=>openReminderCard(t.id)})[k]?.();
    });
  }
  function pack(id){
