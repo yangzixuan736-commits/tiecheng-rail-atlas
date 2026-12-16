@@ -173,7 +173,7 @@ const plan13=(()=>{
    function draw(){
      const options=list.map(t=>[t.id,label(t)]),same=stationName(first.to)===stationName(next.from);
      form.innerHTML=select('上一段到达','first',first.id,options)+select('下一趟发车','next',next.id,options)+
-      '<div class="grid12">'+field('前车晚点（分）','delay',0,'type="number" min="0" max="1440"')+field('换乘预留（分）','reserve',same?20:90,'type="number" min="1" max="1440"')+'</div>';
+      '<div class="grid12">'+field('前车晚点（分）','delay',typeof star16==='object'?star16.delay(first,daybookDefaults(first)):0,'type="number" min="0" max="1440"')+field('换乘预留（分）','reserve',typeof copilot16==='object'?copilot16.reserve(same):same?20:90,'type="number" min="1" max="1440"')+'</div>';
      learner?.dispose();learner=null;q('.t14home').replaceChildren();
      if(first!==next&&typeof transfer14==='object')learner=transfer14.attach(d,q('.t14home'),first,next,form,update);
      update();

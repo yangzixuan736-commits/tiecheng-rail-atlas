@@ -110,10 +110,11 @@ public class DepartureReminder extends BroadcastReceiver {
                     long dep=departure(input.getString("day"),input.getString("dep"));
                     JSONObject row=new JSONObject().put("departure",dep).put("target",dep-lead*60000L)
                         .put("dep",input.getString("dep")).put("from",input.getString("from"))
-                        .put("train",input.optString("train"));
+                        .put("train",input.optString("train")).put("change",id.startsWith("a")&&input.optBoolean("change",false));
                     JSONObject old=load(c,id);
                     String status=old.optString("status","");
                     boolean same=old.optLong("target")==row.getLong("target") && old.optLong("departure")==dep
+                        && old.optBoolean("change",false)==row.optBoolean("change",false)
                         && old.optString("from").equals(row.optString("from")) && old.optString("train").equals(row.optString("train"));
                     boolean pending="exact".equals(status)||"approx".equals(status);
                     stale.remove(id);
@@ -157,7 +158,8 @@ public class DepartureReminder extends BroadcastReceiver {
                     if(!allowed(c)) {save(c,id,row,"blocked");return;}
                     boolean arrival=id.startsWith("a"),scene=id.startsWith("s"),sale=id.startsWith("p");
                     boolean waiting=id.startsWith("w");
-                    String title=waiting?"铁程 · 候补即将截止":sale?"铁程 · 车票开售":scene?"铁程 · 车窗风景":arrival?"铁程 · 到站提醒":"铁程 · 出发提醒";
+                    boolean change=arrival&&row.optBoolean("change",false);
+                    String title=waiting?"铁程 · 候补即将截止":sale?"铁程 · 车票开售":scene?"铁程 · 车窗风景":change?"铁程 · 换座提醒":arrival?"铁程 · 到站提醒":"铁程 · 出发提醒";
                     Intent open=new Intent(c,Main.class).setAction(OPEN).setData(Uri.parse("tiecheng://card/"+(arrival||scene||sale?id.substring(1):id)))
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     PendingIntent tap=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
@@ -165,7 +167,8 @@ public class DepartureReminder extends BroadcastReceiver {
                     String station=row.getString("from");
                     if(!station.endsWith("站")) station+="站";
                     String text=station+" · "+(train.isEmpty()?"车次待填":train)+" · "+row.getString("dep")+(arrival?" 计划到达":" 发车");
-                    if(arrival)text+=" · 下车前检查行李架、座椅袋、证件、耳机和充电器";
+                    if(change)text+=" · 分段购票，请核对下一段车次、车厢和座位，按票面换座";
+                    else if(arrival)text+=" · 下车前检查行李架、座椅袋、证件、耳机和充电器";
                     if(sale)text=station+" · "+row.getString("dep")+" 起售，请打开 12306 核对并购票";
                     if(waiting)text=station+" · "+train+" · "+row.getString("dep")+" 截止，请在 12306 核实兑现结果和备用票";
                     if(scene)text=row.getString("from")+" · 预计 "+row.getString("dep")+" 附近经过，按计划估算";

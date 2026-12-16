@@ -8,6 +8,7 @@ const archive13=(()=>{
  function exportJson(o){
   const raw=JSON.stringify(checkBackupPrivacy(o)),blob=new Blob([raw],{type:'application/json'});
   if(blob.size>backupByteLimit)throw Error('超过 4 MiB，请减少选中的照片后分批备份');
+  if(typeof shield16==='object'&&shield16.protect())return shield16.encrypt(raw);
   if(window.RailAndroid?.exportBackup)RailAndroid.exportBackup(raw);
   else{const url=URL.createObjectURL(blob);download08(url,'铁程-收藏-'+Date.now()+'.json');setTimeout(()=>URL.revokeObjectURL(url),60000);}
  }

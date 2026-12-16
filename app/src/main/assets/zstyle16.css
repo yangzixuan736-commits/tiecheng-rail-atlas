@@ -1,0 +1,136 @@
+/* 星轨同行 */
+body[data-page=plan] main{--mast:clamp(206px,55vw,286px)}
+body[data-theme=blue][data-page=plan] main{background:radial-gradient(ellipse 110% 520px at 115% 260px,#11427555,transparent),linear-gradient(175deg,#061831,#030d1e 75%)}
+body[data-page=plan] .departureTitle h1{font-size:clamp(28px,8vw,43px);font-weight:850;letter-spacing:2.6px}
+body[data-page=plan] .departureTitle>span{font-size:13px;letter-spacing:.2px}
+body[data-page=plan] .radio11{letter-spacing:1.95px;font-size:10px}
+body[data-page=plan] main:has(.homeScreen.has-ticket){--mast:162px}
+body[data-page=plan] .has-ticket .departureTitle{padding-bottom:8px;gap:3px}
+body[data-page=plan] .has-ticket .radio11{display:none}
+body[data-page=plan] .has-ticket .departureTitle h1{font-size:24px}
+body[data-page=plan] .has-ticket .switch12{top:91px}
+body[data-page=plan] .has-ticket .todayLead strong{font-size:clamp(25px,7vw,35px);font-variant-numeric:tabular-nums}
+body[data-page=plan] .has-ticket .todayLead{padding:3px 16px}
+body[data-page=plan] .has-ticket .todayBottom{font-size:14px}
+body[data-page=plan] .has-ticket .count14 strong{font-size:clamp(22px,6.4vw,33px);letter-spacing:.4px}
+body[data-page=plan] .todayTicket{position:relative}
+body[data-page=plan] .has-ticket .todayTop{color:var(--accent)}
+body[data-page=plan] .has-ticket .scene13{background:color-mix(in srgb,var(--accent) 5%,var(--surface));border:1px solid var(--line);padding:12px}
+body[data-page=plan] .ready16 b{display:block;font-size:15px;line-height:1.6;padding-bottom:5px;color:var(--accent)}
+body[data-page=plan] .warn16 b{color:var(--warning)}
+body[data-page=plan] .has-ticket .warn16{background:color-mix(in srgb,var(--warning) 8%,var(--surface));border-color:color-mix(in srgb,var(--warning) 34%,var(--line))}
+body[data-page=plan] .todayBottom button,.todayTicket .scene13 button,.tabs16 button,.service16 input{min-height:44px}
+body[data-theme=blue] .mainShort15 button i{background:linear-gradient(150deg,#164067,#091932);border-color:#326087;box-shadow:0 5px 18px #01091644,inset 0 1px #8cc9ff25}
+body[data-theme=blue] .mainShort15 button:nth-child(3) i{background:linear-gradient(150deg,#155051,#0b2036)}
+body[data-theme=blue] .mainShort15 button:nth-child(4) i{background:linear-gradient(150deg,#332e64,#121d3e)}
+.stars16{pointer-events:none;position:absolute;inset:0 0 auto;height:var(--mast);overflow:hidden;z-index:0;mask-image:linear-gradient(#000 85%,transparent)}
+.stars16 i{position:absolute;top:30%;left:59%;width:2px;height:2px;border-radius:50%;background:#b3f9ff;box-shadow:0 0 6px 2px #84f4ffb3,24px -42px #d0faff,-40px -19px #62d5ff,-112px -9px #79eaff,68px -60px #d0ebff,12px -43px #fff,84px 12px #dceafa,-50px 27px #a9f6ff}
+.stars16 i:nth-child(2){top:16%;left:46%;opacity:.45}
+.stars16 i:nth-child(3){top:78%;left:23%;opacity:.53}
+.stars16:after{content:"";position:absolute;left:14%;top:19%;width:104%;height:61%;border:solid transparent;border-width:1px 0 0 0;border-top-color:#8cecff57;border-radius:50%;transform:rotate(-17deg)}
+body[data-theme=black] .stars16,body.eco11 .stars16{display:none}
+body[data-page=plan] main>header{position:relative;z-index:2}
+body[data-page=plan] .switch12{z-index:1}
+body[data-theme=blue][data-sky16=day] main:before{filter:saturate(1.18) brightness(1.14)}
+body[data-theme=blue][data-sky16=dawn] main:before{filter:hue-rotate(12deg) saturate(1.28)}
+body[data-theme=blue][data-sky16=dusk] main:before{filter:hue-rotate(34deg) saturate(1.2)}
+body[data-page=plan] .departForm .swapStations{width:45px;height:45px;background:radial-gradient(circle at 42% 32%,color-mix(in srgb,var(--accent) 20%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--accent) 49%,var(--line));box-shadow:0 0 13px color-mix(in srgb,var(--accent) 12%,transparent)}
+body[data-theme=blue] .departForm #planActions .primary,body[data-theme=blue] .todayBottom button{background:linear-gradient(110deg,#6af3e8,#53c8ff 57%,#68a8ff);box-shadow:0 7px 25px #24bfff20;color:#031c37}
+body[data-theme=blue] .kimiPanel{background:linear-gradient(115deg,#1b2343e6,#0d1c35);border-color:#5366ad65}
+body[data-theme=blue] .kimiPanel summary i{filter:drop-shadow(0 0 8px #a79bfa66)}
+body[data-theme=blue] .railWorld15{background:linear-gradient(115deg,#0b213a,#0a2941)}
+body[data-theme=blue] .railWorld15 button.openWorld15{background:radial-gradient(ellipse at 72% 85%,#14649055,transparent 65%),#0a2137}
+body[data-theme=blue] nav {background:#071329ed;backdrop-filter:blur(19px);border-color:#28526d}
+nav button.active {position:relative}
+nav button.active:after{content:"";height:3px;width:15px;position:absolute;top:0;left:calc(50% - 7.5px);border-radius:5px;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+.service16 input{width:100%;font-size:16px}
+.service16 .tabs16{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.service16 .tabs16 button{padding:1px;font-size:14px;font-weight:700;border-radius:11px;min-width:0}
+.service16 .tabs16 button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+.service16 [data-menu]>p{margin:5px 0 10px;color:var(--muted);font-size:13px}
+.service16 .panelGrid11{gap:8px}
+.service16 .panelGrid11 button{min-height:80px;border-radius:16px;font-size:13px}
+.service16 .panelGrid11 button i{display:grid;place-items:center}
+.service16 .panelGrid11 .icon{width:24px;height:24px}
+.service16 .panelGrid11 button:nth-child(4n+2) .icon{color:#9193ff}
+.service16 .panelGrid11 button:nth-child(4n+3) .icon{color:#36cbb4}
+.scope16 div{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));margin:12px 0}
+.scope16 span,.scope16 p{font-size:12px;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums}
+.scope16 b{color:var(--ink)}
+.scope16 summary,.pilot16 summary{color:var(--accent);padding:12px 0;font-size:14px;font-weight:650}
+.pilot16 form,.pilot16 [data-choices],.pilot16 details[open]{display:grid;gap:10px}
+.pilot16 [data-choices]:empty,.pilot16 [role=status]:empty{display:none}
+.pilot16 .step16{display:grid;grid-template-columns:auto 1fr 16px;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:18px;font-size:16px}
+.pilot16 .step16 b{font-size:20px;color:var(--accent)}
+.pilot16 .step16 small{display:block;font-weight:400;line-height:1.6;font-size:12px;margin-top:4px;color:var(--muted)}
+.steps16{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--accent);padding:12px 5px}
+.steps16 i{height:2px;flex:1;background:linear-gradient(90deg,var(--accent),var(--line))}
+.wish16{font-size:13px;line-height:1.6;color:var(--muted)}
+#dataPrivacy16 .tile12,#secret16 .tile12,#release13 .tile12{line-height:1.55}
+#release13 [data-warn16] a{display:block;margin:12px 0}
+#release13 [data-warn16] h3{color:var(--warning)}
+#release13 [hidden]{display:none}
+.swatches09 [data-look=aurora] i{background:linear-gradient(135deg,#031b35,#33f7b4,#0c6791)}
+.swatches09 [data-look=titan] i{background:linear-gradient(140deg,#506c92,#f2f7ff,#889fb8)}
+.swatches09 [data-look=carbon] i{background:linear-gradient(140deg,#050407,#2a1320,#ff3949)}
+body[data-theme][data-star=aurora]{--paper:#04121f;--surface:#0a2331;--surface2:#0f3440;--ink:#edfbff;--accent:#67ffce;--muted:#abcbce;--line:#23525b;--warning:#ffd19e}
+body[data-theme][data-star=aurora][data-page=plan] main{background:radial-gradient(ellipse at 80% 36%,#16506266,transparent 58%),linear-gradient(170deg,#071929,#001d27 65%,#030e18)}
+body[data-theme][data-star=aurora][data-page=plan] main:before{filter:hue-rotate(-26deg) saturate(1.3)}
+body[data-theme][data-star=aurora] .field.departForm,body[data-theme][data-star=aurora] .todayTicket,body[data-theme][data-star=aurora] .kimiPanel{background:linear-gradient(146deg,#0c3846f2,#041c2c);border-color:#22767d}
+body[data-theme][data-star=aurora] .departForm #planActions .primary,body[data-theme][data-star=aurora] .todayBottom button{background:linear-gradient(105deg,#57ffc7,#58dbff);color:#04281d}
+body[data-theme][data-star=titan][data-theme=silver]{--ink:#101e34;--accent:#204c87;--paper:#e8eef7;--surface:#fbfdff;--surface2:#e8eff8;--line:#c1d0e4;--muted:#465d76;--primary09:#255288;--edge09:#255288}
+body[data-theme][data-star=titan][data-page=plan] main:before{filter:grayscale(.86) contrast(1.06)}
+body[data-theme][data-star=titan] .field.departForm,body[data-theme][data-star=titan] .todayTicket{background:linear-gradient(130deg,#fff,#e7effa 60%,#fafcff);box-shadow:0 16px 38px #1638611c}
+body[data-theme][data-star=titan] .departForm #planActions .primary,body[data-theme][data-star=titan] .todayBottom button{background:linear-gradient(105deg,#103866,#446995);color:#fff}
+body[data-theme][data-star=carbon]{--paper:#000;--surface:#131317;--surface2:#221a20;--ink:#fff6f6;--accent:#ff7781;--muted:#d6bfc5;--warning:#ffd88b;--line:#513038}
+body[data-theme][data-star=carbon][data-page=plan] main{background:#000}
+body[data-theme][data-star=carbon][data-page=plan] main:before{filter:hue-rotate(146deg) saturate(1.45)}
+body[data-theme][data-star=carbon] .field.departForm,body[data-theme][data-star=carbon] .todayTicket,body[data-theme][data-star=carbon] .kimiPanel,body[data-theme][data-star=carbon] .railWorld15 button.openWorld15,body[data-theme][data-star=carbon] nav{background:linear-gradient(142deg,#211017,#08080c 70%);border-color:#67303b}
+body[data-theme][data-star=carbon] .departForm #planActions .primary,body[data-theme][data-star=carbon] .todayBottom button{background:linear-gradient(105deg,#ff5861,#ff9f80);color:#31060d}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still09) nav button.active:after{animation:arrive16 .5s ease-out both}
+ body:not(.still09) .stars16 i{animation:stars16 4s ease-in-out infinite alternate}
+ body:not(.still09) .stars16 i:nth-child(2){animation-delay:-2s}
+ body:not(.still09) .stars16 i:nth-child(3){animation-delay:-3s}
+ body:not(.still09) .departForm .primary:active{transform:scale(.98)}
+ body:not(.still09) .service16 .panelGrid11{animation:abs16 .2s ease-out}
+}
+@keyframes arrive16{from{transform:translateX(-25px);opacity:0}}
+@keyframes stars16{to{opacity:.12;transform:translate(14px,-6px)}}
+@keyframes abs16{from{opacity:.3;transform:translateY(4px)}}
+@media(max-width:350px){.service16 .panelGrid11 button{font-size:12px;padding:5px 0}.service16 .tabs16 button{font-size:13px}.service16 .panelGrid11{gap:5px}}
+@media(min-width:700px){.service16 .panelGrid11{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* station sky */
+body .railPulse15 span svg{display:block;position:absolute;right:0;bottom:1px;color:var(--accent);filter:drop-shadow(0 0 5px #62d8ff88)}
+body:not(.still09) .departForm.checking16 .railPulse15 span{animation:railTrain15 1.25s ease-in-out 1}
+body .departureTitle .now16{position:absolute;left:0;bottom:0;font-size:12px;padding:0 5px;border:none;min-height:24px;background:#041327aa;color:#c7faff}
+body[data-weather16] .departureTitle:has(.now16){padding-bottom:28px}
+.verify16{display:grid;gap:12px}
+.scope16[open]{margin:10px 0}
+@media(prefers-reduced-motion:no-preference){
+body:not(.still09) .needle16{transition:transform .65s cubic-bezier(.17,.63,.39,1)}
+body:not(.still09)[data-weather16=rain] .stars16:before,body:not(.still09)[data-weather16=snow] .stars16:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 49%,#98d9fa72 50%,transparent 52%) 0 0/30px 26px;opacity:.42;animation:rain16 1.2s linear infinite}
+body:not(.still09)[data-weather16=snow] .stars16:before{background:radial-gradient(circle,#eaf4ff 1px,transparent 2px) 0 0/38px 43px,radial-gradient(circle,#f2fdff 1px,transparent 2px) 0 0/22px 32px;opacity:.58;animation:snow16 7s linear infinite}
+}
+@keyframes rain16{to{background-position:-30px 78px}}
+@keyframes snow16{to{background-position:-38px 86px,22px 96px}}
+body[data-theme=blue][data-page=plan] main:before,body[data-theme][data-star=titan][data-page=plan] main:before{animation-name:none!important}
+body[data-star=carbon] .departForm .swapStations,body[data-star=carbon] .departForm #dateStrip button,body[data-star=carbon] .mainShort15 button i,body[data-star=carbon] .homeScreen .kimiPanel summary{background:#1f151c;border-color:#59313a}
+body[data-star=carbon] .departForm #dateStrip button[aria-pressed=true],body[data-star=carbon] .departForm #dateStrip button.active{background:#47202a;border-color:#ff757e}
+body[data-star=carbon] .departForm .railPulse15 span{box-shadow:0 0 8px #ff4f5f88}
+body[data-star=carbon] .headerTools button,body[data-star=carbon] .switch12{background:#230d17da;border-color:#8b4452}
+body[data-star=aurora] .headerTools button,body[data-star=aurora] .switch12{background:#052e38d9;border-color:#318884}
+body[data-star=aurora] nav,.homeScreen .todayLead{background:transparent}
+body[data-star=aurora] nav{background:#031923f5}
+.ready16 b{white-space:pre-line}
+.now16{line-height:1.2}
+body[data-theme] .railPulse15 i,body[data-theme] .railPulse15 b{z-index:1}
+body[data-theme] #signal16:empty{display:none}
+body[data-theme] .homeScreen .todayLead{padding-left:16px;padding-right:16px}
+body.large09 .service16 .panelGrid11 button{font-size:16px}
+body.large09 .service16 .panelGrid11{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-theme] .stars16 i{pointer-events:none}
+@media(max-width:350px){body[data-page=plan] .has-ticket .todayLead strong{font-size:23px}.service16 .tabs16{gap:2px}}
+

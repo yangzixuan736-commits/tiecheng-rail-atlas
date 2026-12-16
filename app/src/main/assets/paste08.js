@@ -116,12 +116,17 @@ function mountText08(d,onReview){
   const panel=document.createElement('details');
   panel.className='paste08';
   panel.innerHTML='<summary>粘贴购票短信 · 本机提取</summary>'+
-    '<p class="help">一次只粘贴一段车票。无需 Kimi，不上传原文。请先删除姓名、证件、订单号及其他个人信息。</p>'+
+    '<p class="help">单段粘贴下方。联程可一次导入多张，逐段核对。无需 Kimi，不上传原文。请先删除姓名、证件、订单号及其他个人信息。</p>'+
     '<textarea rows="4" maxlength="4000" aria-label="铁路购票通知" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="例如 2026年12月18日 G1次 北京南至上海虹桥 06:30开 06车08A号"></textarea>'+
     '<div class="actions"><button type="button">清空</button><button type="button" class="primary">提取并核对</button></div>'+
     '<p role="status" class="help">缺少年份或跨日标记时，请手动核对日期。</p>';
   target.before(panel);
   const area=panel.querySelector('textarea'),status=panel.querySelector('[role=status]');
+  if(typeof openBatch16==='function'){
+    const b=document.createElement('button');b.type='button';b.className='wide';b.textContent='联程批量导入 · 每张票一行';
+    b.onclick=()=>{openBatch16(area.value,d);area.value='';};
+    panel.appendChild(b);
+  }
   const clear=()=>{area.value='';};
   panel.querySelector('button').onclick=()=>{clear();status.textContent='原文已清空。';area.focus();};
   panel.querySelector('.primary').onclick=()=>{

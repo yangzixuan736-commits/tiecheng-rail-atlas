@@ -45,11 +45,15 @@ const trips13=(()=>{
  const btn=(name,action)=>`<button onclick="${esc(action)}">${name}</button>`;
  function tools(t){
   const id=+t.id,st=status(t);
-  return `<div class="life13">${typeof peak15==='object'?peak15.actions(t):''}<label>本机状态<select aria-label="行程状态" onchange="trips13.change(${id},this)">${states.map((s,i)=>`<option value="${i}" ${st===s?'selected':''}>${s}</option>`).join('')}</select></label>
+  return `<div class="life13"><div class="grid08"><button onclick="openFamily16(${id})">家庭分享</button><button onclick="openPack16(${id})">行李清单</button></div>${typeof peak15==='object'?peak15.actions(t):''}<label>本机状态<select aria-label="行程状态" onchange="trips13.change(${id},this)">${states.map((s,i)=>`<option value="${i}" ${st===s?'selected':''}>${s}</option>`).join('')}</select></label>
   ${closed(t)?'<small>'+(st===states[4]?'提醒已停。退改签须在 12306 办理。':'提醒已停。足迹按实际乘坐手动确认。')+'</small>':`<div class="grid08">${btn('核对车票','openAudit13('+id+')')}${btn('换乘倒计时','openTransfer13('+id+')')}${st===states[0]?btn(saleRow(t)?'管理起售提醒':'开售提醒','trips13.sale('+id+')'):btn('列车仪表盘','openGps13('+id+')')}${btn('出行资料','openKit13('+id+')')}${btn('购票日历','openBuy14('+id+')')}${btn('候补管理',"openBuy14("+id+",null,'wait')")}</div>`}</div>`;
  }
  function scene(t,c,now){
-  const st=status(t),id=t.id,statusNow=journeyStatus(t,c,now),group=t.connection&&groupedConnections().get(t.connection.id),next=group?.[group.indexOf(t)+1],n=next&&!closed(next)?connectionMinute(next.day,daybookDefaults(next).dep):null;
+  const st=status(t),id=t.id,statusNow=journeyStatus(t,c,now),group=t.connection&&groupedConnections().get(t.connection.id),next=group?.[group.findIndex(x=>x.id===t.id)+1],n=next&&!closed(next)?connectionMinute(next.day,daybookDefaults(next).dep):null;
+  if(typeof star16==='object'){
+   const custom=star16.scene(t,c,now,statusNow,st,next);
+   if(custom)return custom;
+  }
   let note,actions;
   if(st===states[3]||statusNow.phase==='finished'){
    note=st===states[3]?'旅程回顾':'计划到达时间已过';
@@ -80,7 +84,7 @@ const trips13=(()=>{
 })();
 window.cancelled13=t=>trips13.status(t)==='已取消';
 window.tripsInMotion13=t=>trips13.status(t)==='正在乘车';
-function center13(){
+function center13(){if(typeof star16==='object')return star16.directory();
  const sections=[
   ['纵横山河',peak15.items],['轨迹与重逢',desk14.extra],
   ['出行规划',[['date','一日往返','openDay13(question)'],['swap','换乘倒计时','openTransfer13()'],['ticket','防买错检查','openAudit13()'],['time','票价趋势','openTrend13()'],['bag','出行资料','openKit13()'],['station','沿途变号','openNumber13(trip.train,trip.day)']]],

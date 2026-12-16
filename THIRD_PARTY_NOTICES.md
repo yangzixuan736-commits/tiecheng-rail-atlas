@@ -16,7 +16,7 @@
 
 ## 地图和旅途工具
 
-- 全国计划来自 [wensimehrp (Jeremy Gao) · Chinese Railway GTFS](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261214-231133)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。上游时刻通过 RailGo-Parser 获取。提取五张表、压缩字段、整理跨午夜停靠并建立运行日和车站索引。坐标含 OSM 数据和推算点，详见 [来源、许可和复现说明](tools/national10/README.md)。
+- 全国计划来自 [wensimehrp (Jeremy Gao) · Chinese Railway GTFS](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261215-092506)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。上游时刻通过 RailGo-Parser 获取。提取五张表、压缩字段、整理跨午夜停靠并建立运行日和车站索引。坐标含 OSM 数据和推算点，详见 [来源、许可和复现说明](tools/national10/README.md)。
 - 出行圈、双人会合、周末旅行及热力图使用上述站点与底图资料。虚线连接端点。车次和票价可按用户选择向铁路 12306 查询，结果只作参考。
 - 京沪高铁车窗导览见 `views09.js`。16 个观察点依据铁路沿线地名和工程常识编排，以车站或邻近区段为参照，经过时间按停靠时刻和上述 OSM 轨迹长度插算。介绍中的延伸阅读为用户主动打开的外部检索入口。
 - 建设资料见 `projects10.js`。2026-12-15 轨道快照来自 © OpenStreetMap 贡献者，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。对 8,214 个带名线段分组、简化和量化，保留原始 way 编号。地区检索参考公有领域 Natural Earth。文献涵盖国家发展改革委、国家铁路局、中国中铁及新华网等资料，日期和链接见各卡片。历史文件、示意线和社区标注不表示当前实时工程状态。

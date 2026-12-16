@@ -44,7 +44,7 @@ const pilot15=(()=>{
   if(!raw)return msg('请先描述你的需求');
   try{checkBackupPrivacy(raw);}catch{return msg('请移除疑似密钥后再试');}
   const intent=local(raw),d=toolDialog08('Kimi · 行程工具',`<section class="mod12"><article class="tile12"><small>你的需求</small><p>${esc(raw)}</p></article>
-   <div class="choose15"></div><div role="status">已在本机匹配，选择工具后再核对信息。</div>
+   <button class="wide" onclick="copilot16.open(question)">连续规划与偏好 ›</button><div class="choose15"></div><div role="status">已在本机匹配，选择工具后再核对信息。</div>
    <button class="wide" data-route15>请 Kimi 再判断一次</button>
    <small>点击后会发送上方文字及工具名称至 Kimi。请先去除姓名、证件等个人信息，可能产生费用。不会发送定位、相册、订单或个人记录。</small></section>`,'pilot15');
   const box=d.querySelector('.choose15'),status=d.querySelector('[role=status]'),b=d.querySelector('[data-route15]');
@@ -54,6 +54,7 @@ const pilot15=(()=>{
   };
   cards(intent.slice(0,4));
   b.onclick=async()=>{
+    if(/(?:\d[ -]?){11}|身份证|订单号|乘车人/.test(raw)){status.textContent='疑似有个人信息，仅在本机处理。';return;}
     if(!key){status.textContent='先在「连接 Kimi」中填写本次密钥，也可以直接使用上方工具。';return;}
     b.disabled=true;status.textContent='Kimi 正在匹配行程工具…';
     try{

@@ -14,10 +14,10 @@ const weekend12=(()=>{
    const first=dates[0]?week(dates[0]):/周末/.test(s)?6:5,last=week(dates[1]);
    const delta=(first-new Date(offsetDate(0)).getUTCDay()+7)%7;
    const offset=/下(?:周|星期|礼拜)/.test(s)&&delta<((8-(new Date(offsetDate(0)).getUTCDay()||7)))?delta+7:delta;
-   const day=offsetDate(offset);
+   const day=/今天|明天|后天/.test(s)?offsetDate(/后天/.test(s)?2:/明天/.test(s)?1:0):offsetDate(offset);
    const amount=s.match(/预算(?:是|为|不超过|大约|约|在)?[¥￥]?(\d+(?:\.\d{1,2})?)/)?.[1]||s.match(/(\d+(?:\.\d{1,2})?)元/)?.[1]||'';
    const depart=s.split(/回来|返回|出发/)[0];
-   return {city:city||range09.city(trip.from||'南京'),day,back:plus(day,(last-first+7)%7),mode:/高铁/.test(s)?'G':'GDC',
+   return {city:city||range09.city(trip.from||'南京'),day,back:/当[日天]|一日|同日/.test(s)?day:plus(day,(last-first+7)%7),mode:/高铁/.test(s)?'G':'GDC',
       start:/(晚上|傍晚|下班|晚间|晚从|夜里)/.test(depart)||!s?'17:00':/下午/.test(depart)?'12:00':'07:00',
       home:/下午回来/.test(s)?'14:00':'17:00',amount,extra:'0',goal:/摄影|拍照|风景|拍摄/.test(s)?'photo':/最低|便宜|省钱/.test(s)?'low':'stay'};
  }
@@ -39,9 +39,9 @@ const weekend12=(()=>{
      return rail10.legs(day,s,reverse,time,p.mode||'GDC',R.dayLegs(runs,day,s,time,reverse)).filter(l=>/^[GDC]/.test(l.code)&&l.min<=300);
    }
    const score=(a,b)=>{
-     const price=rail10.sum(a,b,0);
-     if(price==null)return 1e6;
-     return (p.amount&&price+Number(p.extra)>Number(p.amount)?2e6:0)+(p.goal==='low'?price:0);
+     const price=rail10.sum(a,b,0),bias=p.preferred&&a.from!==p.preferred?50000:0;
+     if(price==null)return 1e6+bias;
+     return bias+(p.amount&&price+Number(p.extra)>Number(p.amount)?2e6:0)+(p.goal==='low'?price:0);
    };
    const plan=R.weekend(load(p.day,false),load(p.back,true),5,score).map(({a,b,stay})=>{
      const city=a.city,slots=windows(a,b),free=slots.reduce((x,i)=>x+i.to-i.from,0),fare=rail10.sum(a,b,0);
@@ -49,7 +49,7 @@ const weekend12=(()=>{
      const over=!!(p.amount&&fare!==null&&Math.round(100*(fare+Number(p.extra)))>Math.round(100*Number(p.amount)));
      return {city,a,b,stay,slots,free,fare,over,landscape};
    }).filter(r=>r.free>=120);
-   const rank=r=>(r.over?6:0)+(p.goal==='photo'&&!r.landscape?2:0)+(r.fare===null?3:0);
+   const rank=r=>(p.preferred&&r.a.from!==p.preferred?1:0)+(r.over?6:0)+(p.goal==='photo'&&!r.landscape?2:0)+(r.fare===null?3:0);
    return plan.sort((x,y)=>rank(x)-rank(y)||(p.goal==='low'?(x.fare??Infinity)-(y.fare??Infinity):0)||y.free-x.free||x.a.min+x.b.min-y.a.min-y.b.min);
  }
  async function forecast(list,p){
@@ -89,10 +89,10 @@ const weekend12=(()=>{
    if(rows.some(l=>record.some(t=>backupTripKey(l)===backupTripKey(t))))return '已有对应乘车段，未重复保存。';
    return persist([...record,...rows])?'往返两段已保存在「我的」。':'未保存，请核对现有行程和存储空间。';
  }
- function open(text=''){
+ function open(text='',initial16){
    const d=toolDialog08('周末小旅行','<div class="data12 wk12"><form></form><div class="out12"></div></div>','weekend12');
    const q=s=>d.querySelector(s),form=q('form'),out=q('.out12');
-   let p=parse(text),rows=[],limit=5,serial=0,working=false,selection=null;
+   let p=initial16||parse(text),rows=[],limit=5,serial=0,working=false,selection=null;
    const sample='我周五晚上从南京出发，预算800元，周日晚上回来，想坐高铁去一个适合拍照的城市。';
    function draw(){
      const field=(label,name,type,extra='required')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(p[name])}" ${extra}></label>`;
@@ -106,7 +106,7 @@ const weekend12=(()=>{
        ${field('返程日期','back','date',dates)}${field('返程最早发车','home','time')}
        ${field('总预算（元）','amount','number',value+' placeholder="不限"')}${field('食宿接驳等（元）','extra','number',value+' required')}</div>
        <label class="saveW12"><input type="checkbox" name="g" ${p.mode==='G'?'checked':''}>只看 G 字头（关闭则查 G / D / C）</label>
-       <p>晚间默认 17 时起，请核对条件。仅查单程 5 小时内同站往返。</p>
+       ${typeof copilot16==="object"?copilot16.ticketHint():""}<p>晚间默认 17 时起，请核对条件。仅查单程 5 小时内同站往返。</p>
        <button class="wide primary">确认条件 · 查往返计划</button>`;
    }
    const money=n=>n==null?'待查价格':'¥'+n;
@@ -155,13 +155,13 @@ const weekend12=(()=>{
      const b=e.target.closest('button');if(!b)return;
      if(b.hasAttribute('data-example')||b.hasAttribute('data-read')){
        text=b.hasAttribute('data-example')?sample:form.elements.message.value;
-       p=parse(text);clear('已提取可识别的条件，请核对。');draw();
+       p=initial16?copilot16.start(text):parse(text);clear('已提取可识别的条件，请核对。');draw();
      }
    };
    form.onsubmit=e=>{
      e.preventDefault();clear('');
      if(form.elements.message.value!==text){
-       text=form.elements.message.value;p=parse(text);draw();out.textContent='已重新提取出行条件，请核对后再次确认。';return;
+       text=form.elements.message.value;p=initial16?copilot16.start(text):parse(text);draw();out.textContent='已重新提取出行条件，请核对后再次确认。';return;
      }
      p.mode=form.elements.g.checked?'G':'GDC';
      for(const [k,v] of new FormData(form))if(k!=='message'&&k!=='g')p[k]=v.trim();

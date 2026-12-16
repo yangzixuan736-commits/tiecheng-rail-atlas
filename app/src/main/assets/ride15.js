@@ -32,7 +32,7 @@ const ride15=(()=>{
    <path d="M-68 68 A96 96 0 1 1 68 68" fill="none" stroke="#1f4965" stroke-width="5" stroke-linecap="round"/>
    <path class="power15" d="M-68 68 A96 96 0 1 1 68 68" pathLength="100" fill="none" stroke="url(#arc15)" stroke-dasharray="0 100" stroke-width="5" stroke-linecap="round"/>
    ${Array.from({length:61},(_,i)=>`<path transform="rotate(${i*4.5-135})" stroke="${i%5?'#50859d':'#adfaff'}" stroke-width="${i%5?1:2}" d="M0 -88v${i%5?4:8}"/>`).join('')}
-   <g fill="#b9dfee" font-size="10" text-anchor="middle"><text x="-48" y="54">0</text><text x="0" y="-61">225</text><text x="48" y="54">450</text></g></svg>
+   <path class="needle16" style="display:none" d="M-4 -103 L0 -76 L4 -103 Z" fill="#fc995b"/><g fill="#b9dfee" font-size="10" text-anchor="middle"><text x="-48" y="54">0</text><text x="0" y="-61">225</text><text x="48" y="54">450</text></g></svg>
    <div><strong>—</strong><span>km/h</span></div><small role="status">定位未开启</small></div><section class="nums13"></section></article>`;
  }
  function coach(t,c,l){

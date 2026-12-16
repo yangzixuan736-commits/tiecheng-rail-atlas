@@ -1,0 +1,13 @@
+.travel16,.travel16 .stack16,.travel16 form,.travel16 article,.door16,.travel16 label{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+.travel16 .pair16{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.travel16 p,.travel16 small,.travel16 label,.door16 small{font-size:.86rem;color:var(--muted);margin:0;line-height:1.5}
+.travel16 :is(button,input,textarea,select){width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px;padding:8px;box-sizing:border-box;border-radius:12px}
+.travel16 :is(input,textarea,select){background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.travel16 .tick16{display:flex;align-items:center;min-height:44px}
+.travel16 .tick16 input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.travel16 article,.door16{padding:12px;border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface));border:1px solid var(--line)}
+.travel16 h3,.door16 b,.travel16 b{font-size:1rem;color:var(--accent);font-variant-numeric:tabular-nums;margin:0}
+.travel16 summary{padding:9px 0}
+.door16{margin-bottom:12px;gap:4px}
+.travel16 .flag16,.door16 .flag16,.travel16 [role=alert]:not(:empty){padding:8px;color:var(--ink);border-left:3px solid #e99936;background:#ed9a3d13}
+.travel16 [hidden]{display:none}

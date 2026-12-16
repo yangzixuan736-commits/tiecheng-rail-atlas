@@ -120,6 +120,7 @@ const vault15=(()=>{
     if(!v||!count(k,v))throw Error('本机还没有这类资料');
     const text=JSON.stringify(pack(k,v)),blob=new Blob([text],{type:'application/json'});
     if(blob.size>backupByteLimit)throw Error('文件超过 4 MiB，未导出。');
+    if(typeof shield16==='object'&&shield16.protect())return shield16.encrypt(text);
     if(window.RailAndroid?.exportBackup)RailAndroid.exportBackup(text);
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='铁程-'+categories[k][0]+'-'+offsetDate(0)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
    }catch(e){msg(e instanceof SyntaxError?'本机数据格式不正确':e.message);}

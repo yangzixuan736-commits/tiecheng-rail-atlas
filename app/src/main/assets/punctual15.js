@@ -54,7 +54,7 @@ function openDelay15(id){
      try{
        const rows=[...read().filter(r=>ids.has(r.key)),row];
        localStorage.setItem(key,JSON.stringify(checkBackupPrivacy(rows)));f.reset();
-       refresh();status.textContent='已保存在本机，提醒不变。';head.scrollIntoView({block:'center'});
+       refresh();window.dispatchEvent(new Event('delay16'));status.textContent='已保存在本机，提醒不变。';head.scrollIntoView({block:'center'});
      }catch{status.textContent='保存失败，请检查隐私字段和存储空间。';}
    };
    refresh();
@@ -89,7 +89,7 @@ function openDelay15(id){
      }catch{x.select();note.textContent='请长按上方文字复制。';}
    }
    if(b.hasAttribute('data-clear')){
-     try{localStorage.removeItem(key);refresh();note.textContent='本机核对记录已清除。';}catch{note.textContent='清除失败，请检查存储权限。';}
+     try{localStorage.removeItem(key);refresh();window.dispatchEvent(new Event('delay16'));note.textContent='本机核对记录已清除。';}catch{note.textContent='清除失败，请检查存储权限。';}
    }
    if(b.hasAttribute('data-go')){closeRailDialog(d);go('plan');return;}
    if(!b.matches('[data-nextstep],[data-timeline]'))return;

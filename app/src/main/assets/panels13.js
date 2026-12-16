@@ -28,13 +28,14 @@ window.openPanels13=panels13.open;
 window.goPanel13=i=>[()=>go('trips'),()=>go('trips'),()=>openAtlas12(),()=>openMuseum13(),()=>pref09('tc-panels13',{}).route&&favoriteRoutes.length?selectFavorite(0):go('plan')][i]?.();
 function openRelease13(){
  const repo='yangzixuan736-commits/tiecheng-rail-atlas',url='https://github.com/'+repo+'/releases',api='https://api.github.com/repos/'+repo+'/releases/latest';
- const d=toolDialog08('铁程更新',`<section class="mod12"><article class="tile12"><small>TIECHENG　/　杨子木</small><h2>当前版本 0.15</h2><p>纵横山河 · 新增乘车中心、实用规划、分类备份、铁路探索和车队图鉴。</p><p>GitHub 提供开源版，地图与部分资料经过精简。升级前请备份。</p></article>
- <div class="grid08"><button class="primary">检查新版本</button><a href="${url}" target="_blank" rel="noopener noreferrer">GitHub 发布页 ↗</a></div>
+ const d=toolDialog08('铁程更新',`<section class="mod12"><article class="tile12"><small>TIECHENG　/　杨子木</small><h2>当前版本 0.16</h2><p>星轨同行 · 联程导入、接驳比价、旅行回放、三维车库及加密备份。</p><p>${shield16.edition()}</p></article><button type="button" class="wide" onclick="openSchedule11()">保留当前版本，只更新时刻</button>
+ <div class="grid08"><button class="primary">检查新版本</button><button data-show16>查看开源版差异</button></div><div data-warn16 hidden><article class="tile12"><h3>切换版本前请确认</h3><p>${shield16.compare()}</p><button onclick="shield16.privacy()">先备份行程</button><a href="${url}" target="_blank" rel="noopener noreferrer">继续访问 GitHub 发布页 ↗</a></article></div>
  <section class="release13" role="status"></section><h3>校验下载的 APK</h3>
  <small>选取发布页对应文件的 SHA-256，或粘贴可信渠道提供的 64 位摘要。仅在本机读取，不自动安装。网页版仅比对摘要，安卓同时核对包名和签名。</small>
  <select aria-label="安装包" hidden></select><input placeholder="SHA-256" aria-label="期望的 SHA-256" maxlength="64" autocomplete="off"><input hidden type="file" accept=".apk">
  <button data-file>选取本地 APK 并校验</button><p data-check role="status"></p></section>`,'release13');
  const $=s=>d.querySelector(s),out=$('.release13'),target=$('input'),file=$('[type=file]'),button=$('[data-file]'),result=$('[data-check]'),list=$('select');
+ $('[data-show16]').onclick=()=>{const w=$('[data-warn16]');w.hidden=!w.hidden; if(!w.hidden)w.scrollIntoView({block:'nearest'});};
  let expected='',mode='';
  const valid=s=>/^[a-f0-9]{64}$/i.test(s);
  function receive(r){
@@ -47,7 +48,8 @@ function openRelease13(){
    }
    const tag=String(r.tag_name||''),v=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(tag);
    if(!v||r.draft||r.prerelease){out.textContent='未获取到正式发布信息，请检查网络或查看发布页。';return;}
-   const newer=+v[1]>0||+v[2]>15||+v[2]===15&&+v[3]>0;
+   if(stationBook.length>66)$('[data-warn16]').hidden=false;
+   const newer=+v[1]>0||+v[2]>16||+v[2]===16&&+v[3]>0;
    out.innerHTML=`<article class="tile12"><h3>${newer?'有新版本':'未发现更高版本'} · ${esc(tag)}</h3><small>${esc(String(r.published_at||'').slice(0,10))}</small><p>${esc(String(r.body||'暂无日志').slice(0,2800))}</p></article>`;
    list.innerHTML='<option value="">手动输入摘要</option>';
    for(const a of r.assets||[])if(/\.apk$/i.test(a.name)&&/^sha256:[a-f0-9]{64}$/i.test(a.digest))list.add(new Option(a.name,a.digest.slice(7)));

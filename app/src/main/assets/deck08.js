@@ -35,7 +35,7 @@ function aiPage08(){
     <h1>Kimi 出行助手</h1><p class="sub">先在本机整理条件，确认后可交给 Kimi 比较车次。</p>
     <section class="field stack"><label>出行需求<textarea rows="3" maxlength="1200" placeholder="明天从北京南去上海虹桥，下午两点前到" oninput="editQuestion(this.value)">${esc(question)}</textarea></label>
     <div class="chips08"><button onclick="dictateStart12()">语音输入</button><button onclick="example08(0)">明天去上海</button><button onclick="example08(1)">周五去南京</button></div>
-    <button class="primary wide" onclick="pilot15.route()">识别需求与推荐工具</button><button class="wide" onclick="planAI08()">整理并核对行程</button>${pilot15.history()}<button class="wide" onclick="openDay13(question)">按这段需求查一日往返</button><button class="wide" onclick="openGapAI14(question)">用 Kimi 规划补线旅行</button>${kimiConfig()}</section>
+    <button class="primary wide" onclick="copilot16.open(question)">连续规划与出行偏好</button><button class="wide" onclick="pilot15.route()">识别需求与推荐工具</button><button class="wide" onclick="planAI08()">整理并核对行程</button>${pilot15.history()}<button class="wide" onclick="openDay13(question)">按这段需求查一日往返</button><button class="wide" onclick="openGapAI14(question)">用 Kimi 规划补线旅行</button>${kimiConfig()}</section>
     ${typeof adviser12==='object'?adviser12.tools():''}<section class="aiActions08"><button onclick="openVision08('ticket')">${railIcon('ticket')}<b>车票导入</b><small>识别后核对信息</small></button>
     <button onclick="openVision08('train')">${railIcon('camera')}<b>拍照识车</b><small>识别特征与候选</small></button></section>
     <button class="wide" onclick="openDoor08()">从家到目的地 · 全程规划</button></div>`;

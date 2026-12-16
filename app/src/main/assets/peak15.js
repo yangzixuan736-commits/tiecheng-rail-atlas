@@ -36,7 +36,7 @@ const peak15=(()=>{
     const p=range09.point(trip.from);
     if(p)light=sun12.solar(offsetDate(0),min,p[0],p[1]).alt>=-.833;
    }catch{}
-   return (light??(min>=360&&min<1080))?'ice':(['ice','silver','red'].includes(v.theme)?'blue':v.theme);
+   return (light??(min>=360&&min<1080))?'ice':(['ice','silver','red','titan'].includes(v.theme)?'blue':v.theme);
  }
  function actions(t){
    return `<div class="tripMore15"><button onclick="openTimeline15(${+t.id})">${railIcon('time')}时间轴</button><button onclick="medal15.ticket(${+t.id})">${railIcon('ticket')}纪念车票</button><button onclick="openRefund15(${+t.id})">退改试算</button></div>`;
@@ -51,7 +51,7 @@ const peak15=(()=>{
     <h2>${mine?'我的铁程':'我的铁路足迹'} ${railIcon('angle')}</h2>
     <div><b>${dist}</b> km <i></i> <b>${s.cities.size}</b> 城市 <i></i> <b>${s.models.size}</b> 车型</div>
     <p>${s.rides?'已记录 '+s.rides+' 段 · 里程含估算':'乘车后确认足迹，点亮沿途车站'}</p></div>
-   </button>${mine?'':`<div class="mutebar15"><button onclick="medal15.open()">探索任务</button><button onclick="openReplay14()">年度回放</button><button onclick="openGapAI14(question)">补线旅行</button></div>`}
+   </button>${mine?'':`<div class="mutebar15"><button onclick="medal15.open()">探索任务</button><button onclick="openReplay16()">旅行回放</button><button onclick="openGapAI14(question)">补线旅行</button></div>`}
    </section>`;
  }
  function home(){
@@ -60,8 +60,8 @@ const peak15=(()=>{
  }
  function my(){
    return `<div class="profile15">${summary(true)}
-   <div class="shortcuts08">${[['book','我的勋章','medal15.open()'],['ticket','纪念车票','medal15.ticket()'],['camera','摄影作品','openGallery13()'],['fleet','车型收藏','collect12.open()']].map(v=>quick08(...v)).join('')}</div>
-   <div class="myBar15"><button onclick="openVault15()">分类备份</button><button onclick="openPrivacy15()">隐私与锁</button><button onclick="center13()">全部服务</button></div>
+   <div class="shortcuts08">${[['book','我的勋章','medal15.open()'],['ticket','纪念车票','medal15.ticket()'],['camera','摄影作品','openGallery13()'],['fleet','三维车库','openGarage16()']].map(v=>quick08(...v)).join('')}</div>
+   <div class="grid08"><button onclick="openBatch16()">联程导入</button><button onclick="openReplay16()">旅行回放</button></div><div class="myBar15"><button onclick="openVault15()">分类备份</button><button onclick="openPrivacy15()">隐私与锁</button><button onclick="center13()">全部服务</button></div>
    <div class="myTitle15"><h2>我的行程</h2><button onclick="openVision08('ticket')">${railIcon('ticket')} 导入车票</button></div>
    ${record.length?daybookTrips():'<section class="tile12"><p>保存行程后，在这里查看乘车卡、接驳和提醒。</p><button class="wide primary" onclick="selectTab(\'plan\')">规划第一次出行</button></section>'}
    <details class="legacy13"><summary>收藏、设备和个人工具</summary>${personalTools08()}</details>${backupControls()}</div>`;
@@ -94,11 +94,12 @@ const peak15=(()=>{
   cancelAnimationFrame(renderFrame);
   renderFrame=requestAnimationFrame(()=>{
    connection();
+   if(typeof sky16==='object')sky16.sync();
    document.querySelectorAll('.stationField input').forEach(fit);
    const c=document.querySelector('[data-plot15]');
    if(c)journalPlot08(journalFacts08('',record.filter(t=>trips13.status(t)!=='已取消')),c,false);
    const form=document.querySelector('.homeScreen .departForm');
-   if(form&&!form.querySelector('.railPulse15'))form.querySelector('.stations')?.insertAdjacentHTML('afterend','<div class="railPulse15" aria-hidden="true"><i></i><span></span><b></b></div>');
+   if(form&&!form.querySelector('.railPulse15'))form.querySelector('.stations')?.insertAdjacentHTML('afterend','<div class="railPulse15" aria-hidden="true"><i></i><span><svg width="31" height="10" viewBox="0 0 31 10" aria-hidden="true"><path fill="currentColor" d="M0 1h19Q25 1 30 8H0Z"/><path stroke="var(--surface)" stroke-width="1.4" d="M1 4h16m2 0h5M1 6.5h27"/></svg></span><b></b></div>');
    if(form&&!form.querySelector('.cap15'))form.insertAdjacentHTML('beforeend','<span class="cap15" aria-hidden="true"></span>');
    const bell=document.querySelector('[aria-label="提醒中心"]');
    if(bell)bell.classList.toggle('badge15',purchase14.read().some(v=>!v.state));
@@ -117,7 +118,7 @@ function openPrivacy15(){
  const d=toolDialog08('隐私与应用锁',`<section class="mod12"><article class="tile12"><h3>系统凭据验证</h3>
  <p>开启后从后台返回需要验证，安卓禁止截屏和录屏。支持的机型可使用系统生物识别或锁屏凭据。请保留设备锁屏。</p>
  <button data-lock15 class="primary" ${native?'':'disabled'}>安卓安装版可用</button><small>仅保护应用窗口。桌面组件、通知与另存的文件需单独管理。</small></article>
- <button onclick="openPanels13()">桌面组件与展示授权</button><button onclick="openVault15()">备份与位置轨迹</button><button data-delay15>清除本机正晚点记录</button>
+ <button onclick="openPanels13()">桌面组件与展示授权</button><button onclick="shield16.privacy()">加密备份与轨迹清理</button><button onclick="openVault15()">备份与位置轨迹</button><button data-delay15>清除本机正晚点记录</button>
  <article class="tile12"><h3>本机记录</h3><p>工具使用频次仅在开启常用工具优先后记录。AI 操作历史仅保留本次打开的功能名称，不记录问题原文。</p>
  <button data-clear15>清除频次和会话历史</button><button data-key15>清除本次 Kimi 密钥</button></article></section>`,'privacy15');
  window.privacyStatus15=()=>{if(d.open&&native)d.querySelector('[data-lock15]').textContent=RailAndroid.privacy15()?'验证并关闭应用锁':'验证并开启应用锁';};privacyStatus15();

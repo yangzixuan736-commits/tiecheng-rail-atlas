@@ -1,0 +1,35 @@
+.x16,.x16 label,.x16 .xContent16,.x16 .xCalls16,.x16 .xPics16,.x16 .xBrand16,.x16 .xPair16,.x16 .xTriple16{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);min-width:0}
+.x16 .xPair16{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.x16 .xTriple16{grid-template-columns:1fr .7fr 1.2fr;gap:7px}
+.x16 button,.x16 input,.x16 select{min-width:0;width:100%;max-width:100%;min-height:44px;box-sizing:border-box;padding:9px 7px;border-radius:13px;background:var(--surface2);border:1px solid var(--line);color:var(--ink);font:600 14px/1.45 system-ui,sans-serif}
+.x16 button.primary,.x16 button.xMode16:first-child{color:#041f33;background:linear-gradient(110deg,#66f4e4,#6fc0ff);border:0}
+.x16 button.xMode16{text-align:left;padding:13px 12px}
+.x16 button.xMode16 small{display:block;font-weight:500;margin-top:4px}
+.x16 button.xMode16:first-child small{color:#113251}
+.x16 .xBrand16{background:radial-gradient(circle at 96% 0,#21588b 0,transparent 67%),linear-gradient(127deg,#08192f,#0d2d47);color:#f2f9ff;border:1px solid #285878;border-radius:19px;padding:15px}
+.x16 .xBrand16 h2,.x16 .xBrand16 p,.x16 .xBrand16 label{color:#f2f9ff;margin:0}
+.x16 .xBrand16 small,.x16 .xBrand16 output{color:#7bf5f9;letter-spacing:.08em}
+.x16 .xBrand16 label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0;align-items:center}
+.x16 input[type=range]{accent-color:#35becd;border:0;padding:0;background:none;min-height:36px}
+.x16 input[type=date]{font-size:13px;padding-inline:4px}
+.x16 .xBrand16 input[type=range]{accent-color:#87f9ff}
+.x16 .xCompass16{display:flex;align-items:center;justify-content:space-around;gap:12px}
+.x16 .xCompass16 svg{width:46%;max-width:170px}
+.x16 .xCompass16 h2{font-size:23px}
+.x16 .xCompass16 p{font-size:13px}
+.x16 small,.x16 .xCalls16{font-size:12px;line-height:1.6;color:var(--muted)}
+.x16 .xCalls16{gap:5px}
+.x16 .xNext16,.x16 .xWeather16:not(:empty){padding:11px;border-radius:12px;background:var(--surface2);color:var(--ink);font-size:14px;line-height:1.6}
+.x16 .xBadge16{color:var(--ink);font-size:13px}
+.x16 canvas,.x16 img{border-radius:15px;display:block;max-width:100%;height:auto}
+.x16 canvas[hidden],.x16 [hidden],.x16 .xStops16:empty,.x16 .xPics16:empty,.x16 .xWeather16:empty{display:none}
+.x16 .xCard16{max-height:58vh;object-fit:contain;margin:auto}
+.x16 canvas.xMap16{height:clamp(175px,32vh,320px);width:100%}
+.x16 .xStops16,.x16 .xYear16{display:flex;min-width:0;gap:6px;overflow-x:auto;padding-bottom:4px}
+.x16 .xStops16 button{flex:0 0 auto;width:auto;font-size:13px;padding:8px 12px}
+.x16 .xStops16 img{width:76px;height:60px;object-fit:cover;border-radius:9px;margin-bottom:5px}
+.x16 .xYear16 button{font-size:13px;padding-inline:3px}
+.x16 button:disabled{opacity:.6}
+.x16 .xWeather16,.x16 .xNext16,.x16 .xBrand16,.x16 select{font-variant-numeric:tabular-nums}
+@media(max-width:360px){.x16 button.xMode16{padding:10px 8px}.x16 .xPair16{gap:6px}.x16 button{font-size:13px}.x16 .xBrand16{padding:12px}.x16 .xCompass16 h2{font-size:19px}}
+@media(min-width:750px) and (orientation:landscape){.x16 canvas:not(.xMap16){max-height:60vh;width:auto;margin:auto;object-fit:contain}}

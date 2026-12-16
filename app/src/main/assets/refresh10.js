@@ -31,7 +31,7 @@ const refresh10=(()=>{
  const ready=storage('get').then(data=>{
    if(!data)return;
    const feed=createNational10(data);
-   if(feed.info.version>=fallback.info.version)activate(data,feed,true,true);
+   if(feed.info.version>=fallback.info.version&&!regression(fallback,feed))activate(data,feed,true,true);
  }).catch(()=>{});
  // Web edition reads only five bounded CSV records. Skip the large shape layer.
  async function unpack(file){
@@ -80,6 +80,15 @@ const refresh10=(()=>{
       <p>查价仅向铁路 12306 发送日期和车站电报码。目的地留空时只查当日 G / D / C 始发终到目录。站间记录仅保存在本机。</p>
       <button type="button" data-clear10>清除联网查价及历史记录</button></details>`;
  }
+ // Reject holes in an otherwise plausible calendar before replacing the local feed.
+ function regression(old,feed){
+   for(let i=0;i<14;i++){
+     const day=offsetDate(i),before=old.count(day),after=feed.count(day);
+     if(day>feed.info.denseLast)break;
+     if(!after||before>=500&&after<before*.65)return day;
+   }
+   return '';
+ }
  async function update(kind,file){
    const before=national10;
    const result=await install(kind,file);
@@ -108,6 +117,8 @@ const refresh10=(()=>{
      if(feed.info.count<5000||feed.stations.length<1500||feed.info.denseLast<offsetDate(0)||
         feed.info.denseLast<national10.info.denseLast||feed.count(offsetDate(0))<national10.count(offsetDate(0))*.5)
        return '更新包覆盖不足，已保留当前时刻';
+     const bad=regression(national10,feed);
+     if(bad)return bad+' 始发车次异常减少，已保留当前时刻';
      await storage('put',data);
      activate(data,feed,true);
      return '时刻已更新至 '+feed.info.version+' 版 · '+feed.stations.length+' 站';

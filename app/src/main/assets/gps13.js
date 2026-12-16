@@ -71,6 +71,8 @@ const gps13=(()=>{
    $('strong').textContent=good?fmt(p.speed):'—';
    if(dirty){$('.nums13').innerHTML=metrics(p,pts);cv.hidden=!p;if(p)graph(cv,pts.length<=1200?pts:pts.filter((pt,i)=>i%Math.ceil(pts.length/1200)===0||pt.gap||pt===p));dirty=false;}
    $('.power15').setAttribute('stroke-dasharray',(good?Math.min(100,(p.speed||0)/4.5):0)+' 100');
+   const needle=$('.needle16');
+   if(needle){needle.style.display=good&&Number.isFinite(p.speed)?'':'none';needle.style.transform='rotate('+(good?Math.min(450,p.speed||0)*.6-135:-135)+'deg)';}
    ride15.refresh($('.plan13gps'),t,c,l);
    save.disabled=!p||stored===pts.length||live;
    btn.disabled=pts.length>=18000;

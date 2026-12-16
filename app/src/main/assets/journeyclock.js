@@ -64,14 +64,21 @@ function journeyClock(t,card,now=journeyMinute()) {
 
 function currentJourneys() {
   const today=offsetDate(0),now=journeyMinute(),items=[];
+  // A manually entered arrival delay (max 24 hours) can carry yesterday's
+  // leg over midnight. Keep the original card, reminders and station times.
+  const yesterday=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
   for(const t of record){
-    if(window.cancelled13?.(t))continue;
-    if(t.day!==today && !(t.day<today && t.card?.arrDay>=today))continue;
+    if(window.cancelled13?.(t)||typeof trips13==='object'&&trips13.status(t)==='已完成')continue;
+    if(t.day>today||t.day<yesterday&&!(t.card?.arrDay>=yesterday))continue;
     const card=daybookDefaults(t),status=journeyStatus(t,card,now);
-    if(t.day===today || status.phase==='travel')items.push({t,card,phase:status.phase,remaining:status.remaining});
+    const late=typeof star16==='object'&&['travel','finished'].includes(status.phase)?star16.delay(t,card):0;
+    const eta=late?connectionMinute(card.arrDay,card.arr)+late:null;
+    const delayed=eta!==null&&eta>now;
+    if(t.day===today||status.phase==='travel'||delayed)items.push({t,card,phase:delayed?'travel':status.phase,remaining:delayed?eta-now:status.remaining,
+      ...(delayed?{late,eta}:{})});
   }
   items.sort((a,b)=>a.t.day.localeCompare(b.t.day)||(a.card.dep||'99').localeCompare(b.card.dep||'99'));
-  const selected=items.find(x=>x.t.id===chosenTodayId) || items.find(x=>window.tripsInMotion13?.(x.t)) || items.find(x=>x.phase==='travel') ||
+  const selected=items.find(x=>x.t.id===chosenTodayId) || items.find(x=>window.tripsInMotion13?.(x.t)&&x.phase!=='finished') || items.find(x=>x.phase==='travel') ||
     items.find(x=>x.phase==='upcoming') || items.at(-1);
   return {items,selected,today,now};
 }
@@ -84,7 +91,7 @@ function refreshJourneyClocks() {
     const ticket=block.querySelector('[data-today-id]');
     const listed=block.querySelector('select')?.options.length || (ticket?1:0);
     const changed=!!ticket&&(ticket.dataset.phase!==data.selected?.phase || ticket.dataset.minute!==String(data.now)) || (ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
-    if(changed && !block.contains(document.activeElement)){
+    if(changed && !block.querySelector('select:focus')){
       block.innerHTML=nextDepartureCard(data);
       if(typeof desk14==='object')desk14.tick();
       if(typeof refreshHubTitle==='function')refreshHubTitle();

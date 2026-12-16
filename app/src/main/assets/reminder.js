@@ -66,7 +66,9 @@ function arrivalRow08(t){
     lead=end-(point===stops[0]?minute(t.day,card.dep):minute(point.arrDay||t.day,point.arr));
     if(!(lead>0&&lead<=Math.min(length,1440)))return null;
   }
-  return {id:'a'+t.id,day:card.arrDay,dep:card.arr,from:t.to,train:t.train||'',lead};
+  const row={id:'a'+t.id,day:card.arrDay,dep:card.arr,from:t.to,train:t.train||'',lead};
+  if(typeof seatNext16==='function'&&seatNext16(t))row.change=true;
+  return row;
 }
 function arrivalMessage08(t){
   if(!reminderBridge())return '安卓应用中可用，按北京时间计算。';
@@ -75,14 +77,15 @@ function arrivalMessage08(t){
   if(!r)return t.arrivalLead==='two'?'缺少当日两站前的经停时刻，请改为提前 15 分钟。':'请核对发到日期和时间，全程应超过 1 分钟。';
   const status=reminderStatuses[r.id],ms=Date.parse(r.day+'T'+r.dep+':00+08:00')-r.lead*60000;
   if(status==='blocked')return '未开启通知。<button onclick="RailAndroid.openReminderSettings()">系统设置</button>';
-  if(status==='sent')return '已发出到站提醒。';
+  if(status==='sent')return r.change?'已发出换座提醒。':'已发出到站提醒。';
   if(status==='late'||ms<=Date.now())return '提醒时刻已过。';
   if(!['approx','exact'].includes(status))return '安卓尚未确认提醒。';
-  return '计划 '+new Date(ms+28800000).toISOString().slice(5,16).replace('T',' ')+' 提醒并检查行李，未计入晚点。'+(r.lead<15&&t.arrivalLead!=='two'?'短途调整至提前 '+r.lead+' 分钟。':'')+(status==='approx'?'系统节电可能延迟。':'');
+  return '计划 '+new Date(ms+28800000).toISOString().slice(5,16).replace('T',' ')+(r.change?' 提醒核座，未计入晚点。':' 提醒并检查行李，未计入晚点。')+(r.lead<15&&t.arrivalLead!=='two'?'短途调整至提前 '+r.lead+' 分钟。':'')+(status==='approx'?'系统节电可能延迟。':'');
 }
 function arrivalControls08(t){
-  return '<div class="departureReminder"><label>到站提醒<select aria-label="到站提醒" onchange="arrivalChange08('+Number(t.id)+',this)" '+(reminderBridge()?'':'disabled')+'>'+
-    [['','关闭'],['15','提前 15 分钟 · 防遗忘'],['two','提前两站']].map(([v,n])=>'<option value="'+v+'" '+((t.arrivalLead||'')===v?'selected':'')+'>'+n+'</option>').join('')+
+  const swap=typeof seatNext16==='function'&&seatNext16(t),label=swap?'换座提醒':'到站提醒';
+  return '<div class="departureReminder"><label>'+label+'<select aria-label="'+label+'" onchange="arrivalChange08('+Number(t.id)+',this)" '+(reminderBridge()?'':'disabled')+'>'+
+    [['','关闭'],['15',swap?'提前 15 分钟 · 核座':'提前 15 分钟 · 防遗忘'],['two','提前两站']].map(([v,n])=>'<option value="'+v+'" '+((t.arrivalLead||'')===v?'selected':'')+'>'+n+'</option>').join('')+
     '</select></label><span aria-live="polite" data-arrival-status="'+Number(t.id)+'">'+arrivalMessage08(t)+'</span></div>';
 }
 function arrivalChange08(id,input){

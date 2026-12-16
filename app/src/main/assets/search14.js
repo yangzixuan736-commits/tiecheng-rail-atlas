@@ -35,7 +35,7 @@ const search14=(()=>{
   const choose=k=>{input.value=k;tab='';limit=6;update();};
   const tools=[['候补管理','候补 备用 截止 退票',()=>openBuy14(null,null,'wait')],['购票日历','车票 开售 预售 放票 节假日',()=>openBuy14()],['车组重逢','涂装 车组 编号 拍摄',()=>openReunion14()],['年度回放','足迹 旅行地图 动图',()=>openReplay14()],['Kimi 补线规划','AI 补线 周末 预算 新车型',()=>openGapAI14()],['全部服务','工具 功能',()=>center13()],['软件更新','GitHub 升级 下载',()=>openRelease13()]];
   tools.push(['车站服务','行李寄存 无障碍 站房',()=>openGuide14()],['提醒中心','通知 开售 候补',()=>desk14.alerts()],['换乘计时','换乘时间 晚点',()=>openTransfer13()],['换乘记录','个人耗时',()=>openSamples14()]);
-  if(typeof peak15==='object')tools.push(...peak15.matches());
+  if(typeof peak15==='object')tools.push(...peak15.matches());if(typeof star16==='object')tools.unshift(...star16.find());
   function update(){
    const raw=input.value.trim(),q=raw.toUpperCase(),name=stationName(q);rows=[];
    const button=(text,fn,cls='',sub='',icon='')=>{

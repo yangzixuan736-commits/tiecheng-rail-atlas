@@ -308,6 +308,12 @@ const plan15=(()=>{
      if(i){
        const prev=run[i-1],interval=(r.start-prev.eta)/minute,room=interval-v['change'+i];
        const kind=transferSummary(prev.t,r.t).kind;
+       if(kind==='同车分段'){
+         records.push({kind:'seat',title:'同车分段',from:prev.to,to:r.from,start:prev.eta,end:Math.max(prev.eta,r.start),t:prev.t,other:r.t,
+          cost:0,note:'核对后段车厢、座位和运行情况，无需另计换乘时间。'});
+         records.push(r);
+         continue;
+       }
        records.push({kind:'transfer',title:kind,from:prev.to,to:r.from,start:prev.eta,end:r.start,t:prev.t,other:r.t,
         room,cost:fen(v['transfer'+i]),note:'预留 '+v['change'+i]+' 分钟 · '+(room<0?'差 '+(-room)+' 分钟':room===0?'没有余量':'还余 '+room+' 分钟')});
      }
@@ -365,7 +371,7 @@ const plan15=(()=>{
        ${legs.map((v,i)=>{
         const c=daybookDefaults(v),price=accessQuote(v,c),same=i&&stationName(legs[i-1].to)===stationName(v.from);
         return `<details><summary>${esc(labels(v))}</summary>
-         ${i?grid(input('换乘预留（分）','change'+i,same?25:90,mins),input('换乘费用（元）','transfer'+i,same?0:'',number,true)):''}
+         ${i&&transferSummary(legs[i-1],v).sameSeatLeg?'<small>同车分段，核对本段车厢与座位</small>':i?grid(input('换乘预留（分）','change'+i,same?25:90,mins),input('换乘费用（元）','transfer'+i,same?0:'',number,true)):''}
          ${grid(input('火车票（元）','ticket'+i,price??'',number,true),input('预计到站晚点（分）','delay'+i,0,mins))}
          <small data-price="${i}">${price?'已带入 15 分钟内二等座报价 · 可按票面改填':'票价需按实际票面填写'}</small>
         </details>`;
@@ -422,7 +428,7 @@ const plan15=(()=>{
           <div class="split12"><b>${esc(r.title)}</b><strong>${cash(r.cost)}</strong></div>
           <p>${esc(r.from)} → ${esc(r.to)}</p><b>${timeString(r.start)} → ${local(r.eta||r.end).slice(local(r.start).slice(0,10)===local(r.eta||r.end).slice(0,10)?11:5)}</b>
           <small class="${r.room<=0?'warnD12':''}">${esc(r.note||('乘车卡 · 计划到达 '+timeString(r.end)+(r.eta!==r.end?'，已计入手填晚点':'')))}</small>
-          <div class="p15ops">${route(r)}${button('weather','沿线天气',i)}${button('alarm','日历提醒',i)}${button('alt','备用方案',i)}</div>
+         <div class="p15ops">${r.kind==='seat'?button('seat','核座提醒',i):route(r)+button('weather','沿线天气',i)+button('alarm','日历提醒',i)+button('alt','备用方案',i)}</div>
           <div data-emergency="${i}"></div></article>`).join('')+'</div>';
      risk();
    }
@@ -465,6 +471,7 @@ const plan15=(()=>{
        else if(r.kind==='rail')msg('先保存为乘车卡再添加日历提醒。');
        else saveCalendar(r);
      }
+     if(k==='seat'&&r?.kind==='seat')openAlerts16(r.t.id);
      if(k==='alt'){
        if(r.kind==='rail')openRescue12(r.t.id);
        else if(r.kind==='transfer')openTransfer13(r.t.id);

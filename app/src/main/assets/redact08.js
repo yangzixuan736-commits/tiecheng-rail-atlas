@@ -35,7 +35,7 @@ function maskImage08(jpeg,apply){
   </div>
   <div class="maskTools08">
     <span role="status">正在读取图片…</span>
-    <button type="button" data-mask="undo" disabled>撤销</button>
+    <button type="button" data-mask="auto">预遮上下栏</button><button type="button" data-mask="undo" disabled>撤销</button>
     <button type="button" data-mask="clear" disabled>清空</button>
   </div>
   <p class="help">请确认敏感信息已完全遮住。处理仅在本机完成，应用后返回预览，原文件不变。</p>
@@ -90,6 +90,12 @@ function maskImage08(jpeg,apply){
    paint();update(small?'选区太小，请斜向拖动。':'');
  };
  canvas.onpointercancel=canvas.onlostpointercapture=abort;
+ btn('auto').onclick=()=>{
+   if(!ready||busy||drag)return;
+   const w=canvas.width,h=canvas.height;
+   boxes.push({left:0,top:0,w,h:Math.ceil(h*.13)},{left:0,top:Math.floor(h*.68),w,h:Math.ceil(h*.32)});
+   paint();update('已按常见布局预遮上下栏，仍请手动核查姓名、订单与二维码。');
+ };
  btn('undo').onclick=()=>{boxes.pop();paint();update();};
  btn('clear').onclick=()=>{boxes.length=0;paint();update();};
  btn('cancel').onclick=()=>closeRailDialog(d);

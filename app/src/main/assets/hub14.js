@@ -17,12 +17,12 @@ const desk14=(()=>{
     <button class="aiArt14" onclick="openGapAI14(question)">${railIcon('sparkle')}<span><b>Kimi 补线旅行</b><small>寻找没坐过的区段与往返方案</small></span>${railIcon('angle')}</button>
     </div>`;
  }
- function clock(t,c){
+ function clock(t,c,late=0){
   const from=Date.parse(t.day+'T'+c.dep+':00+08:00'),to=Date.parse(c.arrDay+'T'+c.arr+':00+08:00');
   if(!Number.isFinite(from)||trips13.closed(t))return '';
-  const now=Date.now(),next=now<from?from:to;
+  const now=Date.now(),next=now<from?from:to+late*60000;
   if(!Number.isFinite(next)||next<=now)return '';
-  return `<div class="count14" data-till="${next}"><small>${now<from?'距计划发车':'距计划到达'}</small><strong>${remain(next)}</strong><span>${esc(trips13.status(t))}</span></div>`;
+  return `<div class="count14" data-till="${next}"><small>${now<from?'距计划发车':late?'距预计到达':'距计划到达'}</small><strong>${remain(next)}</strong><span>${esc(trips13.status(t))}</span></div>`;
  }
  function remain(end){const n=Math.max(0,Math.ceil((end-Date.now())/1000));return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(v=>String(v).padStart(2,'0')).join(':');}
  let timer=null;

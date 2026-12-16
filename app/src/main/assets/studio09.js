@@ -24,11 +24,11 @@ shortcuts09.push(['date','一日往返','openDay13(question)'],['swap','换乘�
 function pref09(name,init){
  try{return JSON.parse(localStorage.getItem(name))||init;}catch{return init;}
 }
-const defaults09=()=>({theme:'blue',eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
+const defaults09=()=>({theme:'blue',smart16:true,eco:false,automatic:false,solar15:false,learn15:false,large:false,oled:false,glow:true,motion:true,haptic:false,slots:[25,2,1,40]});
 function getSettings09(){
  const v=pref09('tc-style09',{}),p=defaults09();
- if(['blue','silver','green','purple','red','dawn','ice','neon'].includes(v.theme))p.theme=v.theme;
- for(const k of ['large','oled','glow','motion','haptic','eco','automatic','solar15','learn15'])if(typeof v[k]==='boolean')p[k]=v[k];
+ if(['blue','silver','green','purple','red','dawn','ice','neon','aurora','titan','carbon'].includes(v.theme))p.theme=v.theme;
+ for(const k of ['large','oled','glow','motion','haptic','eco','automatic','solar15','learn15','smart16'])if(typeof v[k]==='boolean')p[k]=v[k];
  if(Array.isArray(v.slots)&&v.slots.length===4&&new Set(v.slots).size===4&&v.slots.every(i=>Number.isInteger(i)&&shortcuts09[i]))p.slots=v.slots;
  return p;
 }
@@ -36,9 +36,13 @@ let preferences09=getSettings09();
 function setTheme09(p){
  const b=document.body;
  b.dataset.theme=p.oled?'black':p.solar15&&typeof peak15==='object'?peak15.theme(p):p.automatic&&typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: light)').matches?'silver':(p.automatic&&['silver','red','ice'].includes(p.theme)?'blue':p.theme);
- b.classList.toggle('eco11',!!p.eco);
+ b.dataset.star=b.dataset.theme;
+ if(p.automatic&&p.theme==='titan'&&b.dataset.theme==='titan')b.dataset.star='blue';
+ b.dataset.theme=({aurora:'blue',titan:'silver',carbon:'blue'})[b.dataset.star]||b.dataset.star;
+ const autoEco=p.smart16!==false&&((navigator.deviceMemory||8)<=3||(navigator.hardwareConcurrency||8)<=4||navigator.connection?.saveData===true);
+ b.classList.toggle('eco11',!!p.eco||autoEco);
  b.classList.toggle('large09',p.large);
- b.classList.toggle('still09',p.oled||p.eco||!p.motion);
+ b.classList.toggle('still09',p.oled||p.eco||autoEco||!p.motion);
  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',({blue:'#061122',purple:'#180e32',red:'#a20e26',green:'#0b2c21',silver:'#e7edf4',black:'#000000',ice:'#e7f6ff',neon:'#110826',dawn:'#351e1c'})[b.dataset.theme]);
 }
 function homeTools09(){
@@ -59,12 +63,12 @@ function settings09(){
  const root=d.querySelector('.prefs09');
  function draw(){
   root.innerHTML=`<h3>列车主题</h3>
-  <div class="swatches09">${[['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
-  ${[['solar15','日出日落主题','按所选出发站的日照时间切换，缺坐标时使用 06–18 时'],['learn15','常用工具优先','在本机统计工具使用次数，自动排列四个快捷位'],['automatic','跟随系统','浅色时用复兴银，深色时用已选深色主题'],['eco','低性能模式','减轻地图和 3D 负担，关闭装饰动效'],['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['haptic','轻触反馈','安卓轻振，跟随系统触觉设置'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
+  <div class="swatches09">${[['blue','深空蓝 Pro'],['silver','复兴银 Pro'],['green','经典绿皮'],['purple','极光紫'],['red','中国铁路红'],['dawn','晨曦金'],['ice','冰川蓝'],['neon','赛博霓虹'],['aurora','深海极光'],['titan','钛金银翼'],['carbon','暗夜赤焰']].map(([id,name])=>`<button data-look="${id}" aria-pressed="${!v.oled&&v.theme===id}"><i></i>${name}</button>`).join('')}</div>
+  ${[['solar15','日出日落主题','按所选出发站的日照时间切换，缺坐标时使用 06–18 时'],['learn15','常用工具优先','在本机统计工具使用次数，自动排列四个快捷位'],['automatic','跟随系统','浅色时用复兴银，深色时用已选深色主题'],['smart16','自动降低特效','低内存、四核及以下或系统节省流量时自动精简动画'],['eco','低性能模式','减轻地图和 3D 负担，关闭装饰动效'],['oled','OLED 纯黑','使用黑色底，关闭动效与发光'],['large','长辈模式','放大文字和常用按钮'],['haptic','轻触反馈','安卓轻振，跟随系统触觉设置'],['motion','动态效果','启动列车、流光与乘车卡翻转'],['glow','线路发光','突出地图中已选择的线路']].map(([id,title,note])=>`<label class="prefToggle09"><span>${title}<small>${note}</small></span><input type="checkbox" name="${id}" ${v[id]?'checked':''} ${v.oled&&['motion','glow'].includes(id)?'disabled':''}></label>`).join('')}
   <div class="grid08"><button onclick="openData12()">数据中心</button><button onclick="journey12.health()">安卓运行检测</button></div>
   ${typeof optionalReady12==='function'&&optionalReady12()?'<button class="wide" onclick="openOptional12()">导入离线资源</button>':''}
   <div class="grid08"><button onclick="openRelease13()">检查新版本</button><button onclick="openPanels13()">桌面组件</button></div><button class="wide" onclick="openSchedule11()">时刻更新与 Wi-Fi 设置 ›</button>
-  <div class="grid08"><button onclick="openPrivacy15()">隐私与应用锁</button><button onclick="showRailInfo()">关于铁程</button></div><h3>首页快捷入口</h3><p class="help">从左到右选择四项。重复选择会交换位置。</p>
+  <div class="grid08"><button onclick="openPrivacy15()">隐私与应用锁</button><button onclick="showRailInfo()">关于铁程</button></div><button class="wide" onclick="sky16.open()">出发站天气与动态背景</button><button class="wide" onclick="shield16.privacy()">备份加密与定位清理</button><h3>首页快捷入口</h3><p class="help">从左到右选择四项。重复选择会交换位置。</p>
   <div class="grid08">${v.slots.map((k,i)=>`<label>位置 ${i+1}<select data-slot="${i}">${shortcuts09.map((item,j)=>`<option value="${j}" ${k===j?'selected':''}>${item[1]}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="actions"><button data-reset>恢复默认</button><button class="primary" data-save>保存设置</button></div>`;
   root.querySelectorAll('[data-look]').forEach(x=>x.onclick=()=>{v.theme=x.dataset.look;v.solar15=false;v.oled=false;v.automatic=false;setTheme09(v);draw();});

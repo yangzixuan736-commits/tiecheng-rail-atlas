@@ -66,6 +66,9 @@ function nextDepartureCard(data){
  const {items,selected,today,now}=data||currentJourneys();
  if(!selected)return '';
  const {t,card}=selected;
+ const eta=selected.late?new Date(selected.eta*60000).toISOString():'';
+ const arrival=eta?eta.slice(11,16):card.arr;
+ const caption=eta?(eta.startsWith(today)?'':eta.slice(5,10)+' ')+'预计到达':'计划到达';
  const choices=items.length>1?`<select aria-label="选择今日行程" onchange="chosenTodayId=Number(this.value);document.querySelector('#todayTrip').innerHTML=nextDepartureCard();desk14.tick()">
    ${items.map(item=>`<option value="${Number(item.t.id)}" ${item===selected?'selected':''}>${item.t.day===today?'':esc(item.t.day.slice(5))+' '}${esc(item.card.dep||'时间待填')} · ${esc(item.t.from)} → ${esc(item.t.to)}</option>`).join('')}</select>`:'';
  return `<div class="todayTicket" data-minute="${now}" data-phase="${selected.phase}" data-today-id="${Number(t.id)}">
@@ -73,12 +76,12 @@ function nextDepartureCard(data){
    ${choices}
    ${typeof ride15==='object'&&selected.phase==='travel'?ride15.compact(t,card):''}
    <div class="todayLead"><div><small>${selected.phase==='travel'?'到达站':'出发站'}</small><strong>${esc(displayStation(selected.phase==='travel'?t.to:t.from))}</strong></div>
-   <div><small>${selected.phase==='travel'?'计划到达':'发车时间'}</small><strong>${esc((selected.phase==='travel'?card.arr:card.dep)||'待填写')}</strong></div></div>
+   <div><small>${selected.phase==='travel'?caption:'发车时间'}</small><strong>${esc((selected.phase==='travel'?arrival:card.dep)||'待填写')}</strong></div></div>
    <p>${esc(t.train||'车次待填')}　${selected.phase==='travel'?'从 '+esc(displayStation(t.from))+' 出发':'→　'+esc(displayStation(t.to))}</p>
-   ${typeof desk14==='object'?desk14.clock(t,card):''}
-   ${journeyClock(t,card,now)}
+   ${typeof desk14==='object'?desk14.clock(t,card,selected.late):''}
+   ${eta?'<p>已登记晚点 '+selected.late+' 分钟 · 原计划 '+esc(card.arrDay.slice(5)+' '+card.arr)+' 到。乘车中心及提醒仍按计划。</p>':journeyClock(t,card,now)}
    ${typeof trips13==='object'?trips13.scene(t,card,now):typeof todayBar09==='function'?todayBar09(t,card):''}
-   <div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
+   ${typeof copilot16==="object"&&selected.phase==="upcoming"?copilot16.ticketHint():""}<div class="todayBottom"><span>车厢 <b>${esc(card.carriage||'—')}</b>　座位 <b>${esc(card.seat||'—')}</b></span>
    <button onclick="openHomeCard(${Number(t.id)})">打开乘车卡 ›</button></div></div>`;
 }
 function openHomeCard(id){go('trips');document.getElementById('trip-card-'+id)?.scrollIntoView({block:'start'});}
@@ -113,6 +116,7 @@ function refreshCalendarDay(){
   const block=document.querySelector('#todayTrip'),stamp=document.querySelector('.departureTitle span');
   if(block){
    block.innerHTML=nextDepartureCard();
+   if(typeof desk14==='object')desk14.tick();
    document.querySelector('.homeScreen')?.classList.toggle('has-ticket',Boolean(block.firstElementChild));
   }
   if(stamp)stamp.textContent=formatHeroDate(day);

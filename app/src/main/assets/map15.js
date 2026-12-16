@@ -3,6 +3,14 @@
 const map15=(()=>{
  const q=(s,host=document)=>host.querySelector(s);
  const opts={speed:false,trains:false,cycle:'auto',operating:false};
+ let prior=null;
+ function stars(enable){
+   if(enable&&!prior){
+     prior={trains:opts.trains,speed:opts.speed,operating:opts.operating};
+     opts.trains=true;opts.speed=false;
+   }else if(!enable&&prior){Object.assign(opts,prior);prior=null;grades=null;}
+   mapUI?.draw();
+ }
  try{const cycle=localStorage.getItem('tc-map-cycle15');if(['day','night'].includes(cycle))opts.cycle=cycle;}catch{}
  const labelDay=['自动昼夜','日间','夜间'],modes=['auto','day','night'];
  const now=()=>{const d=railCalendar();return 60*d.getUTCHours()+d.getUTCMinutes()+d.getUTCSeconds()/60;};
@@ -45,6 +53,7 @@ const map15=(()=>{
    return grades;
  }
  function preset(k){
+   stars(false);
    const group={fast:['highSpeed','stations'],ride:['footprints'],city:['stations','metro','highSpeed','trunks']};
    for(const name of Object.keys(mapLayers))mapLayers[name]=k==='all'||group[k]?.includes(name)||false;
    opts.speed=false;opts.trains=false;
@@ -177,7 +186,7 @@ const map15=(()=>{
    loc.onclick=locate;find('camera').onclick=settings;
    for(const k of ['speed','trains'])find(k).onclick=()=>{opts[k]=!opts[k];mapUI?.draw();};
    speed.onclick=()=>openAtlas12(opts.operating?'operating':'speed');
-   play.onclick=()=>{if(sim)openReplay11('',sim.date,sim.minute);};
+   play.onclick=()=>{if(sim)openReplay11('',sim.date,sim.minute);else openReplay11();};
    // Keep the large path/label canvas stationary. Only this sparse transparent
    // overlay is repainted between camera changes.
    function animate(){
@@ -186,9 +195,9 @@ const map15=(()=>{
      const {W,H,d,project}=view,eco=ecoMap11(),still=eco||document.body.classList.contains('still09')||matchMedia('(prefers-reduced-motion: reduce)').matches;
      if(!sim){
        const feed=national10,date=feed.hasDay(offsetDate(0))?offsetDate(0):feed.info.denseLast;
-       if(!date){status(play,'缺少计划 · 查看沙盘');play.onclick=()=>openReplay11();return;}
+       if(!date){status(play,'缺少计划 · 查看沙盘');return;}
        const engine=replay11.create(feed),origin=date===offsetDate(0)?now():600;
-       sim={engine,all:engine.dayRuns(date),date,origin,minute:origin,stamp:performance.now(),pool:null};
+       sim={engine,all:engine.dayRuns(date),date,origin,minute:origin,stamp:performance.now(),pool:null,clip:new Map()};
      }
      const s=sim;
      const minute=still?s.origin:s.origin+(performance.now()-s.stamp)/500;
@@ -198,10 +207,28 @@ const map15=(()=>{
      if(cv.width!==c.width||cv.height!==c.height){cv.width=c.width;cv.height=c.height;}
      ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
      const cells=new Set(),spacing=eco?45:33;
+     const [x0,y0]=view.lo,[x1,y1]=view.hi,border=12/view.scale;
      dots=[];
      for(const r of s.pool){
        if(minute<r.start||minute>=r.end)continue;
-       const p=s.engine.position(r,minute),[x,y]=project(p.x,p.y);
+       // Reject whole trains well outside the viewport. Cache bounds of
+       // scheduled stops only, with generous padding for curved track.
+       if(camera.z>=8){
+         let box=s.clip.get(r.i);
+         if(!box){
+           box=[180,90,-180,-90];
+           for(let j=3;j<r.t.length;j+=3){
+             const [, ,u,v]=s.engine.stops[r.t[j]];
+             box[0]=Math.min(box[0],u);box[1]=Math.min(box[1],v);
+             box[2]=Math.max(box[2],u);box[3]=Math.max(box[3],v);
+           }
+           s.clip.set(r.i,box);
+         }
+         const pad=2+border;
+         if(box[0]>x1+pad||box[1]>y1+pad||box[2]<x0-pad||box[3]<y0-pad)continue;
+       }
+       const p=s.engine.position(r,minute);if(!p)continue;
+       const [x,y]=project(p.x,p.y);
        if(x<-6||x>W+6||y<-6||y>H+6)continue;
        const key=Math.floor(x/spacing)*4096+Math.floor(y/spacing);
        if(cells.has(key))continue;
@@ -258,7 +285,7 @@ const map15=(()=>{
    const sundial=setInterval(()=>{if(visible()&&opts.cycle==='auto'&&day()!==last){last=day();mapUI?.draw();}},30000);
    let last=day();
    document.addEventListener('visibilitychange',changed);window.addEventListener('schedule11change',refresh);
-   return {daylight:day,display,hit,exitFocus,speed:()=>opts.speed,
+   return {daylight:()=>!prior&&day(),stars:()=>!!prior,display,hit,exitFocus,speed:()=>opts.speed,
      paint(layer){if(opts.speed)for(const {path,n,built} of design()){layer(path,'#071931',5);layer(path,ink(n),2.8,built?[]:[5,4]);}},
      dispose(){stale=true;cancel();stopGps();exitFocus();modals.disconnect();clearInterval(sundial);document.removeEventListener('visibilitychange',changed);window.removeEventListener('schedule11change',refresh);cv.remove();}
    };
@@ -467,6 +494,6 @@ const map15=(()=>{
    }
    show(Object.hasOwn(tabs,tab)?tab:'heat');
  }
- return {mount,preset,settings,actions,exitFocus,open,heatData,search,locate,speedRows};
+ return {mount,preset,settings,actions,exitFocus,open,heatData,search,locate,speedRows,stars,isStars:()=>!!prior};
 })();
 function openExplore15(tab='heat',start=''){map15.open(tab,start);}

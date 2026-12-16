@@ -147,7 +147,8 @@ function chunk(t){
  let out=tileCache.get(t);
  if(out)tileCache.delete(t);else out=readTile11(t,true);
  tileCache.set(t,out);
- if(tileCache.size>(ecoMap11()?12:36))tileCache.delete(tileCache.keys().next().value);
+ const limit=ecoMap11()?12:36;
+ while(tileCache.size>limit)tileCache.delete(tileCache.keys().next().value);
  return out;
 }
 function visiblePaths11(t,yards,eco,scale){
@@ -156,7 +157,8 @@ function visiblePaths11(t,yards,eco,scale){
  if(out)cache.delete(t);
  if(!out||yards&&!out.yards)out={groups:readTile11(t,false,yards,coarse).groups,yards};
  cache.set(t,out);
- if(cache.size>(coarse?(eco?132:192):(eco?24:52)))cache.delete(cache.keys().next().value);
+ const limit=coarse?(eco?132:192):(eco?24:52);
+ while(cache.size>limit)cache.delete(cache.keys().next().value);
  return out.groups;
 }
 function matches(q){const norm=s=>s.replace(/高速铁路/g,'高铁').replace(/铁路|线$/g,'');return network.names.map((n,i)=>[n,i]).filter(([n,i])=>i&&(!q||n.includes(q)||norm(q)&&norm(n).includes(norm(q)))).sort((a,b)=>a[0].length-b[0].length||a[0].localeCompare(b[0],'zh'));}
@@ -197,15 +199,20 @@ function mountMap(canvas){
  const outline=new Path2D();for(const ring of network.borders){for(let i=0;i<ring.length;i++)outline[i?'lineTo':'moveTo'](...ring[i]);outline.closePath();}
  function layer(p,color,width,dash=[]){ctx.setLineDash(dash.map(n=>n/scale));ctx.strokeStyle=color;ctx.lineWidth=width/scale;ctx.stroke(p);ctx.setLineDash([]);}
  function paint(){
-  if(stale||!canvas.isConnected||document.hidden)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;const eco=ecoMap11(),d=Math.min(window.devicePixelRatio||1,eco?1.25:2,Math.sqrt(3200000/(W*H)));
+  raf=0;
+  if(stale||!canvas.isConnected||document.hidden)return;W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
+  const eco=ecoMap11(),pad=eco?54:78;
+  // Budget both the visible canvas and its panning overdraw on tablets.
+  const d=Math.min(window.devicePixelRatio||1,eco?1.25:2,Math.sqrt((eco?3000000:6900000)/(W*H+(W+2*pad)*(H+2*pad))));
   if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);}
   scale=Math.min(W/67,H/48)*camera.z;orient();
   const [lo,hi]=corners(0),b=[lo[0]*1e4,lo[1]*1e4,hi[0]*1e4,hi[1]*1e4];
-  const pad=eco?54:78,ready=Boolean(overviewImage.naturalWidth);
+  const ready=Boolean(overviewImage.naturalWidth);
   const cfg=typeof atlas12==='object'?atlas12.config:{labels:true,alpha:90,background:'navy'};
-  const satellite=camera.z>=8?null:cfg.background==='night'&&typeof maps13==='object'?maps13.image(draw):cfg.background==='sat'?atlas12.satellite(draw):null;
+  const background=extra?.stars?.()?'night':cfg.background;
+  const satellite=camera.z>=8?null:background==='night'&&typeof maps13==='object'?maps13.image(draw):background==='sat'?atlas12.satellite(draw):null;
   const day=extra?.daylight();
-  const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('')+railInk.join('')+cfg.background+cfg.alpha+Boolean(satellite)+day;
+  const visibility=railKinds.slice(1).map(name=>Number(mapLayers[name])).join('')+railInk.join('')+background+cfg.alpha+Boolean(satellite)+day+eco;
   let [dx,dy]=base?project(base.lon,base.lat):[W/2,H/2];dx-=W/2;dy-=H/2;
   const factor=scale/(base?.scale||scale);
   const aligned=base&&base.tilt===camera.tilt&&base.bearing===camera.bearing;
@@ -219,17 +226,29 @@ function mountMap(canvas){
    if(buffer.width!==bw||buffer.height!==bh){buffer.width=bw;buffer.height=bh;}
    ctx=buffer.getContext('2d');ctx.save();ctx.setTransform(d,0,0,d,0,0);
    const sea=ctx.createRadialGradient(W/2+pad,H/2+pad,0,W/2+pad,H/2+pad,Math.max(W,H)*.72);
-   sea.addColorStop(0,day?'#245f79':'#102d48');sea.addColorStop(1,day?'#102f4b':'#060f21');
-   ctx.fillStyle=cfg.background==='ink'?'#020507':sea;ctx.fillRect(0,0,W+2*pad,H+2*pad);
+   sea.addColorStop(0,background==='night'?'#0b1730':day?'#245f79':'#102d48');sea.addColorStop(1,background==='night'?'#040913':day?'#102f4b':'#060f21');
+   ctx.fillStyle=background==='ink'?'#020507':sea;ctx.fillRect(0,0,W+2*pad,H+2*pad);
+   if(background==='night'&&!gesturing&&!eco&&camera.z<8){
+    // Deterministic, drawn into the cached layer rather than the animation loop.
+    for(let i=1;i<=180;i++){
+      const x=(i*367.17)%(W+2*pad),y=(i*i*17.312)%(H+2*pad);
+      ctx.fillStyle=i%5?'#659df066':'#b4eeffa3';ctx.fillRect(x,y,i%5?1:1.6,1.3);
+    }
+   }
    matrix(pad);
-   ctx.fillStyle=cfg.background==='ink'?'#0c1619':day?'#29677b':'#123653';ctx.fill(outline,'evenodd');
+   ctx.fillStyle=background==='ink'?'#0c1619':day?'#29677b':'#123653';ctx.fill(outline,'evenodd');
    if(satellite){
     ctx.save();ctx.translate(69,56);ctx.scale(1,-1);
     ctx.globalAlpha=.84;ctx.drawImage(satellite,0,0,70,44);ctx.restore();
     ctx.save();
-    const fade=ctx.createLinearGradient(0,12,0,56);
-    for(const [stop,color] of [[0,'#061122'],[.11,'#06112200'],[.94,'#06112200'],[1,'#061122']])fade.addColorStop(stop,color);
-    ctx.fillStyle=fade;ctx.fillRect(69,12,70,44);ctx.restore();
+    // Blend both sides of the image edge into the same margin.
+    const edge=background==='night'?'#071126':'#061122';
+    for(const [start,end] of [[9,15],[53,59]]){
+     const fade=ctx.createLinearGradient(0,start,0,end);
+     fade.addColorStop(0,edge+'00');fade.addColorStop(.5,edge);fade.addColorStop(1,edge+'00');
+     ctx.fillStyle=fade;ctx.fillRect(69,start,70,end-start);
+    }
+    ctx.restore();
    }
    layer(outline,satellite?'#c4d6bd77':'#3d6483',.68);
    const [left,right]=corners(pad);
@@ -247,8 +266,8 @@ function mountMap(canvas){
     const image=overviewForLayers();
     if(image){
      ctx.save();ctx.translate(70,56);ctx.scale(1/30,-1/37.5);
-     ctx.imageSmoothingQuality='high';
-     if((camera.z<2.5||cfg.background==='night')&&!eco&&!gesturing){
+     ctx.imageSmoothingQuality=gesturing?'low':'high';
+     if((camera.z<2.5||background==='night')&&!eco&&!gesturing){
       ctx.shadowColor='#58d7ff96';
       ctx.shadowBlur=3*d;
       ctx.drawImage(image,0,0);
@@ -259,7 +278,7 @@ function mountMap(canvas){
      ctx.restore();
     }
    }
-   if(camera.z>=8&&!draft){
+   if(camera.z>=8&&!draft&&[1,2,3,4].some(k=>railVisible(k,camera.z)&&(!gesturing||k<4))){
     const area=[left[0]*1e4,left[1]*1e4,right[0]*1e4,right[1]*1e4];
     for(const t of tileIndex11.find(area)){
      for(const [k,path] of visiblePaths11(t,!gesturing&&camera.z>=65&&mapLayers.sidings,eco,gesturing?100:scale)){
@@ -308,17 +327,19 @@ function mountMap(canvas){
   if(!gesturing){legMarks(ctx,project);trainMarker08(ctx,project);}
   extra?.display({ctx,project,W,H,d,scale,gesturing,lo,hi});
   const credit=document.querySelector('#creditSat12');
-  if(credit)credit.textContent=satellite?(cfg.background==='night'?'NASA · Black Marble':'NASA · Blue Marble'):['sat','night'].includes(cfg.background)&&camera.z>=8?'已切换矢量细节':'';
+  const source=satellite?(background==='night'?'NASA · Black Marble':'NASA · Blue Marble'):['sat','night'].includes(background)&&camera.z>=8?'已切换矢量细节':'';
+  if(credit&&credit.textContent!==source)credit.textContent=source;
   const tier=document.querySelector('#mapLevel');
-  if(tier)tier.textContent=camera.z<8?'全国':camera.z<13?'区域':camera.z<65?'城市':'站场';
+  const level=camera.z<8?'全国':camera.z<13?'区域':camera.z<65?'城市':'站场';
+  if(tier&&tier.textContent!==level)tier.textContent=level;
   const ruler=document.querySelector('#railScale');
   if(ruler){
    const info=mapScaleInfo(scale,camera.lat);
-   ruler.style.width=info.width+'px';ruler.textContent=info.label;
+   ruler.style.width=info.width+'px';if(ruler.textContent!==info.label)ruler.textContent=info.label;
   }
 
  }
- function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint);}
+ function draw(){if(!raf&&!stale&&!document.hidden)raf=requestAnimationFrame(paint);}
  function zoom(n,x=W/2,y=H/2,turn=0,tilt=0){
   if(ptr.size>=2||wheel){
    interacting();
@@ -368,7 +389,7 @@ function mountMap(canvas){
  const clock08=setInterval(()=>{if(!document.hidden&&activeRun())draw();},30000);
  function release(){
    if(document.hidden||stale){
-     cancelAnimationFrame(raf);clearTimeout(settle);gesturing=false;
+     cancelAnimationFrame(raf);raf=0;clearTimeout(settle);gesturing=false;
      tileCache.clear();previewCache11.clear();regionCache11.clear();highlight.clear();
      buffer.width=buffer.height=0;base=null;
      nightOverview=null;overviewMask=null;

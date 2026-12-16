@@ -43,6 +43,15 @@ function suggestArrivalDate(form,id) {
   const start=connectionMinute(t.day,'00:00');
   if (start!==null) day.value=new Date((start+(dep&&arr&&arr<dep?1440:0))*60000).toISOString().slice(0,10);
 }
+function sameSeatLeg16(prev,next,gap){
+  return !!(prev?.train&&next?.train&&prev.train===next.train&&stationName(prev.to)===stationName(next.from)&&gap!==null&&gap>=0&&gap<=60);
+}
+function seatNext16(t){
+  if(!t?.connection||!t.train)return null;
+  const next=record.find(r=>r.connection?.id===t.connection.id&&r.connection.order===t.connection.order+1);
+  if(!next||typeof trips13==='object'&&trips13.closed(next))return null;
+  return transferSummary(t,next).sameSeatLeg?next:null;
+}
 function transferSummary(prev,next) {
   const a=daybookDefaults(prev),b=daybookDefaults(next);
   const arrival=connectionMinute(a.arrDay,a.arr),departure=connectionMinute(next.day,b.dep);
@@ -63,9 +72,11 @@ function transferSummary(prev,next) {
   if (mins===0) interval='时刻冲突 · 换乘间隔 0 分钟';
   else if (mins<0) interval='时刻冲突 · 后段提前 '+(-mins)+' 分钟发车';
   else if (mins>0) interval='换乘间隔 '+mins+' 分钟';
+  if(sameSeatLeg16(prev,next,mins))return {sameSeatLeg:true,kind:'同车分段',interval:'计划停站 '+mins+' 分钟',mins,stations:prev.to};
   return {kind,interval,mins,stations:from===to?prev.to:prev.to+' → '+next.from};
 }
 function transferRisk08(gap) {
+  if(gap.sameSeatLeg)return ['check','请核实是否同一列车，按下一段车票核对座位。'];
   if(gap.mins===null)return ['unknown','请补齐两段时刻后评估'];
   if(gap.mins<=0)return ['danger','无法按所填时刻衔接，请更换车次'];
   const same=gap.kind==='同站换乘';
@@ -79,7 +90,8 @@ function connectionTimeline(legs) {
   return legs.map((t,i)=>{
     const c=daybookDefaults(t), gap=i?transferSummary(legs[i-1],t):null;
     const [level,hint]=gap?transferRisk08(gap):[];
-    const join=gap?`<div class="connGap ${level==='danger'?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span><small>${esc(hint)}</small></div>`:'';
+    const seats=gap?.sameSeatLeg?[daybookDefaults(legs[i-1]),c].map(v=>(v.carriage?v.carriage+' 车 ':'')+(v.seat||'待核座位')).join(' → '):'';
+    const join=gap?`<div class="connGap ${level==='danger'?'connConflict':''}"><b>${esc(gap.kind)} · ${esc(gap.stations)}</b><span>${esc(gap.interval)}</span>${seats?'<strong>'+esc(seats)+'</strong>':''}<small>${esc(hint)}</small></div>`:'';
     return join+`<div class="connStop"><strong>${esc(t.train||'车次待选')}　${esc(t.from)} → ${esc(t.to)}</strong>
     <span>出发　${esc(t.day)}　${esc(c.dep||'待填')}${c.dep?' · '+(c.verified?'时刻表':'手填'):''}</span>
     <span>到达　${esc(c.arrDay||'')}　${esc(c.arr||'待填')}${c.arr?' · '+(c.arrVerified?'时刻表':'手填'):''}</span>

@@ -198,7 +198,7 @@ function openMuseum08(initial,preview){
    const {img,zbuf}=buf,rgba=img.data;
    const inside=mode==='inside',all=mode==='all',duo=mode==='compare',modern=id<4;
    const cars=modern?(profile?.cars||8):5;
-   const env=preview?.environment||0,sun=env===1,night=env===2,fast=!!(running||preview?.fast||eco());
+   const env=preview?.environment||0,sun=env===1||env===4,night=env===2||env===3,fast=!!(running||preview?.fast||eco());
    const skin=inside?null:texture(id);
    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
    const nearDoor=running==='door'||preview?.part==='door';
@@ -255,10 +255,10 @@ function openMuseum08(initial,preview){
            const u=Math.max(0,Math.min(2047,a[3]*wa+b[3]*wb+c[3]*wc))|0,v=Math.max(0,Math.min(511,a[4]*wa+b[4]*wb+c[4]*wc))|0;
            const t=4*(2048*v+u),lit=a[5]*wa+b[5]*wb+c[5]*wc;
            const glass=skin[t+3]===254,gloss=glass?Math.max(0,1-Math.abs((y+x*.22)/h-.6-lamp*.26)*6):0;
-           const l=lit*(night?.76:sun?.97:1);
-           rgba[j]=skin[t]*l+(sun?18:0)+gloss*(sun?110:44);
-           rgba[j+1]=skin[t+1]*l+(night?6:0)+gloss*69;
-           rgba[j+2]=skin[t+2]*l+(night?19:sun?-8:1)+gloss*(sun?56:89);
+           const l=lit*(night?.76:sun?.97:1),shine=night&&skin[t+3]===253;
+           rgba[j]=shine?255:skin[t]*l+(sun?18:0)+gloss*(sun?110:44);
+           rgba[j+1]=shine?218:skin[t+1]*l+(night?6:0)+gloss*69;
+           rgba[j+2]=shine?155:skin[t+2]*l+(night?19:sun?-8:1)+gloss*(sun?56:89);
          }else{
            const lit=light*(night?.79:1);
            rgba[j]=(col>>16)*lit+(sun?14:0);rgba[j+1]=((col>>8)&255)*lit+(night?7:0);rgba[j+2]=(col&255)*lit+(night?16:sun?-6:0);
@@ -313,7 +313,14 @@ function openMuseum08(initial,preview){
        }
        box(x,-.18,-.91,5,.05,1.82,0x283f55);
        const num=all?3:fast?8:16;
-       for(let i=0;i<num;i++)box(x+i*5/num+shift%(5/num),-.13,-.64,.13,.08,1.28,0x546775);
+       for(let i=0;i<num;i++){
+         const u=x+i*5/num+shift%(5/num);
+         box(u,-.13,-.64,.13,.08,1.28,0x546775);
+         if(under&&!fast&&Math.abs(u-center)<2.35)for(const sign of [-1,1]){
+           box(u,-.052,sign*gauge-.087,.13,.009,.174,0x83939f);
+           for(const side of [-1,1])cylinder(u+.068,-.049,sign*gauge+side*.062,.029,.013,0xba9478,1,6);
+         }
+       }
      }
      if(running){
        for(let k=-4;k<6;k++){
@@ -341,7 +348,13 @@ function openMuseum08(initial,preview){
              box(k,.51,-r,.027,1.16,2*r,0x46525f);
              box(k,.515,-r-.005,.013,1.14,.012,0x84929e);
            }
-           for(let sign of [-1,1])box(start,.44,sign*.53,.34,.043,.04,0x151c29);
+           for(let sign of [-1,1]){
+             box(start,.44,sign*.53,.34,.043,.04,0x151c29);
+             if(joint&&!fast)for(const u of [start-.012,start+.337]){
+               box(u,.49,sign*.687-.007,.03,1.2,.014,0x8295a3);
+               for(let j=0;j<8;j++)cylinder(u+.015,.54+j*.153,sign*.7-.009,.018,.008,0xc3d7df,2,6);
+             }
+           }
          }
        }
        if(modern&&(j===0||j===cars-1)){
@@ -401,6 +414,12 @@ function openMuseum08(initial,preview){
        add(v+.032,1.41,.055,.035,.014,0xff9d59);
        add(v+.045,1.26,.073,.012,.081,0xa8c4de);
        if(nearDoor&&!fast){
+         add(.007,.48,.014,.018,1.023,0x7a8a99);
+         add(.042,.562,.026,.018,.668,0xeaba45);
+         add(.042,.563,.026,.018,.029,0x9c711f);
+         for(let i=0;i<5;i++)add(.024,.498+i*.012,.028,width-.048,.004,0x7e6b51);
+         add(v+.068,1.024,.072,.015,.25,0x485969);
+         for(const a of [v+.006,v+width-.011])add(a,.506,.059,.006,.96,0x70818c);
          add(-.07,.423,.015,width+.14,.025,0x283543);
          for(let m=0;m<3;m++)add(-.062,.416-m*.015,.045+.019*m,width+.12,.012,0x8b9aaa);
          add(width+.048,.87,.02,.048,.08,0x293741);
@@ -454,6 +473,19 @@ function openMuseum08(initial,preview){
              cylinder(q+.145*Math.cos(theta),radius+.145*Math.sin(theta),side*.661*wz-.004,.008,.012,0x131e2b,2,7);
            }
            const z=side*.669*wz;
+           if(!fast){
+             disk(.724,.024,.088,0x465667);
+             disk(.76,.013,.034,0x455465);
+             for(let m=0;m<12;m++){
+               const theta=m*Math.PI/6,off=side*.402*wz;
+               cylinder(q+.123*Math.cos(theta),radius+.123*Math.sin(theta),off-.006,.012,.006,0x253546,2,6);
+             }
+             for(const side2 of [-1,1]){
+               const u=q+side2*.058;
+               cylinder(u,.299,z,.173,.009,0xb4c3c9,1,9);
+               cylinder(u,.469,z,.021,.015,0x536472,1,6);
+             }
+           }
            for(let m=0;m<5;m++)cylinder(q,.328+m*.021,z,.013,.062,0x768c9b,1,12);
            box(q-.072,.305,z-.07,.144,.024,.14,0x303c47);
            box(q-.072,.436,z-.07,.144,.034,.14,0x536170);
@@ -475,6 +507,14 @@ function openMuseum08(initial,preview){
          for(let r=0;r<3;r++)cylinder(base,.535+r*.035,side*.47*wz,.038,.148,r===1?0x252e38:0x414954,1,16);
          box(base-.26,.645,-.64,.52,.047,1.28,0x566a7f);
          for(const j of [-.187,-.103,.103,.187])cylinder(base+j,.284,side*.709*wz-.01,.02,.019,0xb3c5d8,2,8);
+         if(!fast){
+           cylinder(base-.34,.568,z,.68,.019,0xabb5bf,0,10);
+           cylinder(base-.32,.568,z,.34,.04,0xc78355,0,14);
+           for(const end of [-1,1]){
+             box(base+end*.34-.035,.528,z-.026,.07,.095,.052,0x38455a);
+             cylinder(base+end*.34,.568,z-.038,.076,.019,0xd1d8dd,2,8);
+           }
+         }
        }
      }
    }
@@ -539,6 +579,23 @@ function openMuseum08(initial,preview){
          for(let j=0;j<4;j++)cylinder(x+a,1.918+j*.03,z,.013,.052,0x83544f,1,16);
        }
        box(x-.82,2.045,-.38,1.72,.041,.76,0x27374b);
+       if(roof&&!fast){
+         for(const a of [-.56,.41]){
+           const y=a<0?2.08:2.42;
+           cylinder(x+a,y,-.33,.66,.024,0x9baec1,2,14);
+           for(const s of [-1,1]){
+             cylinder(x+a,y,s*.335-.012,.024,.038,0x394451,2,12);
+             cylinder(x+a,y,s*.353-.01,.02,.019,0xdfad65,2,6);
+           }
+         }
+         for(const s of [-1,1]){
+           box(x-.49,2.76,s*.42-.015,.295,.051,.03,0x8e9dab);
+           for(const u of [-.46,-.20])cylinder(x+u,2.764,s*.42,.025,.013,0x5a6979,1,8);
+         }
+         cylinder(x-1.12,1.84,.26,.16,.024,0xb8976b,1,10);
+         for(let m=0;m<5;m++)cylinder(x-1.12,1.85+m*.029,.26,.015,.055,0x8b5346,1,12);
+         cylinder(x-1.12,1.99,.26,.32,.012,0xb97d35,0,12);
+       }
        for(let i=0;i<9;i++)box(x+1.44+i*.096,1.811,-.49,.043,.012,.98,0x737f8b);
        box(x-2.2,1.81,-.45,.79,.11,.90,0x7f93a3);
        for(let i=0;i<8;i++)box(x-2.19+i*.092,1.92,-.44,.039,.016,.88,0x355166);
@@ -561,6 +618,7 @@ function openMuseum08(initial,preview){
      }
      for(const a of [-.484,-.222]){
        box(x+a,2.80,-.54,.046,.046,1.08,0x273749);
+       if(!all)box(x+a+.005,2.846,-.54,.036,.009,1.08,0x919da4);
        for(const sign of [-1,1])quad(project(x+a,2.84,sign*.54),project(x+a,2.80,sign*.54),project(x+a,2.727,sign*.648),project(x+a,2.755,sign*.648),0x40596e);
      }
    }

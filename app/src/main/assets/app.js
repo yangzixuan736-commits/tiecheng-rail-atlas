@@ -96,6 +96,7 @@ function editTrip(field, value) {
   if(field==='train' && value.trim().toUpperCase()!==trip.train)delete trip.serviceDate;
   if(['from','to','day'].includes(field) && trip[field]!==value && trip.serviceDate){trip.train='';delete trip.serviceDate;const el=document.querySelector('#intentTrain');if(el)el.value='';}
   trip[field] = field === 'train' ? value.trim().toUpperCase() : value;
+  if(field==='from'&&typeof sky16==='object')sky16.sync();
   const cover=document.getElementById('dateCoverage');if(cover)cover.innerHTML=dateEvidenceStatus();
   if (confirmed || reply) {
     invalidateDraft();
@@ -198,6 +199,7 @@ function confirmTrip() {
   confirmed = true;
   render();
   if(typeof autoFare11==='function')autoFare11();
+  document.querySelector('.departForm')?.classList.add('checking16');
   document.getElementById('serviceCompare')?.scrollIntoView({block:'nearest'});
 }
 function swap() {
