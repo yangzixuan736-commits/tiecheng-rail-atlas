@@ -11,9 +11,8 @@ const tripsmap14=(()=>{
  const dayPlus=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
  const isDate=v=>/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&dayPlus(v,0)===v;
  const fromLastYear=()=>{const t=offsetDate(0);return dayPlus(t,-365);};
- const yearTrips=(year,rows=record)=>rows.filter(t=>t.footprint&&isDate(t.day)&&t.day<=offsetDate(0)&&
-   (year==='recent'?t.day>fromLastYear():t.day.startsWith(year))&&stationName(t.footprint.from)&&stationName(t.footprint.to)&&
-   stationName(t.footprint.from)!==stationName(t.footprint.to)).map(t=>({t,dep:daybookDefaults(t).dep||'99:99'}))
+ const yearTrips=(year,rows=record)=>confirmedRides09(rows,year==='recent'?'':year)
+   .filter(t=>year!=='recent'||t.day>fromLastYear()).map(t=>({t,dep:daybookDefaults(t).dep||'99:99'}))
    .sort((a,b)=>a.t.day.localeCompare(b.t.day)||a.dep.localeCompare(b.dep)||a.t.id-b.t.id).map(v=>v.t);
  function picture(w=400,h=528){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  // GIF89a. Four palette ramps keep the map and small labels legible on a
@@ -71,11 +70,11 @@ const tripsmap14=(()=>{
  }
  function scene(rows,year){
    let x0=180,x1=-180,y0=90,y1=-90;
-   const items=rows.map(t=>{
+   const items=confirmedRides09(rows).map(t=>{
      const a=stationName(t.footprint.from),b=stationName(t.footprint.to);
      const actual=storedTrack(t),path=actual.length>1?actual:[atlas12.point(a),atlas12.point(b)];
      const points=[];
-     if(path.every(Boolean))for(let j=0;j<path.length;j++){
+     if(path.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])))for(let j=0;j<path.length;j++){
        if(j%Math.ceil(path.length/600)&&j!==path.length-1)continue;
        const [x,y]=path[j];points.push([x,y]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
      }
@@ -108,9 +107,10 @@ const tripsmap14=(()=>{
    g.fillStyle='#3a6583';for(let i=12;i<400;i+=22)for(let j=90;j<359;j+=22)g.fillRect(i,j,1.2,1.2);
    g.restore();font(g,'铁程   /   MY RAIL YEAR',21,28,13,ice,700);font(g,title+' · 我的铁路足迹',20,61,24);
    g.fillStyle=ice;g.fillRect(351,18,6,28);g.fillRect(362,18,6,28);for(let j=22;j<46;j+=9)g.fillRect(347,j,25,3);
-   font(g,'━━  线路轨迹',21,383,13,ice);font(g,'┅┅  站间示意',141,383,13,gold);
+   font(g,'━━  线路示意',21,383,13,ice);font(g,'┅┅  站间示意',141,383,13,gold);
    font(g,'铁程 · 杨子木     /     示意地图   © OpenStreetMap 贡献者',21,510,12,soft,500);
-   const totals=[stats.rides+' 段旅程',stats.places.size+' 站',stats.models.size+' 种车型'].join('   ·   ');
+   const models=stats.withModel?stats.models.size+' 种车型'+(stats.rides>stats.withModel?'（部分未知）':''):'车型未知';
+   const totals=[stats.rides+' 段旅程',stats.places.size+' 站',models].join('   ·   ');
    font(g,totals,21,479,17);
    const stages=picture(),layer=stages.getContext('2d');
    let completed=-1;
@@ -128,12 +128,13 @@ const tripsmap14=(()=>{
      ctx.restore();
    }
    function draw(c,t,labels=true){
+     if(!items.length)return {title:'暂无已确认足迹',my:-1};
      const pos=Math.min(items.length-1,Math.floor(t*items.length)),part=Math.min(1,(t*items.length-pos)*1.16);
      const q=items[pos],ctx=c.getContext('2d');
      if(completed<0||completed>pos){completed=0;layer.drawImage(base,0,0);}
      while(completed<pos)trace(layer,items[completed++],1,false);
      ctx.save();ctx.scale(c.width/400,c.height/528);ctx.drawImage(stages,0,0);trace(ctx,q,part,true);
-     const status=!q.points.length?'未定位':q.actual?'线路轨迹':'站间示意';
+     const status=!q.points.length?'未定位':q.actual?'线路示意':'站间示意';
      font(ctx,(pos+1)+' / '+items.length,295,383,14,soft,600,87);
      font(ctx,labels?q.a+' → '+q.b:'第 '+(pos+1)+' 段旅程',20,424,22,ink,700,233);
      font(ctx,labels?q.day.replaceAll('-','.') : status,268,424,15,soft,600,110);
@@ -145,23 +146,34 @@ const tripsmap14=(()=>{
    return {draw,stats,items};
  }
  function replay(){
-   const years=Array.from(new Set([offsetDate(0).slice(0,4),...yearTrips('').map(t=>t.day.slice(0,4))])).sort().reverse();
+   const availableYears=()=>Array.from(new Set([offsetDate(0).slice(0,4),...confirmedRides09().map(t=>t.day.slice(0,4))])).sort().reverse();
+   const years=availableYears();
    const d=toolDialog08('年度旅行回放','<div class="tm14"><div class="tm14pair"><select aria-label="回放年份"><option value="recent">最近 365 天</option>'+years.map(y=>'<option value="'+y+'">'+y+' 年</option>').join('')+'</select><select aria-label="速度"><option value="1">正常速度</option><option value=".5">0.5 倍慢放</option><option value="2">2 倍快放</option><option value="4">4 倍快放</option></select></div><section></section></div>','replay14');
    const [yearsBox,speed]=d.querySelectorAll('select'),host=node(d,'section');
    let frame=0,run=false,rev=0,draw=()=>{};
    function stop(){run=false;cancelAnimationFrame(frame);if(btn(d,'toggle'))btn(d,'toggle').textContent='播放';}
    const pause=()=>{if(document.hidden)stop();};
    document.addEventListener('visibilitychange',pause);
-   d.addEventListener('close',()=>{rev++;stop();document.removeEventListener('visibilitychange',pause);},{once:true});
+   const refresh=()=>{
+     if(!d.open)return;
+     const keep=yearsBox.value;
+     const available=availableYears();
+     yearsBox.length=1;
+     for(const year of available)yearsBox.add(new Option(year+' 年',year));
+     yearsBox.value=available.includes(keep)?keep:'recent';
+     reload();
+   };
+   window.addEventListener('rideschanged09',refresh);
+   d.addEventListener('close',()=>{rev++;stop();document.removeEventListener('visibilitychange',pause);window.removeEventListener('rideschanged09',refresh);},{once:true});
    function reload(){
      const version=++rev;stop();
      const y=yearsBox.value,rows=yearTrips(y);
-     if(!rows.length){host.innerHTML='<article><h3>这段时间还没有足迹</h3><p>打开已完成的乘车卡，点「我坐过这段」，确认上车站和下车站后，即可按时间回放。</p>'+line('journal','我的铁路足迹')+'</article>';btn(d,'journal').onclick=()=>openJournal08('all');return;}
+     if(!rows.length){host.innerHTML='<article><h3>这段时间还没有足迹</h3><p>打开乘车卡，在「我已乘坐 · 登记足迹」填写上下车站，再确认本次乘车。</p>'+line('journal','我的铁路足迹')+'</article>';btn(d,'journal').onclick=()=>openJournal08('all');return;}
      const movie=scene(rows,y),count=rows.length,length=Math.max(5000,Math.min(90000,count*2000));
      host.innerHTML='<canvas width="400" height="528" aria-label="我的铁路旅行回放"></canvas><div class="tm14time"></div><input type="range" min="0" max="10000" value="0" aria-label="播放进度">'+
        '<div class="tm14tri">'+line('prev','上一段')+line('toggle','播放','primary')+line('next','下一段')+'</div>'+
        pair(line('gif','生成分享动图'),line('png','生成纪念卡'))+
-       '<label class="tm14check"><input type="checkbox"> 分享时显示日期与站名</label><small>图片包含行程地图。默认隐藏站名和日期，不含车次与座位。实线为登记区间对应的线路轨迹，虚线仅连接两站。未定位 '+movie.items.filter(v=>!v.points.length).length+' 段。按乘车顺序回放，非 GPS 记录。</small><section class="tm14export"></section>';
+       '<label class="tm14check"><input type="checkbox" autocomplete="off"> 在公开卡中显示日期与站名</label><small>默认隐藏站名和日期，不含车次、座位和定位。地图形状可能提示出行范围。实线为登记线路示意，虚线仅连接两站。未定位 '+movie.items.filter(v=>!v.points.length).length+' 段。按乘车顺序回放。</small><section class="tm14export"></section>';
      const c=node(host,'canvas'),slider=node(host,'input[type=range]'),status=node(host,'.tm14time'),out=node(host,'.tm14export'),labels=node(host,'input[type=checkbox]');
      let t=0,last=0,index=0,exportVersion=0;
      draw=()=>{const result=movie.draw(c,t);index=result.my;status.textContent=result.title;slider.value=Math.round(10000*t);};
@@ -177,7 +189,7 @@ const tripsmap14=(()=>{
      labels.onchange=()=>{exportVersion++;out.replaceChildren();};
      async function exportCard(gif){
        stop();const token=++exportVersion,show=labels.checked;
-       const valid=()=>d.open&&version===rev&&token===exportVersion;
+       const valid=()=>d.open&&version===rev&&token===exportVersion&&labels.checked===show;
        const stage=picture(),frames=Math.min(96,Math.max(40,count*8));
        out.innerHTML='<small role="status">本机生成中…</small>';
        try{
@@ -194,11 +206,9 @@ const tripsmap14=(()=>{
            url=await encoder.result();
          }else{movie.draw(stage,1,show);url=stage.toDataURL('image/png');}
          if(!valid())return;
-         out.innerHTML='<small>分享预览 · '+(gif?'GIF · '+frames+' 帧'+(count>=frames?' · 密集行程已按进度抽帧':''):'PNG')+' · 请确认足迹可公开</small><img alt="分享图预览">'+line('send','保存或分享 '+(gif?'GIF':'PNG'),'primary');
-         const preview=node(out,'img');
-         preview.onload=()=>{if(valid())out.scrollIntoView({block:'start'});};
-         preview.src=url;
-         btn(out,'send').onclick=()=>window.RailAndroid?.shareCardImage?RailAndroid.shareCardImage(url):download08(url,'铁程-'+(y==='recent'?'最近一年':y)+'-足迹.'+(gif?'gif':'png'));
+         out.textContent=gif?'GIF · '+frames+' 帧'+(count>=frames?' · 密集行程已按进度抽帧':''):'PNG';
+         publicPreview09(url,'年度足迹'+(show?'（含日期与站名）':''),
+           show?'本次已选择显示日期与站名。请检查每段出行信息后再决定是否公开。':'');
        }catch{if(valid())out.textContent='生成中断或体积过大。请保持前台重试，或改用纪念卡。';}
      }
      btn(host,'png').onclick=()=>exportCard(false);btn(host,'gif').onclick=()=>exportCard(true);

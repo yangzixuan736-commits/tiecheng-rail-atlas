@@ -13,6 +13,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -30,6 +34,9 @@ final class ScheduleUpdate10 {
     private static final String FILE="output_gtfs.zip";
     private static final String[] TABLES={"feed_info.txt","calendar_dates.txt","trips.txt","stops.txt","stop_times.txt"};
     private static final int MAX_ZIP=165*1024*1024, MAX_TEXT=10000000;
+    private static final int[] TABLE_LIMITS={4096,900000,1400000,400000,7500000};
+    private static final DateTimeFormatter RELEASE_TIME=DateTimeFormatter.ofPattern("'gtfs-'uuuuMMdd-HHmmss",Locale.ROOT)
+        .withResolverStyle(ResolverStyle.STRICT);
     private static final AtomicBoolean busy=new AtomicBoolean();
     private static final String BASE="tc-schedule11-base.zip";
     static final class WifiUnavailable extends IOException{}
@@ -39,6 +46,8 @@ final class ScheduleUpdate10 {
     }
     private Transport network;
     private volatile HttpURLConnection active;
+    private volatile Asset offered;
+    private static final class NoSpace extends IOException {}
     private volatile boolean closed;
     private long deadline;
 
@@ -58,27 +67,29 @@ final class ScheduleUpdate10 {
         HttpURLConnection c=active;
         if(c!=null)new Thread(c::disconnect,"tc-gtfs-close").start();
     }
-    void request(File cache,RailData10.Callback cb){
-        run(cache,null,null,false,cb);
-    }
-    // Empty digest: release metadata only. The legacy request returns only the
-    // five tables. The current client must match the exact offer it approved.
+    // Each check binds the next download to one release on this WebView.
+    // Re-read GitHub's metadata before requesting any archive bytes.
     void run(File cache,String digest,Transport policy,boolean reuse,RailData10.Callback cb){
-        if(closed||!busy.compareAndSet(false,true)){cb.reply("");return;}
+        if(closed||digest==null||!busy.compareAndSet(false,true)){cb.reply("");return;}
         new Thread(()->{
             File temp=null;
             String result="";
             try{
                 network=policy;
                 deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(260);
+                Asset expected=offered;
+                offered=null;
+                if(!digest.isEmpty()&&(expected==null||!expected.digest.equals(digest)))throw new IOException();
                 Asset asset=latest();
                 check();
                 if("".equals(digest)){
+                    offered=asset;
                     result=asset.info();
                 }else{
-                    if(digest!=null&&!asset.digest.equals(digest))throw new IOException();
+                    if(asset.id!=expected.id||asset.size!=expected.size||!asset.tag.equals(expected.tag)
+                            ||!asset.digest.equals(digest))throw new IOException();
                     File base=new File(cache,BASE);
-                    if(cache.getUsableSpace()<asset.size+8*1024*1024L)throw new IOException();
+                    if(cache.getUsableSpace()<asset.size+8*1024*1024L)throw new NoSpace();
                     temp=File.createTempFile("tc-gtfs-",".tmp",cache);
                     long reused=0;
                     if(reuse&&base.isFile())reused=incremental(asset,temp,base);
@@ -91,10 +102,12 @@ final class ScheduleUpdate10 {
                         Files.move(temp.toPath(),base.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
                         cached=true;
                     }catch(IOException ignored){/* A cache failure does not invalidate the verified download. */}
-                    result=digest==null?values:"{\"meta\":"+asset.info()+",\"cached\":"+cached+",\"reused\":"+reused+",\"tables\":"+values+"}";
+                    result="{\"meta\":"+asset.info()+",\"cached\":"+cached+",\"reused\":"+reused+",\"tables\":"+values+"}";
                 }
             }catch(WifiUnavailable wait){
-                if(digest!=null)result="{\"wifi\":false}";
+                result="{\"wifi\":false}";
+            }catch(NoSpace full){
+                result="{\"error\":\"space\"}";
             }catch(Exception|OutOfMemoryError ignored){
                 // The installed schedule is never modified by a failed update.
             }finally{
@@ -139,8 +152,10 @@ final class ScheduleUpdate10 {
             return "{\"tag\":\""+tag+"\",\"digest\":\""+digest+"\",\"size\":"+size+"}";
         }
         boolean valid(String tag){
-            return tag!=null&&tag.matches("gtfs-[0-9]{8}-[0-9]{6}")&&FILE.equals(name)&&
-                (DOWNLOAD+tag+"/"+FILE).equals(url)&&id>0&&size>0&&size<MAX_ZIP&&
+            if(tag==null||!tag.matches("gtfs-20[0-9]{6}-[0-9]{6}"))return false;
+            try{LocalDateTime.parse(tag,RELEASE_TIME);}catch(DateTimeParseException invalid){return false;}
+            return FILE.equals(name)&&
+                (DOWNLOAD+tag+"/"+FILE).equals(url)&&id>0&&size>=100&&size<MAX_ZIP&&
                 digest!=null&&digest.matches("sha256:[a-f0-9]{64}");
         }
         boolean redirect(URI uri){
@@ -152,19 +167,24 @@ final class ScheduleUpdate10 {
     static Asset metadata(Reader input)throws IOException{
         String tag=null;
         Asset selected=null;
+        Set<String> fields=new HashSet<>();
         try(JsonReader r=new JsonReader(input)){
             r.beginObject();
             while(r.hasNext()){
-                switch(r.nextName()){
+                String field=r.nextName();
+                if(!fields.add(field))throw new IOException();
+                switch(field){
                     case "tag_name":tag=r.nextString();break;
                     case "draft":case "prerelease":if(r.nextBoolean())throw new IOException();break;
                     case "assets":
                         r.beginArray();
                         while(r.hasNext()){
                             Asset asset=new Asset();
+                            Set<String> attributes=new HashSet<>();
                             r.beginObject();
                             while(r.hasNext()){
                                 String key=r.nextName();
+                                if(!attributes.add(key))throw new IOException();
                                 if(r.peek()==JsonToken.NULL){r.nextNull();continue;}
                                 switch(key){
                                     case "name":asset.name=r.nextString();break;
@@ -186,7 +206,8 @@ final class ScheduleUpdate10 {
                 }
             }
             r.endObject();
-            if(selected==null||!selected.valid(tag)||r.peek()!=JsonToken.END_DOCUMENT)throw new IOException();
+            if(!fields.contains("draft")||!fields.contains("prerelease")||selected==null
+                    ||!selected.valid(tag)||r.peek()!=JsonToken.END_DOCUMENT)throw new IOException();
             selected.tag=tag;
         }
         return selected;
@@ -339,18 +360,25 @@ final class ScheduleUpdate10 {
         return asset.digest.equals(digest.toString());
     }
     String tables(File file)throws IOException{
+        if(file.length()<100||file.length()>=MAX_ZIP)throw new IOException();
         StringWriter buffer=new StringWriter();
         try(ZipFile zip=new ZipFile(file);JsonWriter writer=new JsonWriter(buffer)){
-            if(zip.size()>128)throw new IOException();
+            if(zip.size()>40)throw new IOException();
             Map<String,ZipEntry> entries=new HashMap<>();
-            Set<String> wanted=new HashSet<>(Arrays.asList(TABLES));
+            Set<String> names=new HashSet<>();
+            List<String> wanted=Arrays.asList(TABLES);
             Enumeration<? extends ZipEntry> all=zip.entries();
             int remaining=MAX_TEXT;
             while(all.hasMoreElements()){
                 ZipEntry entry=all.nextElement();
-                if(!wanted.contains(entry.getName()))continue;
-                if(entries.put(entry.getName(),entry)!=null||entry.isDirectory()||
-                    entry.getSize()<1||entry.getSize()>remaining)throw new IOException();
+                String name=entry.getName();
+                if(!name.matches("[A-Za-z0-9_]{1,96}\\.txt")||!names.add(name))throw new IOException();
+                int table=wanted.indexOf(name);
+                if(table<0)continue; // Do not inflate shapes or other auxiliary tables.
+                if(entry.isDirectory()||entry.getCompressedSize()<1||entry.getCompressedSize()>file.length()
+                        ||(entry.getMethod()!=ZipEntry.DEFLATED&&entry.getMethod()!=ZipEntry.STORED)
+                        ||entry.getSize()<1||entry.getSize()>TABLE_LIMITS[table]||entry.getSize()>remaining)throw new IOException();
+                entries.put(name,entry);
                 remaining-=(int)entry.getSize();
             }
             if(entries.size()!=TABLES.length)throw new IOException();

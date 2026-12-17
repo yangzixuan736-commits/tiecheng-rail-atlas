@@ -4,6 +4,11 @@
 // Adapted: selected columns, normalized midnight times/terminal fields and telecodes,
 // condensed service calendars and stop indexes. Original timetable via RailGo-Parser.
 'use strict';
+function releaseDay10(tag){
+  if(typeof tag!=='string'||!/^gtfs-20\d{6}-(?:[01]\d|2[0-3])[0-5]\d[0-5]\d$/.test(tag))return '';
+  const day=tag.slice(5,9)+'-'+tag.slice(9,11)+'-'+tag.slice(11,13);
+  return Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day?day:'';
+}
 const railFeed10=(()=>{
   const source='wensimehrp (Jeremy Gao) · 中国铁路 GTFS';
   const home='https://github.com/wensimehrp/chinese-railway-gtfs';
@@ -106,6 +111,10 @@ const railFeed10=(()=>{
       safeDay(data.first)&&safeDay(data.last)&&
       text(data.url,/^https:\/\/github\.com\/wensimehrp\/chinese-railway-gtfs\/releases(?:\/latest|\/tag\/gtfs-\d{8}-\d{6})?$/));
     const {stops,calendar,trips,first,last,version,updated,url}=data;
+    if(url.includes('/tag/'))check(version===releaseDay10(url.split('/').pop()));
+    if(Object.hasOwn(data,'releaseDigest'))check(text(data.releaseDigest,/^sha256:[a-f0-9]{64}$/));
+    if(Object.hasOwn(data,'storageDigest'))check(text(data.storageDigest,/^sha256:[a-f0-9]{64}$/)&&
+      !!data.releaseDigest&&url.includes('/tag/'));
     const base=dayNo(first),span=dayNo(last)-base+1;
     check(span>=1&&span<=366&&size(stops,7000)&&size(calendar,25000)&&size(trips,25000));
     const dates=Array.from({length:span},(_,n)=>new Date((base+n)*dayMs).toISOString().slice(0,10));
@@ -132,13 +141,17 @@ const railFeed10=(()=>{
       }
       return flags;
     });
-    let calls=0;
+    // The final station has no boarding. A train can still take passengers
+    // after the last origin date in the service calendar.
+    const lastOrigin=calendar.map(list=>Math.max(...list));
+    let calls=0,lastBoard=0;
     for(const t of trips){
       check(Array.isArray(t)&&t.length>=9&&t.length<=303&&t.length%3===0);
       const [code,no,c]=t;
       check(text(code,/^[A-Z]?\d{1,5}$/)&&text(no,/^[A-Za-z0-9]{12}$/)&&
         !numbers.has(no)&&!codes.has(code)&&integer(c,calendar.length)&&integer(t[5],1440));
       codes.add(code);numbers.add(no);
+      lastBoard=Math.max(lastBoard,lastOrigin[c]+Math.floor(t[t.length-4]/1440));
       const g=code[0]==='G',fast=g||code[0]==='D'||code[0]==='C';
       for(const n of calendar[c]){
         all[n]++;
@@ -164,13 +177,15 @@ const railFeed10=(()=>{
     let denseLast='';
     for(let i=0;i<span;i++)if(all[i]>=cutoff)denseLast=dates[i];
     const info={first,last,version,source,url,updated,count:trips.length,denseLast,calls,
+      lastBoard:new Date((base+lastBoard)*dayMs).toISOString().slice(0,10),dailyPeak:cutoff*2,
       license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/'};
     function count(day,mode='all'){
       const i=dayIndex.get(day);
       return (mode==='G'?G:mode==='GDC'?GDC:all)[i]||0;
     }
     function legs(day,stations,back=false){
-      const d=dayIndex.get(day),out=[];
+      // Intermediate stops can board after the calendar's last origin.
+    const d=dayIndex.get(day)??(day>last&&day<=info.lastBoard&&safeDay(day)?dayNo(day)-base:undefined),out=[];
       if(d===undefined||!Array.isArray(stations))return out;
       function add(t,i,j){
         const shift=Math.floor(t[i+2]/1440),n=d-shift;
@@ -196,12 +211,32 @@ const railFeed10=(()=>{
       }
       return out;
     }
-    return {data,info,count,legs,stations:Array.from(index.keys()),cities:{},points,telecodes,hasDay:day=>count(day)>0};
+    // The optional extended planner reads the same stop postings and origin
+    // calendar as legs(). Keep the original same-day shortcut unchanged.
+    function stopsAt(name,visit){
+      const calls=index.get(name);
+      if(calls)for(let i=0;i<calls.length;i+=2)if(visit(calls[i],calls[i+1])===false)break;
+    }
+    const runsOn=(train,n)=>days[train[2]][n]===1;
+    return {data,info,count,legs,stopsAt,runsOn,stations:Array.from(index.keys()),cities:{},points,telecodes,hasDay:day=>count(day)>0};
   }
   return {create,fromCSV};
 })();
 function createNational10(data){return railFeed10.create(data);}
 function nationalFromCSV10(files,updated,url){return railFeed10.fromCSV(files,updated,url);}
-let national10=typeof window==='undefined'?null:createNational10(window.GTFS10);
+// Keep the update and official-query paths reachable if the bundled feed
+// could not load. The strict parser still rejects invalid updates and imports.
+function initialTimetable10(){
+  if(typeof window==='undefined')return null;
+  try{return createNational10(window.GTFS10);}
+  catch{
+    const data={trips:[],stops:[],calendar:[],first:'',last:''};
+    window.GTFS10=data;
+    return {failed:true,data,info:{first:'',last:'',lastBoard:'',version:'',denseLast:'',count:0,calls:0,
+      licenseUrl:'https://creativecommons.org/licenses/by/4.0/',url:'https://github.com/wensimehrp/chinese-railway-gtfs/releases'},stations:[],points:{},cities:{},
+      telecodes:{},count:()=>0,hasDay:()=>false,legs:()=>[]};
+  }
+}
+let national10=initialTimetable10();
 if(typeof module==='object'&&module.exports)module.exports={createNational10,nationalFromCSV10};
 

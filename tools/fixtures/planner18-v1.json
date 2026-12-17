@@ -1,0 +1,71 @@
+{
+  "format": "tc-pack18",
+  "version": 1,
+  "work": {
+    "v": 1,
+    "active": "legacy-1",
+    "plans": [
+      {
+        "id": "legacy-1",
+        "title": "旧版测试旅行",
+        "budget": 16000,
+        "items": [
+          {
+            "id": "a",
+            "kind": "铁路",
+            "title": "T7001",
+            "from": "北京",
+            "to": "南京南",
+            "start": "2026-12-19T21:00",
+            "end": "2026-12-20T07:10",
+            "cost": 12050
+          },
+          {
+            "id": "b",
+            "kind": "铁路",
+            "title": "G8002",
+            "from": "南京南站",
+            "to": "上海虹桥",
+            "start": "2026-12-20T07:40",
+            "end": "2026-12-20T09:00",
+            "cost": 3000
+          },
+          {
+            "id": "c",
+            "kind": "地铁",
+            "title": "地铁接驳",
+            "from": "上海虹桥",
+            "to": "人民广场",
+            "start": "2026-12-20T09:20",
+            "end": "2026-12-20T09:55",
+            "cost": null
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "id": "claim-1",
+        "title": "旧版测试票据",
+        "day": "2026-12-19",
+        "cost": 1234,
+        "state": "待提交"
+      }
+    ],
+    "watch": [
+      {
+        "id": "watch-1",
+        "train": "T7001",
+        "day": "2026-12-19",
+        "from": "北京",
+        "to": "南京南",
+        "base": null,
+        "version": ""
+      }
+    ]
+  },
+  "prefs": {
+    "tc-stepview18": "large"
+  },
+  "notes": []
+}

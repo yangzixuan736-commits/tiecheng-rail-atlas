@@ -19,10 +19,56 @@ function toolDialog08(title,content,id='tool08'){
 function download08(href,name){
   const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
-function sharePoster08(data){
-  if(window.RailAndroid?.shareCardImage)RailAndroid.shareCardImage(data);
-  else download08(data,'铁程-我的年度足迹.png');
+// Render locally first. A closed preview never hands bytes to the OS.
+function publicPreview09(data,title,detail=''){
+if(!/^data:image\/(png|gif);base64,/.test(data))return msg('图片生成失败，请检查可用空间后再试');
+const gif=data.startsWith('data:image/gif'),type=gif?'image/gif':'image/png',name='铁程纪念卡.'+(gif?'gif':'png');
+const bridge=window.RailAndroid;
+const d=toolDialog08('分享前预览','<section class="mod12"><b>'+esc(title)+'</b>'+
+'<img style="display:block;width:100%;max-height:49vh;object-fit:contain" alt="待导出的纪念图片">'+
+'<small>'+esc(detail||'请核对图中可见信息。仅导出预览图片，私人备份请在本地备份中单独导出。')+'</small>'+
+'<div class="grid08"><button class="primary" data-save disabled>保存到本机</button><button data-share disabled>分享图片</button></div>'+
+'<button data-cancel>取消</button><small role="status" aria-live="polite"></small></section>','preview09');
+const q=s=>d.querySelector(s),img=q('img'),save=q('[data-save]'),share=q('[data-share]'),status=q('[role=status]');
+let file;
+q('[data-cancel]').onclick=()=>closeRailDialog(d);
+d.addEventListener('close',()=>{img.removeAttribute('src');file=null;},{once:true});
+img.onerror=()=>{status.textContent='无法预览，请重新生成。';save.disabled=share.disabled=true;};
+img.onload=()=>{
+if(!d.open)return;
+save.disabled=!!bridge&&!bridge.saveCardImage;
+if(bridge?.shareCardImage)share.disabled=false;
+else if(!bridge&&navigator.canShare&&navigator.share){
+try{
+const bytes=Uint8Array.from(atob(data.split(',')[1]),v=>v.charCodeAt(0));
+file=new File([bytes],name,{type});
+share.disabled=!navigator.canShare({files:[file]});
+}catch{}
 }
+if(share.disabled)status.textContent='此环境不支持直接分享图片，可保存后自行分享。';
+if(save.disabled)status.textContent='此版本仅支持通过系统分享面板另存。';
+};
+save.onclick=()=>{
+try{
+if(bridge){
+if(!bridge.saveCardImage(data))throw Error();
+status.textContent='请在系统窗口选择本地保存位置，以系统返回提示为准。';
+}else{download08(data,name);status.textContent='已请求下载，请在浏览器中确认保存结果。';}
+}catch{status.textContent='保存未启动，请检查存储空间后重试。';}
+};
+share.onclick=async()=>{
+share.disabled=true;
+try{
+if(bridge)bridge.shareCardImage(data);
+else await navigator.share({files:[file]});
+status.textContent='分享结果以所选应用为准。';
+}catch(e){status.textContent=e.name==='AbortError'?'已取消分享':'未能分享，可尝试保存到本机。';}
+finally{share.disabled=false;}
+};
+img.src=data;
+return d;
+}
+function sharePoster08(data){return publicPreview09(data,'图片分享');}
 function collection08(){
   try{const items=JSON.parse(localStorage.getItem('tc-models08'));return Array.isArray(items)?items.filter(x=>typeof x==='string'&&x.length<=40):[];}catch{return [];}
 }

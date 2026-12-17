@@ -6,10 +6,10 @@ const passport11=(()=>{
    const km=Number(f.km)||trackKm08(storedTrack(t));
    const heights=[from,to].map(n=>[n,altitude11(n)]).filter(x=>x[1]!=null);
    const route=({'jinghu':'京沪通道','jingguang':'京哈～京港澳通道'})[f.line];
-   return {from,to,km,heights,route,fixedRoute:!!route,id:identity(t),model:f.model||'',manual:!!f.km,day:t.day,train:t.train};
+   return {from,to,km,heights,route,fixedRoute:!!route,id:identity(t),model:confirmedModel09(f.model),manual:!!f.km,day:t.day,train:t.train};
  }
  function summarize(rows,year='',saved=[]){
-   const rides=rows.filter(t=>t.footprint&&t.day<=offsetDate(0)&&t.day.startsWith(year))
+const rides=confirmedRides09(rows,year)
      .sort((a,b)=>b.day.localeCompare(a.day)).map(stamp);
    const logged=new Map(Array.isArray(saved)?saved.filter(i=>Array.isArray(i)&&i.length===2):[]);
    const badges=new Set(),stations=new Set(),provinces=new Set(),stats=journalFacts08(year,rows);
@@ -30,7 +30,7 @@ const passport11=(()=>{
  function open(){
    const d=toolDialog08('铁路电子护照','<div class="pass11"></div>','passport11');
    const el=d.querySelector('.pass11'),today=offsetDate(0);
-   const years=[...new Set([today.slice(0,4),...record.filter(t=>t.footprint&&t.day<=today).map(t=>t.day.slice(0,4))])].sort().reverse();
+   const years=[...new Set([today.slice(0,4),...confirmedRides09().map(t=>t.day.slice(0,4))])].sort().reverse();
    let year='',limit=9;
    function draw(){
      const tags=pref09(key,[]);
@@ -38,12 +38,13 @@ const passport11=(()=>{
      const chips=(set,lit)=>[...set].map(n=>'<span class="'+(!lit||lit.has(n)?'lit':'')+'">'+esc(n)+'</span>').join('')||'<small>待点亮</small>';
      const medal=(num,n)=>'<div><b>'+num+'</b><small>'+n+'</small></div>';
      const stampCard=(t,i)=>`<article><div class="seal11"><small>${esc(t.day.replaceAll('-','.'))}</small><b>${esc(t.train||'已乘')}</b><small>铁 程</small></div>
-      <div><b>${esc(t.from)} → ${esc(t.to)}</b><p>${esc(t.model||'车型未记录')}${t.km?' · '+journalNum08(t.km)+' km':''}</p>
+      <div><b>${esc(t.from)} → ${esc(t.to)}</b><p>${esc(t.model||'车型未知')}${t.km?' · '+journalNum08(t.km)+' km':' · 里程未知'}</p>
       ${t.fixedRoute?'<small>'+esc(t.route)+' · 已乘区段</small>':
        '<select data-index="'+i+'" aria-label="关联实际乘坐通道"><option value="">关联已乘通道（选填）</option>'+corridors.map(c=>'<option '+(c.name===t.route?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select>'}
       </div></article>`;
-     el.innerHTML=`<section class="passCover11"><small>RAIL PASSPORT　 /　${year||'ALL'}</small><h2>${journalNum08(stats.km)} <small>km</small></h2>
-        <div class="trio11">${medal(rides.length,'乘车')+medal(provinces.size,'省级地区')+medal(stations.size,'上下车站')}</div></section>
+     el.innerHTML=`<section class="passCover11"><small>RAIL PASSPORT　 /　${year||'ALL'}</small><h2>${stats.withKm?journalNum08(stats.km)+' <small>km · 参考</small>':rides.length?'里程未知':'等待第一次乘车'}</h2>
+        <small>${rides.length-stats.withKm} 段里程未知 · ${rides.length-stats.withModel} 段车型未知</small>
+<div class="trio11">${medal(rides.length,'乘车')+medal(provinces.size,'省级地区')+medal(stations.size,'上下车站')}</div></section>
        <div class="grid08"><select aria-label="护照年份"><option value="">全部年份</option>${years.map(y=>'<option '+(y===year?'selected':'')+'>'+y+'</option>').join('')}</select><button data-report>年度报告与海报</button></div>
        <div class="grid08"><button onclick="openReplay14()">年度回放与动图</button><button onclick="openReunion14()">车组重逢</button></div><h3>旅行印章 · ${rides.length}</h3>
        ${rides.length?rides.slice(0,limit).map(stampCard).join(''):'<p>在「我的」打开已结束的乘车卡，记录实际乘坐区段，即可自动盖章。</p>'}

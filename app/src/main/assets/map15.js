@@ -188,7 +188,7 @@ const map15=(()=>{
        if(lon<69||lon>139||lat<12||lat>56)return msg('当前位置在铁路底图范围外');
        if(acc>10000||acc<0)return msg('精度不足，建议改用车站搜索');
        clearRail();marker={lon,lat,acc,before:{...camera}};loc.setAttribute('aria-pressed','true');
-       Object.assign(camera,{lon,lat,z:acc>2000?35:145});mapUI.draw();msg('已定位 · 设备报告精度约 '+Math.ceil(acc)+' 米');
+       Object.assign(camera,{lon,lat,z:acc>2000?35:145});mapUI.draw();msg('设备单次定位 · 报告精度约 '+Math.ceil(acc)+' 米');
      }
      loc.setAttribute('aria-pressed','true');msg('正在定位，再点一次取消');
      try{
@@ -279,7 +279,9 @@ const map15=(()=>{
      else animate();
      if(marker){
        const [x,y]=project(marker.lon,marker.lat),r=Math.max(10,marker.acc*scale/111320/Math.cos(marker.lat*Math.PI/180));
-       g.save();g.fillStyle='#56adff4d';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.fillStyle='#168dff';g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke();g.restore();
+       g.save();g.fillStyle='#56adff4d';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.fillStyle='#168dff';g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke();
+     g.font='bold 12px system-ui';g.textAlign='center';g.strokeStyle='#08172d';g.lineWidth=3;g.fillStyle='#fff';
+     g.strokeText('设备单次定位',x,y-16);g.fillText('设备单次定位',x,y-16);g.restore();
      }
      const name=officialName(selectedLocalStation);
      if(name&&mapLayers.stations&&!stationBook[stationIndex.get(name)]?.[3]){
@@ -319,8 +321,8 @@ const map15=(()=>{
    const assigned=atlas12.bindings(),traces=new Map(),stations=new Map(),cities=new Map(),lines=new Map(),routes=new Map(atlas12.coverage([]).map(v=>[v.id,v]));
    const add=(m,k)=>m.set(k,(m.get(k)||0)+1);
    let unmatched=0;
-   for(const t of rows){
-     const f=t.footprint;if(!f||t.day>offsetDate(0))continue;
+for(const t of confirmedRides09(rows)){
+const f=t.footprint;
      const a=stationName(f.from),b=stationName(f.to);
      if(!a||!b||a===b)continue;
      for(const n of [a,b]){add(stations,n);add(cities,rail10.city(n));}

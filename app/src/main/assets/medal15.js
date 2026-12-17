@@ -1,13 +1,13 @@
 // Progress is calculated from observations. A saved plan never counts as an observed trip.
 const medal15=(()=>{
- const log=()=>record.filter(t=>t.footprint&&t.day<=offsetDate(0)&&trips13.status(t)!=='已取消');
+const log=()=>confirmedRides09();
  function badge(i,done){
   const channel=['#ffd784','#a2faff','#bfc1ff','#92ffe8'][i%4];
   return `<div class="medallion15 ${done?'unlocked15':''}" style="--metal:${channel}"><div>${railIcon(['ticket','fleet','atlas','globe','station','time','camera','compass','book','range','style','date'][i%12])}</div></div>`;
  }
  function goals(rows,models,pics,custom){
   const now=offsetDate(0);
-  rows=rows.filter(t=>t.footprint&&t.day<=now&&trips13.status(t)!=='已取消');
+rows=confirmedRides09(rows);
   const s=journalFacts08('',rows);
   let nights=0,dawn=0;
   const currentMinute=Date.now()/60000+480;
@@ -106,11 +106,7 @@ const medal15=(()=>{
   try{pics=(await lensDB09('list')).filter(t=>!t.spot&&t.thumb).length;if(d.open)draw();}catch{}
  }
  function mayStamp(t){
-  if(trips13.status(t)==='已取消'||t.day>offsetDate(0))return false;
-  if(t.footprint)return true;
-  if(trips13.status(t)!=='已完成')return false;
-  const c=daybookDefaults(t),arrival=connectionMinute(c.arrDay,c.arr);
-  return arrival===null||arrival<=Date.now()/60000+480;
+return confirmedRides09([t]).length>0;
  }
  function poster(t,look=0,seat=false,when=false,stamped=false,route=true){
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1360;
@@ -169,8 +165,8 @@ const medal15=(()=>{
   <button type="button" class="gTicket16" data-card16 aria-label="翻转纪念车票" aria-pressed="false"><span class="gFace16"><span class="gShine16"><img class="souvenir15" alt="纪念车票预览 · 非乘车凭证"></span><span class="gBack16" aria-hidden="true"></span></span></button>
   <div class="gToggle16"><button data-flip16>翻面看经停</button><button data-stamp16 aria-pressed="false">加盖纪念章</button></div>
   <div class="looks15">${['冰川蓝','霞光金','松石绿'].map((s,i)=>`<button data-look15="${i}">${s}</button>`).join('')}</div>
-  <div class="gShare16"><label><input type="checkbox" data-route16 checked>站名与车次</label><label><input type="checkbox" data-when>日期和时刻</label><label><input type="checkbox" data-seat>车厢和座位</label></div>
-  <small data-privacy16></small><button class="wide primary">分享或保存正面</button><small>纪念票无法用于乘车。图中列车为示意，背面仅本机查看。已完成或已记录足迹的行程可盖章。</small></section>`,'ticket15');
+  <div class="gShare16"><label><input type="checkbox" data-route16>站名与车次</label><label><input type="checkbox" data-when>日期和时刻</label><label><input type="checkbox" data-seat>车厢和座位</label></div>
+  <small data-privacy16></small><button class="wide primary">分享或保存正面</button><small>纪念票无法用于乘车。图中列车为示意，背面仅本机查看。在乘车卡确认乘坐后可盖章。</small></section>`,'ticket15');
   const q=s=>d.querySelector(s);
   let look=0,flipped=false,stamped=false;
   const travel=()=>list[+q('select').value],stamp=q('[data-stamp16]'),card=q('[data-card16]'),back=q('.gBack16');
@@ -190,7 +186,7 @@ const medal15=(()=>{
     const visible=[route&&'站名、车次及已记录车型',seat&&'车厢和座位',when&&'日期和时刻'].filter(Boolean);
     q('[data-privacy16]').textContent=visible.length?'正面可见　'+visible.join('、'):'已隐藏站名、车次、乘车时间、车型和座位';
     stamp.disabled=!mayStamp(t);stamped=stamped&&!stamp.disabled;
-    stamp.setAttribute('aria-pressed',stamped);stamp.textContent=stamped?'撤下纪念章':stamp.disabled?'完成后盖章':'加盖纪念章';
+    stamp.setAttribute('aria-pressed',stamped);stamp.textContent=stamped?'撤下纪念章':stamp.disabled?'确认乘坐后可盖章':'加盖纪念章';
     q('img').src=poster(t,look,seat,when,stamped,route);
     d.querySelectorAll('[data-look15]').forEach(b=>b.setAttribute('aria-pressed',look===+b.dataset.look15));
   }
@@ -206,7 +202,7 @@ const medal15=(()=>{
    if(flipped){flip(false);return msg('请核对正面后再次点击分享');}
    if((q('[data-seat]').checked||q('[data-when]').checked)&&!confirm(q('[data-privacy16]').textContent+'。继续分享或保存吗？'))return;
    const image=q('img').src;
-   if(window.RailAndroid?.shareCardImage)RailAndroid.shareCardImage(image);else download08(image,'铁程-星轨纪念票.png');
+publicPreview09(image,'旅行纪念票',q('[data-privacy16]').textContent);
   };
   draw();
  }

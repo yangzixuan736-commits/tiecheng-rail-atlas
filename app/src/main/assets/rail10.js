@@ -138,6 +138,11 @@ const rail10=(()=>{
  for(const p of window.FARE10||[])if(safeBatch(p))published.set(batchId(p),p);
  if(typeof document!=='undefined'&&typeof window.addEventListener==='function'){
    watchExpiry();window.addEventListener('pageshow',checkExpiry);
+   // Station codes and route matches depend on the active feed. Keep saved
+   // 12306 receipts but rebuild their index and ignore old requests.
+   window.addEventListener('schedule11change',()=>{
+     generation++;revision++;index.clear();inProgress.clear();directory=undefined;
+   });
    document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)checkExpiry();});
  }
  const stamp=at=>new Date(at+8*3600000).toISOString().slice(5,16).replace('T',' ')+(stale(at)?' · 报价已过期':'');
@@ -193,11 +198,12 @@ const rail10=(()=>{
      if(token!==generation)throw Error('查价已取消');
      store(p);return p.rows.length;
    };
-   const job=execute().catch(()=>{throw Error(window.RailAndroid?'未收到可核验的 12306 数据，请稍后再试':'浏览器可能限制跨站查询，请在安卓版刷新或去 12306 查询');}).finally(()=>inProgress.delete(k));
+   const job=execute().catch(()=>{throw Error(window.RailAndroid?'未收到可核验的 12306 数据，请稍后再试':'浏览器可能限制跨站查询，请在安卓版刷新或去 12306 查询');}).finally(()=>{if(inProgress.get(k)===job)inProgress.delete(k);});
    inProgress.set(k,job);return job;
  }
  let directory;
  async function terminals(day,from,other,mode){
+   const token=generation;
    if(!active(day))throw Error('可查询含今天在内 15 天的始发终到目录');
    if(!directory||directory.day!==day||Date.now()-directory.at>900000){
      try{
@@ -212,6 +218,7 @@ const rail10=(()=>{
          });
        }
        if(!Array.isArray(rows)||!rows.length||rows.length>25000||!rows.every(r=>Array.isArray(r)&&r.length===4&&match(r[0],code)&&match(r[1],number)&&match(r[2],name)&&match(r[3],name)))throw Error();
+       if(token!==generation)throw Error('时刻已更新');
        directory={day,rows,at:Date.now()};
      }catch{throw Error('未取得铁路目录，建议用安卓版按城市查价或稍后再试。');}
    }
@@ -245,7 +252,7 @@ const rail10=(()=>{
      const via=l.via||(prev?.dep===l.dep&&prev?.arr===l.arr?prev.via:null);
      rows.set(id,{...l,city:city(l.to),via,plannedStops:!!(via&&!l.via&&prev?.reference)});
    };
-   if(feed?.hasDay(day))for(const l of feed.legs(day,start,back))add({...l,url:feed.info.url,reference:true});
+   if(feed)for(const l of feed.legs(day,start,back))add({...l,url:feed.info.url,reference:true});
    for(const l of base)add({...l,verified:true});
    for(const l of data.all.values())add(l);
    return Array.from(rows.values());

@@ -25,6 +25,7 @@ function reconcileReminders(trips) {
       if(typeof trips13==='object')rows.push(...trips.map(trips13.saleRow).filter(Boolean));
       if(typeof reliable17==='object')rows.push(...trips.map(t=>reliable17.lateRow(t)).filter(Boolean));
       if(typeof purchase14==='object')rows.push(...purchase14.alerts());
+      if(typeof stewardA11==='object')rows.push(...stewardA11.rows(trips));
       if(typeof sun12==='object')rows.push(...sun12.alertRows(trips));
       reminderStatuses=JSON.parse(bridge.reconcileDepartureReminders(JSON.stringify(rows)))||{};
     } catch {reminderStatuses={};}
@@ -38,6 +39,7 @@ function reconcileReminders(trips) {
     if(t) el.innerHTML=reminderMessage(t);
   }
   if(typeof purchase14==='object')purchase14.refresh();
+  if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('railalarm11'));
 }
 function refreshReminderStatus() {
   reconcileReminders(record);
@@ -116,16 +118,16 @@ function reminderMessage(t) {
 function reminderControls(t) {
   const id=Number(t.id);
   const options=[[0,'关闭'],...reminderLeads.map(v=>[v,'提前 '+v+' 分钟'])];
-  return '<div class="departureReminder"><label>出发提醒<select aria-label="出发提醒提前时间" onchange="setTripReminder('+id+',this.value)" '+
+  return '<div class="departureReminder"><label>出发提醒<select aria-label="出发提醒提前时间" onchange="setTripReminder('+id+',this.value,this)" '+
     (reminderBridge()?'':'disabled')+'>'+options.map(([v,label])=>'<option value="'+v+'" '+(Number(t.reminderLead||0)===v?'selected':'')+'>'+label+'</option>').join('')+
     '</select></label><span aria-live="polite" data-reminder-status="'+id+'">'+reminderMessage(t)+'</span></div>';
 }
-function setTripReminder(id,value) {
+function setTripReminder(id,value,input) {
   const bridge=reminderBridge(),lead=Number(value),t=record.find(r=>Number(r.id)===id);
   if(!bridge || !t || (lead!==0&&!reminderLeads.includes(lead)))return;
   // Reconciliation updates the status in place. Keep unsaved card edits intact.
   if(!changeDaybook(id,{reminderLead:lead},false)){
-    const select=document.getElementById('trip-card-'+id)?.querySelector('.departureReminder select');
+    const select=input||document.getElementById('trip-card-'+id)?.querySelector('.departureReminder select');
     if(select)select.value=String(t.reminderLead||0);
     return;
   }

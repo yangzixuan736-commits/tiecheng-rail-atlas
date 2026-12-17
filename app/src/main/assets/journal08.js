@@ -41,25 +41,24 @@ function trackKm08(pts){
  return km;
 }
 function journalFacts08(year='',rows=record){
- const stats={rides:0,km:0,measured:0,userKm:0,withKm:0,minutes:0,timed:0,models:new Set(),places:new Set(),cities:new Set(),regions:new Set(),dots:[],traces:new Map(),segments:{jinghu:new Set(),jingguang:new Set()},year};
- const today=offsetDate(0);
- for(const t of rows){
-   const f=t.footprint;
-   if(!f||!t.day||t.day>today||!t.day.startsWith(year))continue;
-   const a=stationName(f.from),b=stationName(f.to);
-   if(!a||!b||a===b)continue;
+ const stats={rides:0,km:0,measured:0,userKm:0,withKm:0,withModel:0,minutes:0,timed:0,models:new Set(),places:new Set(),cities:new Set(),regions:new Set(),dots:[],traces:new Map(),segments:{jinghu:new Set(),jingguang:new Set()},year};
+for(const t of confirmedRides09(rows,year)){
+const f=t.footprint,a=stationName(f.from),b=stationName(f.to);
    stats.rides++;
    for(const key of [a,b]){
      if(stats.places.has(key))continue;
      stats.places.add(key);
      const station=stationBook[stationIndex.get(key)];
-     if(!station)continue;
-     const city=station[1],region=journalRegions08.get(city);
-     if(city)stats.cities.add(city);
-     if(region)stats.regions.add(region);
-     if(station[3]&&station[4])stats.dots.push(station.slice(3,5));
-   }
-   if(f.model&&!/^(车型未确认|未知|未记录|未确认|待定|不详|无)$/.test(f.model.trim()))stats.models.add(f.model.trim().toUpperCase());
+const lookup=typeof national10==='object'?national10:null;
+const point=station?.[3]&&station[4]?station.slice(3,5):lookup?.points?.[key];
+if(point)stats.dots.push(point);
+const city=station?.[1]||lookup?.cities?.[key]||(point&&journalRegions08.has(key)?key:'');
+if(city)stats.cities.add(city);
+const region=journalRegions08.get(city);
+if(region)stats.regions.add(region);
+}
+const model=confirmedModel09(f.model);
+if(model){stats.models.add(model);stats.withModel++;}
    const line=f.line==='jinghu'?footprintTrack:f.line==='jingguang'?jingguangTrack08:null;
    let distance=0;
    if(line){
@@ -119,7 +118,7 @@ function journalGlance(){
  journalPlot08(s,canvas,false);
  return `<button class="jGlance" onclick="openJournal08('all')"><span><b>我的铁路足迹 ›</b>
  <strong>${s.withKm?journalNum08(s.km)+' <small>km · 参考</small>':s.rides+' <small>段乘车</small>'}</strong>
- <small>${s.rides?s.cities.size+' 城市 · '+s.models.size+' 车型 · '+s.places.size+' 车站':'登记实际乘车，点亮足迹'}</small></span>
+ <small>${s.rides?s.cities.size+' 城市 · '+(s.withModel?s.models.size+' 车型':'车型未知')+' · '+s.places.size+' 车站':'登记实际乘车，点亮足迹'}</small></span>
  <img alt="我的铁路足迹示意" src="${canvas.toDataURL()}"></button>`;
 }
 function journalTools(){
@@ -148,9 +147,9 @@ function journalPoster08(s,map){
   const path=new Path2D('M-12 568 C130 560 164 337 306 358 S482 541 746 307');
   ctx.save();ctx.strokeStyle=aqua;ctx.lineWidth=6;ctx.shadowColor='#04d5fa';ctx.shadowBlur=18;ctx.stroke(path);ctx.restore();
   for(const [x,y] of [[42,554],[300,357],[647,382]]){ctx.fillStyle='#ffcf7e';ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();}
-  text(50,646,s.models.size+' 种乘坐车型',36);
+  text(50,646,s.withModel?s.models.size+' 种已知乘坐车型':'车型未知',36);
  }
- text(50,787,s.withKm?journalNum08(s.km)+' km':'待补里程',62,aqua,760);
+ text(50,787,s.withKm?journalNum08(s.km)+' km':'里程未知',62,aqua,760);
  text(50,832,'参考里程   ·   '+s.withKm+' 段有记录   ·   手填或按轨迹估算',23,soft);
  text(50,910,s.timed?'乘车时长约 '+journalTime08(s)+'   ·   '+s.timed+' 段有时刻':'期待下一次出发',31);
  ctx.fillStyle='#275276';ctx.fillRect(50,961,620,2);
@@ -161,25 +160,26 @@ function journalPoster08(s,map){
 function openJournal08(mode){
  const d=railDialog('journal08'),today=offsetDate(0),year=today.slice(0,4);
  d.setAttribute('aria-label','铁路足迹与年度报告');
- const years=[...new Set([year,...record.filter(t=>t.footprint&&t.day&&t.day<=today).map(t=>t.day.slice(0,4))])].sort().reverse();
+ const years=[...new Set([year,...confirmedRides09().map(t=>t.day.slice(0,4))])].sort().reverse();
  d.innerHTML=`<div class="row"><h2>铁路足迹</h2><button onclick="closeRailDialog(this.closest('dialog'))">关闭</button></div>
  <select aria-label="报告年份"><option value="">全部年份</option>${years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+' 年度报告</option>').join('')}</select><div class="jBody"></div>`;
  const selector=d.querySelector('select'),body=d.querySelector('.jBody');
- if(mode==='year')selector.value=years.find(y=>record.some(t=>t.footprint&&t.day?.startsWith(y)&&t.day<=today))||year;
+ if(mode==='year')selector.value=years.find(y=>confirmedRides09(record,y).length)||year;
  const paint=()=>{
    const s=journalFacts08(selector.value);
    const metric=(n,label)=>`<div><strong>${n}</strong><span>${label}</span></div>`;
    const badges=[['初次出发',s.rides,1],['五城漫游',s.cities.size,5],['车型收藏家',s.models.size,3],['京沪全线',s.segments.jinghu.size,footprintTrack.names.length-1],['京广全线',s.segments.jingguang.size,jingguangTrack08.names.length-1]];
    const gallery=typeof window.modelCollection08==='function'?window.modelCollection08():[];
-   body.innerHTML=`<div class="jCover"><small>${s.year||'累计'} · 参考里程</small><strong>${s.withKm?journalNum08(s.km)+' km':'待补里程'}</strong>
+   body.innerHTML=`<div class="jCover"><small>${s.year||'累计'} · 参考里程</small><strong>${s.withKm?journalNum08(s.km)+' km':s.rides?'里程未知':'还没有足迹'}</strong>
      <canvas width="640" height="450" aria-label="已登记的铁路足迹示意"></canvas>
      <div>${s.rides?'橙点为上下车站，亮线为已收录轨迹。':'在乘车卡中登记实际乘坐区段，点亮足迹。'}</div></div>
-     <div class="jMetrics">${metric(s.rides,'乘车段')+metric(s.regions.size,'省级地区')+metric(s.cities.size,'城市')+metric(s.places.size,'上下车站')+metric(s.models.size,'已乘车型')+metric(s.timed?journalNum08(s.minutes/60):'—','乘车小时')}</div>
-     <p class="jNote">手填 ${journalNum08(s.userKm)} km，轨迹估算 ${journalNum08(s.measured)} km。${s.rides-s.withKm} 段缺少里程。${s.timed} 段按相符的上下车站和到发时刻统计时长。城市、地区及地图只计可匹配资料。</p>
+     <div class="jMetrics">${metric(s.rides,'乘车段')+metric(s.regions.size,'省级地区')+metric(s.cities.size,'城市')+metric(s.places.size,'上下车站')+metric(s.rides&&!s.withModel?'未知':s.models.size,'已乘车型')+metric(s.timed?journalNum08(s.minutes/60):'—','乘车小时')}</div>
+     <p class="jNote">手填 ${journalNum08(s.userKm)} km，轨迹估算 ${journalNum08(s.measured)} km。${s.rides-s.withKm} 段里程未知，${s.rides-s.withModel} 段车型未知。${s.timed} 段按相符的上下车站和到发时刻统计时长。城市、地区及地图只计可匹配资料。</p>
      <h3>成就进度</h3><div class="jBadges">${badges.map(([label,n,limit])=>`<div class="${n>=limit?'earned':''}"><b>${label}</b><span>${n>=limit?'✓ 已解锁':n+' / '+limit}</span></div>`).join('')}</div>
      <p class="jNote">全线成就按用户确认的相邻站区段累计，重复乘坐不重复解锁。</p>
      ${[['到访地区',s.regions],['到访城市',s.cities],['车站记录',s.places],['坐过的车型',s.models],['识车收藏 · 全部年份',new Set(gallery)]].map(([title,set])=>set.size?`<details><summary>${title} · ${set.size}</summary><p>${esc([...set].join('、'))}</p></details>`:'').join('')}
-     <button class="primary wide" id="jPreview" ${s.rides?'':'disabled'}>生成分享海报</button>
+     <div class="grid08"><button onclick="openReplay14()">年度回放</button><button onclick="explore18.sign()">站名明信片</button><button onclick="explore18.memoir()">旅行纪念卡</button><button onclick="passport11.open()">电子护照</button></div>
+<button class="primary wide" id="jPreview" ${s.rides?'':'disabled'}>生成分享海报</button>
      <section id="jShare" hidden><label><input type="checkbox"> 在海报显示足迹地图及车站位置</label>
      <img alt="铁路旅行分享海报"><p class="jNote">不包含车厢、座位、费用和具体车次。分享前请确认预览。</p>
      <button class="primary wide">保存或分享 PNG</button></section>`;
@@ -187,7 +187,7 @@ function openJournal08(mode){
    const preview=body.querySelector('#jPreview'),area=body.querySelector('#jShare'),show=area.querySelector('input'),img=area.querySelector('img');
    show.onchange=()=>{img.src=journalPoster08(s,show.checked);};
    preview.onclick=()=>{preview.hidden=true;area.hidden=false;img.onload=()=>area.scrollIntoView({block:'start'});show.onchange();};
-   area.querySelector('button').onclick=()=>sharePoster08(img.src);
+   area.querySelector('button').onclick=()=>publicPreview09(img.src,'铁路旅行报告'+(show.checked?'（含车站位置）':''));
  };
  selector.onchange=paint;paint();showRailDialog(d);
 }

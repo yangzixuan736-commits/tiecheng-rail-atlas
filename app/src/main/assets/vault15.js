@@ -1,7 +1,7 @@
 // One data set per transaction. Import never overwrites an existing observation or enables alarms.
 const vault15=(()=>{
  const categories={
-  wait:['候补订单','tc-buy14','核对截止时间及备用票后，手动恢复提醒。'],
+  wait:['候补订单','tc-buy14','此分类不包含行程关联和备选决定，也不含核实记录与提醒。迁移这些资料请使用本地备份中的「新版加密导出」。'],
   walk:['换乘耗时','tc-transfer14','同一时间的记录保留本机版本。最多 180 条。'],
   train:['车组重逢与涂装','tc-reunion14','摄影作品请另用收藏备份。'],
   month:['通勤月历','tc-month15','仅在本机还没有通勤设置时导入，保留现有日历。'],

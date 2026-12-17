@@ -2,7 +2,31 @@ plugins {
     id 'com.android.application' version '8.7.3'
 }
 
+// Development is opt-in. No URL, token or cleartext exception is supplied by release builds.
+def enableLocalCloud = providers.gradleProperty('tiechengLocalCloud').orNull == 'true'
+
 android {
+    buildFeatures { buildConfig true }
+
+    buildTypes {
+        debug {
+            buildConfigField 'String', 'CLOUD_ENDPOINT', enableLocalCloud ?
+                    '"http://127.0.0.1:8787/api/v1/capabilities"' : '""'
+        }
+        release {
+            buildConfigField 'String', 'CLOUD_ENDPOINT', '""'
+        }
+    }
+
+    if (enableLocalCloud) {
+        sourceSets {
+            debug {
+                manifest.srcFile 'src/cloudLocal/AndroidManifest.xml'
+                res.srcDir 'src/cloudLocal/res'
+            }
+        }
+    }
+
     namespace 'cn.tiecheng.atlas'
     compileSdk 35
 

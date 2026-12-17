@@ -45,13 +45,23 @@ body[data-theme] :is(.row18,.archive18) input[type=checkbox]{width:20px;height:2
 .row18 button:disabled{opacity:.32}
 body[data-theme] .radar18 section>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px;font-variant-numeric:tabular-nums}
 .radar18 h4{margin:12px 0 6px;font-size:14px}
+.plan10 time{white-space:nowrap}
+body[data-theme] dialog :is(.railCoverage,[data-result18]){scroll-margin-top:76px}
+body[data-theme] .railCoverage{display:grid;gap:6px;padding:14px 15px;margin:10px 0 14px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:15px;background:var(--surface2);color:var(--ink);text-align:left;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body[data-theme] .railCoverage>small{font-size:12px;color:var(--accent);margin:0}
+body[data-theme] .railCoverage>strong{font-size:17px;line-height:1.4;color:var(--ink)}
+body[data-theme] .railCoverage>span,body[data-theme] .railCoverage>p{font-size:13px;color:var(--muted);margin:0}
+body[data-theme] .railCoverage>.coverageActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+body[data-theme] .railCoverage .coverageActions button{flex:1 1 auto;width:auto;min-height:42px;border-radius:11px;border:1px solid var(--line);font-size:13px;padding:7px 9px;margin:0;background:var(--surface);color:var(--ink)}
+body[data-theme] .railCoverage .coverageActions button:first-child{color:var(--accent);font-weight:700}
+body[data-theme] .radar18 section>div button[data-state]{font-size:clamp(10px,2.9vw,13px);min-height:44px;min-width:0}
 .radar18 section{margin-bottom:18px}
 body[data-theme] .radar18 section>div button{border:0;padding:3px 0;color:var(--ink);font-size:12px;background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 23%,var(--surface)) var(--rate),var(--surface2) 0)}
 body[data-theme] .radar18 section>div span{font-size:clamp(9px,2.7vw,13px);color:var(--muted)}
 .radar18 p,.edit18 p,.archive18 p{font-size:13px;color:var(--muted);margin:8px 0}
-body[data-theme] #quick18{position:fixed;right:12px;bottom:calc(81px + env(safe-area-inset-bottom));width:48px;height:48px;display:grid;place-items:center;z-index:4;box-shadow:0 6px 15px #02081366;border-radius:50%;background:var(--ink);color:var(--paper);padding:0}
-#quick18 svg{height:24px;width:24px}
-body.hand18.map-mode #quick18,body:has(dialog[open]) #quick18{display:none}
+body.hand18:not(.map-mode)>nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.hand18.map-mode #quick18{display:none}
+body.hand18>nav #quick18{color:var(--accent)}
 body.hand18 dialog:is(#quickMenu18,#layout18,#cabin18){margin:auto auto 0;width:min(100%,560px);border-radius:22px 22px 0 0;padding-bottom:calc(19px + env(safe-area-inset-bottom))}
 body.contrast18[data-theme][data-star]{--muted:var(--ink);--line:color-mix(in srgb,var(--ink) 46%,var(--paper))}
 body.contrast18[data-theme] :is(.stationField input,.diaryWhen strong,.todayTicket strong){font-size:clamp(24px,7.4vw,34px);font-weight:900}
@@ -76,3 +86,105 @@ body[data-theme][data-page=plan] .departForm .coverage08 .auditBtn17{display:fle
 .auditBtn17 i{height:12px;width:16px;display:inline-block;background:linear-gradient(0deg,var(--accent),var(--nova17,var(--accent)));clip-path:polygon(0 100%,0 70%,12% 70%,12% 100%,27% 100%,27% 42%,39% 42%,39% 100%,54% 100%,54% 23%,66% 23%,66% 100%,81% 100%,81% 0,93% 0,93% 100%)}
 body[data-theme] .way17>button:active{background:var(--surface2)}
 @media(max-width:350px){.auditBtn17 i,body .way17 svg{display:none}}
+/* 日常出行、近期行程和本机规划。原主题变量和独立探索首页继续使用。 */
+body[data-theme][data-page=plan] main:has(.homeScreen:not(.exploreHome12,.has-ticket)){--mast:clamp(177px,46vw,255px)}
+.homeScreen:not(.exploreHome12) :is(.homeGrid,.homeQuery,.homeAside,.field,.routes07,.board18),
+.aiScreen08,.ask07,.aiTitle07>div{min-width:0}
+body[data-page=plan] .homeScreen:not(.exploreHome12,.has-ticket) .switch12{top:calc(var(--mast) - 69px)}
+body[data-theme] .homeScreen:not(.exploreHome12) .departureTitle{padding-bottom:12px;gap:3px}
+body[data-theme] .homeScreen .offline15{margin:0 0 8px;padding:7px 9px;min-height:44px;white-space:normal;line-height:1.35}
+body[data-theme] .homeQuery .departForm{padding-top:13px}
+body[data-theme] .homeQuery .stations.routeFields{margin-top:0}
+body[data-theme] .homeQuery .stationField input{min-width:0}
+body[data-theme] .homeQuery .coverage08{flex-wrap:wrap;gap:3px 7px}
+body[data-theme] .homeQuery .coverage08 button{min-height:36px;padding-block:5px}
+body[data-theme] .routes07{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0}
+body[data-theme] .routes07 button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:70px;
+ gap:7px;padding:10px 1px;background:linear-gradient(150deg,var(--surface2),var(--surface));border:1px solid var(--line);
+ border-radius:15px;color:var(--ink);font-size:13px;line-height:1.35;font-weight:640}
+.routes07 svg{width:23px;height:23px;color:var(--accent)}
+.routes07 button:nth-child(2) svg{color:var(--warning)}
+body[data-theme] .routes07 button:active{border-color:var(--accent)}
+body[data-theme] .homeAside:has(.mainShort15 [onclick="center13()"]) .all07{display:none}
+body[data-theme] .homeAside .board18{margin:0}
+body[data-theme] .board18>div .all07{margin-left:auto;min-height:44px}
+body[data-theme] .board18>div{flex-wrap:wrap}
+body[data-theme] .board18>div button{min-height:44px}
+.homeAside>.favSection:empty,#next07:empty{display:none}
+.firstFoot07,.nextRide07,#review07,.extra07{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:14px}
+body[data-theme] .extra07{padding:0 14px;color:var(--ink)}
+.extra07 summary,.aiScreen08 #config summary{min-height:48px;padding:13px 0;font-size:15px;cursor:pointer}
+.extra07[open]{padding-bottom:14px}
+.extra07 .miniHub15{margin:6px 0}
+.firstFoot07>div,.nextRide07>div,#review07>div,.nextRide07 footer,.aiTitle07{display:flex;align-items:center;gap:9px}
+.firstFoot07 h3{margin:0}
+.firstFoot07 svg{color:var(--accent)}
+.firstFoot07 p,.nextRide07 p,#review07 p{font-size:14px;line-height:1.55;color:var(--muted);margin:6px 0 11px;overflow-wrap:anywhere}
+.firstFoot07 button,.nextRide07 button{flex:1 1 0;min-height:44px;line-height:1.35;padding:8px}
+.nextRide07{margin-bottom:12px;background:linear-gradient(115deg,var(--surface2),var(--surface));box-shadow:inset 3px 0 var(--accent)}
+.nextRide07>div,#review07>div{justify-content:space-between;flex-wrap:wrap}
+.nextRide07>div:first-child{color:var(--accent);font-size:14px;margin-bottom:5px}
+.nextRide07>div:first-child b{font-size:19px}
+.nextRide07 strong{font-size:clamp(23px,6.6vw,33px);font-variant-numeric:tabular-nums;letter-spacing:.02em;overflow-wrap:anywhere}
+.nextRide07 strong:last-child{margin-left:auto}
+body[data-theme] .todayTicket .todayTop{gap:6px;flex-wrap:wrap}
+.todayTop>span{font-variant-numeric:tabular-nums}
+body[data-theme] :is(.nextRide07,.firstFoot07) button{color:var(--accent);border:1px solid var(--line);background:var(--surface2)}
+#review07{margin-bottom:10px;padding-block:8px;scroll-margin-top:12px}
+#review07 p{margin:3px 0 5px}
+#review07 button{min-height:42px;padding:8px 12px;font-size:14px}
+#review07 b,.steps07{color:var(--accent);font-weight:680}
+#serviceCompare{scroll-margin-top:14px}
+body[data-theme] .aiScreen08{margin:14px auto 0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.aiTitle07{gap:14px}
+body .aiTitle07 .aiGlow08{margin:0;flex:none;width:52px;height:52px;border-radius:17px}
+.aiTitle07 .aiGlow08 svg.icon{width:31px;height:31px}
+body .aiTitle07 h1{font-size:clamp(21px,5vw,29px);text-align:left;line-height:1.35;margin:0}
+#localMode07{font-size:13px;font-weight:570;color:var(--muted);margin:4px 0 0}
+.progress07{counter-reset:phase;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:6px 0 1px;padding:0}
+.progress07 li{position:relative;display:grid;justify-items:center;gap:7px;text-align:center;font-size:13px;color:var(--muted)}
+.progress07 li:before{counter-increment:phase;content:counter(phase);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-weight:700}
+.progress07 li:not(:last-child):after{content:"";position:absolute;height:1px;width:calc(100% - 38px);left:calc(50% + 19px);top:14px;background:var(--line)}
+.progress07 li[aria-current]{color:var(--accent);font-weight:740}
+.progress07 li[aria-current]:before{background:var(--accent);color:var(--paper)}
+body[data-theme] .aiScreen08 .field.ask07{margin:0;padding:16px;border-radius:19px;background:linear-gradient(150deg,var(--surface2),var(--surface));border:1px solid var(--line);gap:12px}
+body[data-theme] .ask07 label{font-size:17px;font-weight:650;color:var(--ink);gap:9px;min-width:0}
+body[data-theme] .ask07 textarea{width:100%;min-width:0;font-size:16px;font-weight:450;background:var(--paper);color:var(--ink);border-color:var(--line);padding:12px;line-height:1.55;border-radius:13px}
+body[data-theme] .ask07 .chips08{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+body[data-theme] .ask07 .chips08 button{padding:5px 7px;min-height:42px;flex:auto;font-size:13px;border:1px solid var(--line);color:var(--ink)}
+body[data-theme] .aiScreen08 .field.ask07{display:grid;grid-template-columns:minmax(0,1fr)}
+.ask07 .primary{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.ask07 .primary .icon{width:18px;height:18px}
+body .ask07 p.help{margin:0;color:var(--muted);font-size:13px}
+.aiScreen08 .local07{margin:0}
+.local07 button{min-height:46px}
+.aiScreen08 #config{margin:0;padding-inline:12px}
+.aiScreen08 .extra07 .stack{gap:10px;min-width:0}
+body[data-theme] :is(.homeScreen,.aiScreen08,.tool08) :is(button,input,select,textarea,summary,a):focus-visible,body[data-theme] nav button:focus-visible{
+ outline:3px solid var(--accent);outline-offset:1px}
+.customDate:focus-within,.timeOption:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+body:not(.map-mode) :is(main button,summary,input,textarea,select,a){scroll-margin-block:14px calc(92px + env(safe-area-inset-bottom))}
+body:not(.map-mode) main{padding-bottom:calc(106px + env(safe-area-inset-bottom))}
+body:not(.map-mode) nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+body.typing07:is([data-page=plan],[data-page=ai])>nav{display:none}
+body.typing07 :is(button,summary,input,textarea){scroll-margin-bottom:16px}
+body.large09 .routes07{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.large09 .routes07 button{flex-direction:row;min-height:52px}
+body.large09 .progress07 li{font-size:16px}
+body.large09 .homeQuery :is(.trainOption,.timeOption,.coverage08),body.large09 .todayTop{flex-wrap:wrap}
+body.large09 .todayTicket .todayLead{flex-wrap:wrap}
+@media(max-width:359px){
+ body[data-theme] .homeQuery .departForm{padding-inline:10px}
+ body[data-theme] .routes07 button{font-size:13px}
+ body[data-theme] .aiScreen08 .field.ask07{padding:12px}
+ .aiTitle07{gap:10px}
+ .nextRide07{padding:12px}
+ body[data-theme] .homeScreen:not(.exploreHome12) .departureTitle h1{font-size:24px}
+}
+@media(min-width:720px){
+ .homeGrid .homeQuery{align-self:start}
+ .routes07 button{min-height:78px}
+ .nextRide07{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.7fr);column-gap:22px}
+ .nextRide07>*{grid-column:1}
+ .nextRide07 footer{grid-column:2;grid-row:1/4}
+}

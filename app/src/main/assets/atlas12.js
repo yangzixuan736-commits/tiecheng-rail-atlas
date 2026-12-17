@@ -58,8 +58,7 @@ const atlas12=(()=>{
    return new Map(Array.isArray(raw)?raw.filter(v=>Array.isArray(v)&&v.length===2&&routes.some(r=>r[0]===v[1])):[]);
  }
  function actual(rows){
-   const now=offsetDate(0);
-   return rows.filter(t=>t.footprint&&t.day<=now);
+return confirmedRides09(rows);
  }
  function coverage(rows=record,custom){
    const rides=actual(rows),assigned=bindings();
@@ -93,6 +92,16 @@ const atlas12=(()=>{
  function series(path,color,width=2,dash=[]){return {path:path.filter(Boolean),color,width,dash};}
  const pts=p=>Array.from({length:(p.length-1)/2},(_,i)=>[p[2*i+1]/1e5,p[2*i+2]/1e5]);
  const pointList=r=>pts(r.places||r.paths[0]);
+ // Keep a journey preview independent of the main map camera, GPS and layer presets.
+ function stopMap(canvas,names){
+   const marks=names.map(n=>[n,national10.points[n]]);
+   if(marks.length<2||marks.some(([,p])=>!p||!p.every(Number.isFinite)))return false;
+   const path=series(marks.map(([,p])=>p),'#66fff0',2.6,[6,4]);
+   path.reference=true;
+   const ends=[['上 · '+marks[0][0],marks[0][1]],['下 · '+marks.at(-1)[0],marks.at(-1)[1]]];
+   map(canvas,[path],ends.concat(marks.slice(1,-1)));
+   return true;
+ }
  function plot(canvas){
    const w=canvas.clientWidth||300,h=canvas.clientHeight||256,d=Math.min(ecoMap11()?1.15:2,devicePixelRatio||1);
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
@@ -419,7 +428,7 @@ const atlas12=(()=>{
    }
    d.querySelectorAll('[data-tab12]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab12;show()});show();
  }
- return {open,config,satellite,coverage,routes,height,point,apply,anchors,full,bindings,keyFor};
+ return {open,stopMap,config,satellite,coverage,routes,height,point,apply,anchors,full,bindings,keyFor};
 })();
 function openAtlas12(tab){atlas12.open(tab);}
 

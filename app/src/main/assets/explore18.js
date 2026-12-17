@@ -16,7 +16,7 @@ const explore18=(()=>{
  function open(){
    const entries=[['列车运行图','区间 · 时间 · 停站',diagram],['山河航线','地势 · 走向 · 车站',terrain],
     ['站名拼字','用站名拼出一句话',sign],['旅行回忆录','封存每年的足迹',memoir],
-    ['摄影测光台','光线 · 快门 · 选车',camera],['立体枢纽','透视三座车站',hub],
+    ['摄影测光台','光线 · 快门 · 选车',camera],['立体枢纽','透视四座车站',hub],
     ['车型实验室','编组 · 内饰 · 演化',museum],['识车挑战','多角度辨认车头',quiz]];
    const {on}=panel('铁路探索','Open','<header><small>逐光远行　 /　 18</small><h2>沿着铁轨读中国</h2><p>在运行图里看懂车次，沿途收集你的车站。</p></header>'+
     pair(...entries.map(([t,v],i)=>tap(i,'<b>'+t+'</b><small>'+v+'</small>','rLaunch18')))+tap('more','地图模式与沿线工具　›'));
@@ -48,45 +48,116 @@ const explore18=(()=>{
    }
    return rows.sort((a,b)=>a.start-b.start||a.end-b.end);
  }
- function diagram(){
-   const info=national10.info,day0=now()>=info.first&&now()<=info.denseLast?now():(info.denseLast||now());
-   const {d,q,b,on}=panel('列车运行图','Chart',
-    pair(row('参考站序','<select name="route">'+lineOptions()+'</select>'),row('上车日期','<input type="date" value="'+str(day0)+'">'))+
-    pair(row('区间起点','<select name="from"></select>'),row('区间终点','<select name="to"></select>'))+
-    '<div class="rAxes18"><select name="dir" aria-label="行车方向">'+opt('all','双向叠加')+opt('out','起点 → 终点')+opt('in','终点 → 起点')+'</select>'+
-        '<select name="zoom" aria-label="时间轴缩放">'+[1,2,4,8].map(n=>opt(n,'时间 ×'+n)).join('')+'</select>'+
-        '<select name="space" aria-label="站序轴缩放">'+[1,1.5,2].map(n=>opt(n,'站序 ×'+n)).join('')+'</select></div>'+
-    '<div role="status"></div><div class="rChart18"><div class="rLabels18"></div><div class="rScroll18" tabindex="0"></div></div>'+
-    '<div data-cursor18 aria-live="polite"></div>'+
-    '<div class="rTabs18"></div><div class="rPages18">'+tap('prev','上一组')+'<output></output>'+tap('next','下一组')+'</div>'+
-    '<article></article><small>按停靠两端的计划车次绘制。圆点代表停站，横线代表停留，斜线只连接已知时刻，不代表实际径路、会车或通过时刻。纵轴按站序等距，表外停站见下方明细。+1 表示次日。</small>'+
-    '<small>本机 '+sourceLink(info.url,'中国铁路 GTFS')+' · '+str(info.version)+' · '+sourceLink(info.licenseUrl,'CC BY 4.0')+'。覆盖有限，请以 12306 为准。</small>');
+ // Store only the four lookup fields and an optional departure for disambiguation.
+ // The origin date is derived from the timetable, never from the ticket's serviceDate.
+ function context(t){
+   if(!t)return null;
+   const station=v=>rail10.normalize(String(v||'').trim());
+   const from=station(t.from),to=station(t.to);
+   const options=[];
+   if(from&&to&&from!==to)atlas12.routes.forEach((route,k)=>{
+     const list=atlas12.full(route),i=list.indexOf(from),j=list.indexOf(to);
+     if(i>=0&&j>=0)options.push({key:String(k),i:Math.min(i,j),j:Math.max(i,j),dir:i<j?'out':'in'});
+   });
+   // Do not guess a line when multiple reference corridors include both stops.
+   return {from,to,code:String(t.train||'').trim().toUpperCase(),day:String(t.day||''),
+     dep:t.card?.dep||'',ambiguous:options.length>1,
+     axis:options.length===1?options[0]:{key:'segment',i:0,j:1,dir:'out'}};
+ }
+ function credit(){
+   const info=national10.info;
+   return sourceLink(info.url,railCoverage.version())+' · wensimehrp (Jeremy Gao) · '+sourceLink(info.licenseUrl,'CC BY 4.0')+'。时刻经整理，开行与到发请向铁路 12306 核对。';
+ }
+ function diagram(t){
+   const original=context(t),info=national10.info;
+   const day0=original?original.day:now()>=info.first&&now()<=info.denseLast?now():(info.denseLast||now());
+   const custom=original?.axis.key==='segment';
+   const intro=original?'<div class="rTrip18"><b>'+str(original.code||'车次待选')+' · '+str(original.from||'起点待填')+' → '+str(original.to||'终点待填')+'</b>'+
+     '<small>原行程 · '+str(original.day||'日期待填')+' 上车'+(original.dep?' '+str(original.dep):'')+'</small>'+tap('reset','还原筛选')+'</div>':'';
+   const {d,q,b,on}=panel('列车运行图','Chart',intro+
+     pair(row('参考站序','<select name="route">'+(custom?opt('segment','仅按区间'):'')+lineOptions()+'</select>'),row('上车日期','<input type="date" value="'+str(day0)+'">'))+
+     pair(row('区间 A','<select name="from"></select>'),row('区间 B','<select name="to"></select>'))+
+     '<div class="rAxes18"><select name="dir" aria-label="行车方向">'+opt('all','双向叠加')+opt('out','A → B')+opt('in','B → A')+'</select>'+
+     '<select name="zoom" aria-label="时间轴缩放">'+[1,2,4,8].map(n=>opt(n,'时间 ×'+n)).join('')+'</select>'+
+     '<select name="space" aria-label="站序轴缩放">'+[1,1.5,2].map(n=>opt(n,'站序 ×'+n)).join('')+'</select></div>'+
+     '<div role="status"></div>'+tap('browse','浏览区间其他计划')+'<div class="rChart18"><div class="rLabels18"></div><div class="rScroll18" tabindex="0" aria-label="计划运行图，可横向与纵向滚动"></div></div>'+
+     '<div data-cursor18 aria-live="polite"></div>'+
+     '<div class="rTabs18"></div><div class="rPages18">'+tap('prev','上一组')+'<output></output>'+tap('next','下一组')+'</div>'+
+     '<article></article><small>计划运行图 · 圆点为计划停站，横线为停留。斜线仅连接已知时刻，交点不能证明现场交会。站序等距，不代表实际径路、通过时刻或设备定位。+1 表示次日。</small>'+
+     '<small data-credit18></small>');
    const route=q('[name=route]'),from=q('[name=from]'),to=q('[name=to]'),date=q('input'),dir=q('[name=dir]'),zoom=q('[name=zoom]'),scroll=q('.rScroll18');
    const status=q('[role=status]'),detail=q('article'),labels=q('.rLabels18'),tabs=q('.rTabs18');
-   const space=q('[name=space]'),cursor=q('[data-cursor18]');
-   let names=[],rows=[],batch=[],n=0,chosen=0,minute,axis;
-   function change(){
-     const stations=atlas12.full(atlas12.routes[+route.value]);
-     from.innerHTML=to.innerHTML=stations.map((v,i)=>opt(i,v)).join('');
-     to.selectedIndex=stations.length-1;refresh();
+   const space=q('[name=space]'),cursor=q('[data-cursor18]'),chart=q('.rChart18');
+   let names=[],rows=[],batch=[],n=0,chosen=0,minute,axis,match=null,width=0;
+   const canCompare=typeof ResizeObserver==='function'&&!!graphics();
+   const stations=()=>route.value==='segment'?[original.from,original.to]:atlas12.full(atlas12.routes[+route.value]);
+   function change(restore=false){
+     const list=stations();
+     from.innerHTML=to.innerHTML=list.map((v,i)=>opt(i,v||'待填')).join('');
+     from.selectedIndex=restore?original.axis.i:0;
+     to.selectedIndex=restore?original.axis.j:list.length-1;
+     refresh();
    }
-   function refresh(){
-     const namesAll=atlas12.full(atlas12.routes[+route.value]),i=+from.value,j=+to.value;
-     names=namesAll.slice(Math.min(i,j),Math.max(i,j)+1);if(i>j)names.reverse();
-     const day=date.value,out=dir.value==='in'?[]:runs(day,names),back=dir.value==='out'?[]:runs(day,names,true);
-     rows=out.concat(back).sort((a,b)=>a.start-b.start);
-     status.textContent=!day?'请选择上车日期':i===j?'请选两个不同车站':!rows.length?'此日期和区间暂无匹配记录，可缩短区间或换日。':rows.length+' 趟 · '+(dir.value==='all'?'正向 '+out.length+' / 反向 '+back.length:'单向')+'　轻触车次看停站';
-     n=0;page();
+   function reset(){
+     route.value=original.axis.key;dir.value=original.axis.dir;date.value=original.day;
+     change(true);
    }
-   function page(){
-     batch=rows.slice(n,n+8);chosen=0;minute=null;axis=null;
+   function refresh(reason){
+     if(!d.open)return;
+     const before=batch[chosen],switching=reason?.type==='schedule11change';
+     const keep=switching?[d.scrollTop,scroll.scrollLeft,scroll.scrollTop]:null;
+     const i=+from.value,j=+to.value,day=date.value;
+     names=stations().slice(Math.min(i,j),Math.max(i,j)+1);if(i>j)names.reverse();
+     const notes=[];
+     if(switching)notes.push('时刻资料已切换，已按当前筛选重新核对。');
+     if(route.value==='segment')notes.push(original.ambiguous?'有多条参考线路，暂按两端绘制。':'参考线路未收录这一区间，暂按两端绘制。');
+     const forward=original&&names[0]===original.from&&names.at(-1)===original.to;
+     const reverse=original&&names[0]===original.to&&names.at(-1)===original.from;
+     const same=original&&day===original.day&&((forward&&dir.value!=='in')||(reverse&&dir.value!=='out'));
+     const {first,lastBoard}=national10.info;
+     rows=[];match=null;b('browse').hidden=true;
+     q('[data-credit18]').innerHTML=credit();
+     let problem=national10.failed?'本机时刻加载失败，请重新加载或更新资料。':
+       !day?'请选择有效的上车日期。':!names[0]||!names.at(-1)?'原行程缺少完整车站，请先核对。':
+       names[0]===names.at(-1)?'请选两个不同车站。':
+       day<first||day>lastBoard?'上车日超出本机资料范围（'+first+' 至 '+lastBoard+'）。':'';
+     if(!problem){
+       try{
+         const index=planner11.lookupIndex14();
+         const out=dir.value==='in'?[]:runs(day,names,false,index),back=dir.value==='out'?[]:runs(day,names,true,index);
+         rows=out.concat(back).sort((a,b)=>a.start-b.start);
+         if(!rows.length)problem='该上车日、方向和区间未收录直达计划，请核对完整站名或在 12306 查询。';
+         else{
+           const found=same?rows.filter(r=>r.code===original.code&&r.reverse===reverse):[];
+           const timed=found.length>1?found.filter(r=>fmt(r.start)===original.dep):found;
+           if(timed.length===1)match=timed[0];
+           if(original&&!match){
+             if(same&&reason!=='browse'){
+               problem=!original.code?'原行程未指定车次。':found.length?'同号记录不唯一，请核对发车时间。':'未收录原车次在该上车日及区间的计划，不能据此判断停运。';
+               b('browse').hidden=false;rows=[];
+             }else notes.push('正在浏览其他计划。');
+           }
+           if(rows.length)notes.push((dir.value==='all'?'':rows[0].calls[0].name+' → '+rows[0].calls.at(-1).name+' · ')+rows.length+' 趟计划'+(dir.value==='all'?' · 正向 '+out.length+' / 反向 '+back.length:'')+
+             (national10.count(day)<national10.info.dailyPeak/2?' · 资料较少':''));
+         }
+       }catch{rows=[];problem='本机时刻索引不可用，请重新加载或更新资料。';}
+     }
+     if(problem)notes.push(problem);
+     status.textContent=notes.join(' ');
+     const previous=switching&&before&&rows.find(r=>r.code===before.code&&r.reverse===before.reverse&&r.start===before.start);
+     const pos=Math.max(0,rows.indexOf(previous||match));
+     n=pos-pos%8;page(pos-n);
+     if(keep&&previous){d.scrollTop=keep[0];scroll.scrollLeft=keep[1];scroll.scrollTop=keep[2];}
+   }
+   function page(index=0){
+     batch=rows.slice(n,n+8);chosen=index;minute=null;axis=null;
      cursor.hidden=!batch.length;cursor.textContent='';
      for(const el of [q('.rChart18'),q('.rPages18'),detail,tabs])el.hidden=!batch.length;
      scroll.replaceChildren();tabs.replaceChildren();labels.replaceChildren();detail.replaceChildren();
      if(!batch.length)return;
      b('prev').disabled=n===0;b('next').disabled=n+8>=rows.length;
      q('output').textContent=(n+1)+'–'+(n+batch.length)+' / '+rows.length;
-     tabs.innerHTML=batch.map((r,i)=>tap('r'+i,'<i style="background:'+tone[i]+'"></i>'+str(r.code))).join('');
+     tabs.innerHTML=batch.map((r,i)=>tap('r'+i,'<i style="background:'+tone[i]+'"></i>'+str(r.code)+(r===match?'<small>原行程</small>':''))).join('');
      batch.forEach((r,i)=>on('r'+i,()=>{minute=null;choose(i);frameStart()}));
      draw();frameStart();
    }
@@ -94,6 +165,7 @@ const explore18=(()=>{
      const r=batch[chosen];if(!r||!axis)return;
      scroll.scrollLeft=axis.left(r.start)-30;
      scroll.scrollTop=r.reverse?scroll.scrollHeight:0;
+     labels.scrollTop=scroll.scrollTop;
    }
    function read(){
      if(!axis||!batch.length)return;
@@ -114,14 +186,37 @@ const explore18=(()=>{
      scroll.querySelectorAll('g[data-run]').forEach(g=>g.style.opacity=+g.dataset.run===i?'1':'.47');
      const g=q('g[data-run="'+i+'"]');if(g)g.parentNode.append(g);
      const r=batch[i];
+     const first=r.calls[0],last=r.calls.at(-1);
+     labels.querySelectorAll('[data-end]').forEach(el=>el.removeAttribute('data-end'));
+     for(const [p,text] of [[first.p,'上'],[last.p,'下']])labels.children[p+1]?.setAttribute('data-end',text);
      read();
-     detail.innerHTML='<b>'+str(r.code)+'　'+str(r.calls[0].name)+' → '+str(r.calls.at(-1).name)+'</b><small>'+str(date.value)+' 上车 · '+(r.end-r.start)+' 分钟 · 始发日 '+str(r.origin)+'</small>'+
-      '<div class="rCalls18">'+r.calls.map(({name,p,arr,dep},j)=>'<span><b>'+str(name)+(p==null?' *':'')+'</b> '+(j===0?fmt(dep)+' 发':j===r.calls.length-1?fmt(arr)+' 到':fmt(arr)+(arr!==dep?'–'+fmt(dep):''))+'</span>').join('')+'</div>'+
-      (r.calls.some(c=>c.p==null)?'<small>* 不在参考站序内</small>':'')+tap('compare','双车线路对照');
+     const heading=r.code+' · '+first.name+' → '+last.name,day=date.value;
+     detail.innerHTML='<b>'+str(heading)+'</b><small>'+str(day)+' 上车 · 计划 '+(r.end-r.start)+' 分钟'+(day===r.origin?'':'<br>始发日 '+str(r.origin))+'</small>'+
+       (original?'<strong>'+(r===match?'原行程'+(original.dep&&original.dep!==fmt(r.start)?' · 发车时刻有差异，请核对':''):'浏览其他计划')+'</strong>':'')+
+       pair(tap('map','区间地图'),tap('models','车型图鉴'))+
+       '<small>计划停站 · 点站名看站房与教学模型</small>'+callsHTML(r,true)+
+       (r.calls.some(c=>c.p==null)?'<small>* 不在参考站序内，仍计入计划停站。</small>':'')+tap('compare','双车线路对照');
+     const description=heading+' · '+day;
+     on('map',()=>segmentMap(r,description));
+     on('models',()=>modelSearch(description));
+     r.calls.forEach((c,j)=>on('call'+j,()=>hub(c.name,description+' · '+callTime(r,j))));
+     b('compare').hidden=!canCompare;
      on('compare',()=>explorer17.compare(r.code,batch.find(a=>a.origin===r.origin&&a.code!==r.code)?.code||'',r.origin));
    }
    function draw(){
      if(!batch.length)return;
+     try{
+       if(typeof SVGSVGElement!=='function')throw Error('SVG');
+       chart.hidden=false;width=scroll.clientWidth;
+       plot();
+       if(!scroll.querySelector('svg')?.createSVGPoint)throw Error('SVG');
+     }catch{
+       axis=null;chart.hidden=true;scroll.replaceChildren();labels.replaceChildren();
+       cursor.textContent='运行图绘制不可用，请查看下方计划停站。';
+     }
+     choose(chosen);
+   }
+   function plot(){
      const lo=Math.floor(Math.min(...batch.map(r=>r.start))/30)*30,hi=Math.max(lo+60,Math.ceil(Math.max(...batch.map(r=>r.end))/30)*30);
      const pitch=22*Number(space.value);
      const w=Math.max(180,scroll.clientWidth)*Number(zoom.value),h=pitch*names.length+42;
@@ -143,7 +238,6 @@ const explore18=(()=>{
         visible.map(c=>'<circle cx="'+left(c.arr)+'" cy="'+top(c.p)+'" r="3.3" fill="#082039" stroke-width="2"/>').join('')+'</g>';
      });
      scroll.innerHTML='<div style="width:'+w+'px;height:'+h+'px"><div class="rTicks18">'+ticks+'</div><svg width="'+w+'" height="'+h+'" role="img" aria-label="双轴列车计划运行图">'+svg+'</svg><i hidden class="rMarker18"></i></div>';
-     choose(chosen);
    }
    scroll.onclick=e=>{
      if(!axis)return;
@@ -151,16 +245,108 @@ const explore18=(()=>{
      const g=e.target.closest('[data-run]');if(g)choose(+g.dataset.run);else read();
    };
    scroll.onscroll=()=>labels.scrollTop=scroll.scrollTop;
-   route.onchange=change;from.onchange=to.onchange=dir.onchange=date.onchange=refresh;
+   if(original)on('reset',reset);
+   on('browse',()=>refresh('browse'));
+   route.onchange=()=>change();from.onchange=to.onchange=dir.onchange=date.onchange=refresh;
    zoom.onchange=space.onchange=()=>{minute=null;draw();frameStart()};
    on('prev',()=>{n-=8;page()});on('next',()=>{n+=8;page()});
-   const watch=new ResizeObserver(()=>{if(d.open)draw()});watch.observe(scroll);
+   const watch=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+     if(!d.open||!axis||scroll.clientWidth===width)return;
+     const x=scroll.scrollLeft/Math.max(1,width),y=scroll.scrollTop;
+     draw();scroll.scrollLeft=x*width;scroll.scrollTop=y;labels.scrollTop=scroll.scrollTop;
+   }):null;
+   watch?.observe(scroll);
    window.addEventListener('schedule11change',refresh);
-   d.addEventListener('close',()=>{watch.disconnect();window.removeEventListener('schedule11change',refresh)},{once:true});
-   change();
+   d.addEventListener('close',()=>{watch?.disconnect();window.removeEventListener('schedule11change',refresh)},{once:true});
+   if(original)reset();else change();
  }
 
- const finished=()=>record.filter(t=>t.footprint?.from&&t.footprint?.to&&t.day&&t.day<=now()&&trips13.status(t)!=='已取消').sort((a,b)=>a.day.localeCompare(b.day)||(a.dep||'').localeCompare(b.dep||''));
+ function graphics(canvas){
+   try{return (canvas||document.createElement('canvas')).getContext('2d');}catch{return null;}
+ }
+ function callTime(r,j){
+   const {arr,dep}=r.calls[j];
+   return j===0?'上车 '+fmt(dep)+' 发':j===r.calls.length-1?'下车 '+fmt(arr)+' 到':fmt(arr)+(arr!==dep?'–'+fmt(dep):'');
+ }
+ function callsHTML(r,buttons=false){
+   return '<div class="rCalls18">'+r.calls.map(({name,p},j)=>{
+     const label='<b>'+str(name)+(buttons&&p==null?' *':'')+'</b><small>'+callTime(r,j)+'</small>';
+     return buttons?tap('call'+j,label,j===0||j===r.calls.length-1?'rEnd18':''):'<span>'+label+'</span>';
+   }).join('')+'</div>';
+ }
+ function segmentMap(r,description){
+   const {d,q}=panel('铁路地图 · 计划停站','Segment',
+     '<b>'+str(description)+'</b><small>站点位置示意 · 虚线按计划停站顺序连接，不代表实际径路。未使用设备定位。</small>'+
+     '<canvas class="rSegment18" role="img" aria-label="区间停站分布示意"></canvas><div role="status"></div>'+
+     '<small>铁路底图 © '+sourceLink('https://www.openstreetmap.org/copyright','OpenStreetMap 贡献者')+' · '+
+     sourceLink('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')+' · 轮廓 '+sourceLink('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth 公有领域')+'</small>'+
+     callsHTML(r)+'<small>站点与计划 · '+credit()+'</small>');
+   const canvas=q('canvas'),points=r.calls.map(c=>c.name);
+   let width=0;
+   function draw(){
+     if(!d.open||canvas.hidden||width===canvas.clientWidth)return;
+     width=canvas.clientWidth;
+     try{if(graphics(canvas)&&atlas12.stopMap(canvas,points))return;}catch{}
+     canvas.hidden=true;
+     q('[role=status]').textContent='底图、坐标或绘图能力不足，请查看下方停站。';
+   }
+   draw();
+   const observer=typeof ResizeObserver==='function'?new ResizeObserver(draw):null;
+   observer?.observe(canvas);
+   // A new feed can change the coordinates as well as the stop list.
+   function stale(){
+     observer?.disconnect();
+     q('.rLab18').textContent='时刻资料已切换，请返回运行图，按新计划重新打开地图。';
+   }
+   window.addEventListener('schedule11change',stale,{once:true});
+   d.addEventListener('close',()=>{observer?.disconnect();window.removeEventListener('schedule11change',stale)},{once:true});
+ }
+ function localPhoto(box,markup){
+   const fallback=()=>{box.textContent='本机暂无可用照片，可查看文字资料。';};
+   if(!markup)return fallback();
+   box.innerHTML=markup;
+   const img=box.querySelector('img');
+   if(!img||img.complete&&!img.naturalWidth)return fallback();
+   img.onerror=fallback;
+ }
+ function stationPhoto(box,name){
+   const photo=window.STATION_PHOTOS?.[name];
+   localPhoto(box,photo?.img?.startsWith('data:image/')&&photo.credit&&photo.url&&
+     '<figure class="photo"><img src="'+str(photo.img)+'" alt="'+str(photo.caption||name+'站资料照')+'"><figcaption>'+
+     str(photo.caption||name+'站资料照')+' · '+str(photo.credit)+' '+sourceLink(photo.url,'原图')+' '+sourceLink(photo.licenseUrl,'许可')+'</figcaption></figure>');
+ }
+ function modelSearch(description){
+   const {q,on}=panel('车型图鉴 · 检索','Models','<b>'+str(description)+'</b>'+
+     '<small>没有当日配属依据。请按观察到的型号或系列检索，图鉴实拍和模型仅供识别。</small>'+
+     row('搜索全部车型','<input type="search" maxlength="60" placeholder="输入型号或系列">')+
+     '<div role="status"></div><div class="rPair18"></div>'+tap('more','显示更多')+'<article hidden></article>');
+   const input=q('input'),list=q('.rPair18'),card=q('article'),more=q('[data-rail18="more"]'),status=q('[role=status]');
+   let limit=8;
+   function select({i,f}){
+     const key=typeof photos==='object'&&photos?familyKey(f):null,photo=key&&photos[key];
+     const model=typeof fleet15==='object'&&typeof openGarage16==='function'&&fleet15.profile(i);
+     const canShow=model&&graphics();
+     card.hidden=false;
+     card.innerHTML='<b>'+str(f.n)+(f.n===f.g?'':' · '+str(f.g))+'</b><small>目录标注速度 '+str(f.v||'暂无资料')+' · 编组 '+str(f.c||'暂无资料')+'</small>'+
+       sourceLink(f.u,'车型资料依据')+'<div data-photo></div>'+
+       (canShow?tap('garage','在三维车库查看 · 系列示意'):'<small>本机暂无可用三维模型，保留目录参数。</small>');
+     localPhoto(q('[data-photo]'),photo?.img?.startsWith('data:image/')&&photoBlock(key));
+     if(canShow)on('garage',()=>openGarage16(i));
+     card.scrollIntoView({block:'nearest'});
+   }
+   function search(){
+     card.hidden=true;card.replaceChildren();
+     const rows=modelMatches(input.value);
+     list.innerHTML=rows.slice(0,limit).map(({f},j)=>tap('model'+j,str(f.n))).join('');
+     rows.slice(0,limit).forEach((v,j)=>on('model'+j,()=>select(v)));
+     more.hidden=rows.length<=limit;
+     status.textContent=rows.length?rows.length+' 条图鉴记录 · 请选择型号':'没有匹配的车型，请尝试其他关键词。';
+   }
+   input.oninput=()=>{limit=8;search()};
+   on('more',()=>{limit+=16;search()});search();
+ }
+
+const finished=()=>confirmedRides09().sort((a,b)=>a.day.localeCompare(b.day)||(a.card?.dep||'').localeCompare(b.card?.dep||''));
  function postcard(canvas,title,tag,theme=0){
    canvas.width=900;canvas.height=600;
    const c=canvas.getContext('2d'),g=c.createLinearGradient(0,0,900,600);
@@ -178,14 +364,16 @@ const explore18=(()=>{
    return paint;
  }
  function share(canvas,name){
-   const pic=canvas.toDataURL('image/png');
-   if(window.RailAndroid?.shareCardImage)RailAndroid.shareCardImage(pic);else download08(pic,'铁程-'+name+'.png');
+try{publicPreview09(canvas.toDataURL('image/png'),name);}
+catch{msg('无法生成图片，请检查可用空间后重试');}
  }
  function sign(){
-   const visits=journalFacts08('',finished()).places,picks=[];
-   const {q,on,b}=panel('站名拼字','Sign','<small>每个字选一座含有这个字的车站。已乘区段的上下车站优先，其他车站标作心愿。</small>'+
+   const visits=journalFacts08().places,picks=[];
+const names=new Set(stationBook.map(v=>v[0]));
+for(const [,name] of national10.data.stops)if(name)names.add(name);
+   const {q,on,b}=panel('站名拼字','Sign','<small>每个字选一座含有这个字的车站。已乘区段的上下车站优先，其他车站仅用于拼字，不会点亮足迹。</small>'+
     pair(row('输入 1–8 个汉字','<input type="text" maxlength="8" value="山河" autocomplete="off">'),tap('seed','从足迹取字'))+
-    '<canvas class="rPoster18" aria-label="站名拼字明信片"></canvas><div role="status"></div><div class="rPair18" data-picks></div>'+tap('share','分享明信片','primary'));
+    '<canvas class="rPoster18" aria-label="站名拼字明信片"></canvas><div role="status"></div><div class="rPair18" data-picks></div>'+tap('share','预览明信片','primary'));
    const input=q('input'),canvas=q('canvas'),status=q('[role=status]'),box=q('[data-picks]');
    function draw(){
      const count=picks.filter(v=>visits.has(v.n)).length,missing=picks.filter(v=>!v.n);
@@ -194,44 +382,49 @@ const explore18=(()=>{
        const columns=picks.length>4?4:picks.length,cols=Math.min(columns,picks.length-Math.floor(i/4)*4);
        const x=50+800*(.5+i%4)/cols,y=(picks.length>4?253:313)+162*Math.floor(i/4);
        paint(char,x,y,74,n?visits.has(n)?'#70f4db':'#ffd2a2':'#819bb0','center');
-       paint(n?(visits.has(n)?'到过 · ':'心愿 · ')+n:'未匹配',x,y+52,24,'#ebfaff','center',183);
+       paint(n||'未匹配',x,y+39,26,'#ebfaff','center',182);
+if(n)paint(visits.has(n)?'已到访':'仅拼字',x,y+68,20,visits.has(n)?'#70f4db':'#ffd2a2','center',175);
      });
      b('share').disabled=!!missing.length||!picks.length;
-     status.textContent=!picks.length?'请输入汉字':missing.length?'本机站名未收录「'+missing.map(v=>v.char).join('、')+'」，请换字。':'已到访 '+count+' 字 · 心愿 '+(picks.length-count)+' 字。可更换对应车站。';
+     status.textContent=!picks.length?'请输入汉字':missing.length?'本机站名未收录「'+missing.map(v=>v.char).join('、')+'」，请换字。':'已到访 '+count+' 字 · 仅拼字 '+(picks.length-count)+' 字。可更换对应车站。';
    }
    function rebuild(){
      box.replaceChildren();picks.length=0;
-     for(const char of [...input.value.replace(/\s/g,'')].slice(0,8)){
-       const a=stationBook.map(v=>v[0]).filter(n=>n.includes(char)).sort((x,y)=>Number(visits.has(y))-Number(visits.has(x)));
+const chars=[...input.value.trim()];
+if(!chars.length||chars.length>8||chars.some(c=>!/^\p{Script=Han}$/u.test(c))){
+draw();status.textContent='请输入 1–8 个汉字。';return;
+}
+for(const char of chars){
+       const a=[...names].filter(n=>n.includes(char)).sort((x,y)=>Number(visits.has(y))-Number(visits.has(x)));
        const item={char,n:a[0]};picks.push(item);
        if(!a.length)continue;
-       const label=document.createElement('label');label.innerHTML=str(char)+'<select>'+a.map(n=>opt(n,(visits.has(n)?'✓ ':'')+n)).join('')+'</select>';
+       const label=document.createElement('label');label.innerHTML=str(char)+'<select>'+a.map(n=>opt(n,(visits.has(n)?'到过 · ':'仅拼字 · ')+n)).join('')+'</select>';
        label.querySelector('select').onchange=e=>{item.n=e.target.value;draw()};box.append(label);
      }
      draw();
    }
-   on('seed',()=>{input.value=Array.from(visits).slice(0,8).map(n=>n[0]).join('');rebuild()});
-   b('seed').disabled=!visits.size;on('share',()=>share(canvas,'站名拼字'));input.oninput=rebuild;rebuild();
+   on('seed',()=>{input.value=Array.from(visits).filter(n=>names.has(n)).slice(0,8).map(n=>Array.from(n)[0]).join('');rebuild()});
+   b('seed').disabled=![...visits].some(n=>names.has(n));on('share',()=>share(canvas,'站名拼字'));input.oninput=rebuild;rebuild();
  }
  function memoir(){
    const rows=finished(),years=Array.from(new Set(rows.map(t=>t.day.slice(0,4)))).reverse();
    const {q,on,b}=panel('旅行回忆录','Memoir',row('回顾时段','<select>'+opt('','全部年份')+years.map(y=>opt(y,y+' 年')).join('')+'</select>')+
     '<canvas class="rPoster18" aria-label="足迹年度纪念卡"></canvas><section data-story></section>'+
-    pair(tap('share','分享纪念卡','primary'),tap('journal','足迹地图'))+tap('notes','查看车窗日记')+
-    '<small>仅统计已标记乘坐且未取消的区段。里程含手填及轨迹估算，缺失不补算。纪念卡不含日期、站名、车次、座位和照片。</small>');
+    pair(tap('share','预览纪念卡','primary'),tap('journal','足迹地图'))+pair(tap('replay','年度回放'),tap('sign','站名明信片'))+tap('notes','查看车窗日记')+
+    '<small>仅统计已标记乘坐且未取消的区段。里程含手填及轨迹估算，缺失不补算。纪念卡不含具体日期、站名、车次、座位和照片。</small>');
    const box=q('[data-story]'),canvas=q('canvas'),year=q('select');
    function refresh(){
      const a=rows.filter(t=>t.day.startsWith(year.value)),s=journalFacts08('',a);
      const paint=postcard(canvas,(year.value||'历年')+' · 铁路记忆',s.rides+' 段旅途',1);
-     paint(s.withKm?journalNum08(s.km)+' km':'下一站，远方',55,301,76,'#8df2df');
-     paint(s.cities.size+' 座城市　 /　 '+s.places.size+' 座车站　 /　 '+s.models.size+' 款车型',55,389,32);
-     paint(s.withKm?'覆盖 '+s.withKm+' 段里程':'待补里程',55,451,24,'#aacce2');
+     paint(s.withKm?journalNum08(s.km)+' km':s.rides?'里程未知':'下一站，远方',55,301,76,'#8df2df');
+     paint((s.cities.size||'待核')+' 座城市　 /　 '+s.places.size+' 座车站　 /　 '+(s.withModel?s.models.size+' 款车型':'车型未知'),55,389,32);
+paint(s.rides?['参考里程覆盖 '+s.withKm+' 段',s.rides>s.withKm&&(s.rides-s.withKm)+' 段里程未知',s.rides>s.withModel&&(s.rides-s.withModel)+' 段车型未知'].filter(Boolean).join('　/　'):'从确认第一次乘车开始',55,451,24,'#aacce2');
      b('share').disabled=!s.rides;
-     if(!s.rides){box.textContent='在行程中点「我坐过这段」，这里就会出现你的第一篇回忆。';return;}
+     if(!s.rides){box.textContent='在乘车卡中点「我已乘坐 · 登记足迹」，这里就会出现你的第一篇回忆。';return;}
      const count=new Map(),month=Array(12).fill(0);
      let longest=0,best;
      for(const t of a){
-       const meters=journalFacts08('',[t]).km;
+       const meters=t.footprint.km||trackKm08(storedTrack(t));
        if(meters>longest){longest=meters;best=t}
        const n=stationName(t.footprint.to);count.set(n,(count.get(n)||0)+1);
        month[Number(t.day.slice(5,7))-1]++;
@@ -243,7 +436,8 @@ const explore18=(()=>{
        '<b>最常抵达 · '+str(top)+'</b><p>共 '+times+' 次 · 本期累计乘车 '+journalTime08(s)+'</p></article>'+
        '<article><b>每月出行次数</b><div class="rMonths18">'+month.map((v,i)=>'<span>'+v+'<i style="height:'+Math.round(62*v/Math.max(1,...month))+'px"></i>'+(i+1)+'</span>').join('')+'</div><small>横轴为月份，柱上方为乘坐段数。</small></article>';
    }
-   on('journal',()=>openJournal08());on('notes',()=>explorer17.diary());on('share',()=>share(canvas,'铁路记忆'));
+   on('replay',()=>openReplay14());on('sign',sign);
+on('journal',()=>openJournal08());on('notes',()=>explorer17.diary());on('share',()=>share(canvas,'铁路记忆'));
    year.onchange=refresh;refresh();
  }
 
@@ -410,18 +604,47 @@ const explore18=(()=>{
  }
 
  // Isometric assembly: all quantities and dimensions are illustrative.
- function hub(){
+ function hub(name='',description=''){
    const places=[['北京南','椭圆形屋盖围合候车厅，中央采光带引入天光。',1],['上海虹桥','铁路与航空、城市轨道交通共同组成综合枢纽，站厅采用大跨度屋盖。',2],['南京南','层叠屋面和出檐营造开阔的站厅空间。',0],['广州南','弧形屋盖与通长采光带覆盖站厅，形成大跨度空间。',null]];
-   const {q,on,b}=panel('立体枢纽','Hub',
-    pair('<select aria-label="选择车站">'+places.map(([n],i)=>opt(i,n)).join('')+'</select>',
-      '<select aria-label="分层查看" name="layers">'+['完整外观','拆分楼层','候车层以下','站台层'].map((a,i)=>opt(i,a)).join('')+'</select>')+
-    '<canvas class="rHubs18" width="700" height="548" aria-label="拖动旋转站房三维示意"></canvas>'+
-    row('环绕视角','<input type="range" min="-180" max="180" value="-33">')+
-    '<article></article>'+pair(tap('hall','进入站厅'),tap('light','夜景灯光'))+
-    '<small>建筑空间示意。站台、股道、列车数量与楼层关系均为教学抽象，不是站内导航。上方为屋盖，中部为候车区，下方为列车与站台。</small>');
-   const cv=q('canvas'),c=cv.getContext('2d'),station=q('select'),layer=q('[name=layers]'),angle=q('input');
-   let dark=false,drag=null;
+   const index=name?places.findIndex(p=>p[0]===name):0;
+   const notice='<small>车站教学示意 · 站台、股道与楼层均为抽象表达。现场路线以车站指引为准。</small>';
+   const {d,q,on,b}=panel('立体枢纽','Hub',
+     (name?'<b>'+str(name)+'站</b><div data-visit18>'+str(description)+'</div>':'')+notice+
+     (index<0?'':pair('<select aria-label="选择车站"'+(name?' hidden disabled':'')+'>'+places.map(([n],i)=>opt(i,n)).join('')+'</select>',
+     '<select aria-label="分层查看" name="layers">'+['完整外观','拆分楼层','候车层以下','站台层'].map((a,i)=>opt(i,a)).join('')+'</select>')+
+     '<canvas class="rHubs18" width="700" height="548" aria-label="拖动旋转站房教学示意"></canvas>'+
+     row('环绕视角','<input type="range" min="-180" max="180" value="-33">')+
+     pair(tap('hall','进入站厅'),tap('light','夜景灯光')))+
+     '<article></article><div data-photo></div>');
+   if(name){
+     const stale=()=>{q('[data-visit18]').textContent='时刻资料已切换，请返回运行图核对停站。'};
+     window.addEventListener('schedule11change',stale,{once:true});
+     d.addEventListener('close',()=>window.removeEventListener('schedule11change',stale),{once:true});
+     stationPhoto(q('[data-photo]'),name);
+   }
+   if(index<0){
+     q('article').textContent='本站暂未收录教学模型。可返回查看该区间的计划停站。';
+     return;
+   }
+   const cv=q('canvas'),c=graphics(cv),station=q('select'),layer=q('[name=layers]'),angle=q('input');
+   station.value=String(index);
+   let dark=false,drag=null,available=!!c;
+   function describe(){
+     const place=places[+station.value];
+     q('article').textContent=place[1]+(available?'':' 当前设备无法绘制教学模型，请查看文字资料。');
+     b('hall').disabled=!available||place[2]==null;
+     b('hall').textContent=b('hall').disabled?'暂无室内模型':'进入站厅';
+     if(!name)stationPhoto(q('[data-photo]'),place[0]);
+     if(!available){
+       cv.hidden=angle.parentElement.hidden=b('light').parentElement.hidden=true;
+       layer.disabled=true;
+     }
+   }
    function draw(){
+     if(!available)return;
+     try{paint();}catch{available=false;describe();}
+   }
+   function paint(){
      const k=+station.value,m=+layer.value,a=+angle.value*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
      const background=c.createLinearGradient(0,0,0,548);
      background.addColorStop(0,dark?'#081327':'#214166');background.addColorStop(1,dark?'#07243c':'#10223b');
@@ -484,13 +707,11 @@ const explore18=(()=>{
        }
      }
      c.font='bold 25px sans-serif';c.fillStyle='#dbf7ff';c.fillText(places[k][0]+'　 /　空间示意',26,43);
-     q('article').textContent=places[k][1];b('hall').disabled=places[k][2]==null;
-     b('hall').textContent=b('hall').disabled?'暂无室内模型':'进入站厅';
    }
    cv.onpointerdown=e=>{drag={x:e.clientX,a:+angle.value};cv.setPointerCapture(e.pointerId)};
    cv.onpointermove=e=>{if(drag){angle.value=((drag.a+(e.clientX-drag.x)*1.2+900)%360)-180;draw()}};
    cv.onpointercancel=cv.onlostpointercapture=cv.onpointerup=()=>drag=null;
-   station.onchange=layer.onchange=angle.oninput=draw;
+   describe();station.onchange=()=>{describe();draw()};layer.onchange=angle.oninput=draw;
    on('hall',()=>museum13.walk(places[+station.value][2],true));on('light',()=>{dark=!dark;b('light').textContent=dark?'日间灯光':'夜景灯光';draw()});draw();
  }
 
@@ -499,7 +720,7 @@ const explore18=(()=>{
     pair(tap('line','车型进化与编组','primary'),tap('quiz','识车挑战'),tap('gallery','三维车库'),tap('inside','车厢漫游'),tap('desk','桌面列车'),tap('hub','立体枢纽'),tap('size','同比例对照'),tap('hall','铁路博物馆'))+
     '<small>车体、车厢及车站为科普模型。桌面列车支持本机照片合成，没有空间锚定或实物测量。</small>');
    on('line',timeline);on('quiz',quiz);on('gallery',()=>openGarage16());on('inside',()=>museum13.walk());
-   on('desk',()=>museum13.desk());on('hub',hub);on('size',()=>museum13.compare());on('hall',()=>openMuseum13());
+   on('desk',()=>museum13.desk());on('hub',()=>hub());on('size',()=>museum13.compare());on('hall',()=>openMuseum13());
  }
  function timeline(){
    const data=fleet.map((f,i)=>({f,i,m:fleet15.byId(i)})).filter(r=>/^\d{4}年/.test(r.m[8]||'')).sort((a,b)=>a.m[8].localeCompare(b.m[8]));

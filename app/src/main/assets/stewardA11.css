@@ -1,0 +1,15 @@
+.t18 .desk11,.t18 .desk11 details[open]{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.t18 .desk11 :is(.r17pair,label,button,article,input),.t18 .r17body select[data-card]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.t18 .desk11 .toggle11{display:flex;align-items:center;gap:10px;font-weight:600;min-height:46px}
+.t18 .desk11 .toggle11 input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:#2386cc}
+.t18 .desk11 .t18line b{font-variant-numeric:tabular-nums}
+.t18 .desk11 :is([data-saved],[data-notices]){overflow-wrap:anywhere;font-size:14px}
+.t18 .desk11 [data-saved]:empty{display:none}
+.t18 .desk11 [data-notices]{border-inline-start:3px solid #38afd6;padding-inline-start:10px}
+.t18 .desk11 summary{padding-block:12px;cursor:pointer}
+.t18 .desk11 small{display:block;margin-block:5px}
+.t18 .pickup11{border:1px solid #3588b4;border-radius:18px;padding:18px;color:#effaff}
+.t18 .pickup11 small{color:#8de9ff;letter-spacing:.07em}
+.t18 .pickup11 [data-preview]{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#eefaff;margin:10px 0 0}
+.t18 .pickup11 [data-preview]::first-line{font-size:1.12em;font-weight:700}
+@media (max-width:340px){.t18 .desk11 .r17pair{grid-template-columns:minmax(0,1fr)}}

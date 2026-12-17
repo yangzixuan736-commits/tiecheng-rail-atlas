@@ -16,10 +16,31 @@ const replay11=(()=>{
    const {first,calendar,trips,stops}=data;
    const originalIds=new Map(),owners=new Map(),paths=new Map(),fifo=new Int32Array(9600);
    let slot=0;
-   const shapeOK=original?.version===geo?.version&&original?.trips?.length===geo?.count;
+   // Different releases can share a calendar date. A downloaded archive of
+   // uncertain provenance must never inherit the built-in geometry.
+   const shapeOK=!!geo&&!feed.failed&&!!geo.version&&original?.version===geo.version&&original.trips?.length===geo.count&&
+     data.version===original.version&&first===original.first&&data.last===original.last&&data.url===original.url&&
+     data.releaseDigest===original.releaseDigest&&(!geo.releaseDigest||geo.releaseDigest===data.releaseDigest)&&
+     Array.isArray(geo.refs)&&geo.refs.length===geo.count&&Array.isArray(geo.parts);
    if(shapeOK&&original!==data)original.trips.forEach((t,i)=>originalIds.set(t[1],i));
+   const matched=new Map();
+   function shapeIndex(t,i){
+     if(!shapeOK||t!==trips[i])return -1;
+     if(original===data)return i;
+     if(matched.has(i))return matched.get(i);
+     // IDs and stop pairs can survive a timetable revision. Bind the whole
+     // itinerary, including operating days and coordinates, before reusing it.
+     const id=originalIds.get(t[1]),old=original.trips[id];
+     const same=(a,b)=>a.length===b.length&&a.every((v,k)=>v===b[k]);
+     let ok=old&&old[0]===t[0]&&old.length===t.length&&same(original.calendar[old[2]],calendar[t[2]]);
+     for(let k=3;ok&&k<t.length;k+=3){
+       ok=old[k+1]===t[k+1]&&old[k+2]===t[k+2]&&same(original.stops[old[k]],stops[t[k]]);
+     }
+     matched.set(i,ok?id:-1);
+     return matched.get(i);
+   }
    const serviceDays=calendar.map(c=>new Set(c));
-   for(const row of rows){
+   for(const row of rows.length?confirmedRides09(rows):[]){
      const model=row.footprint?.model?.trim();
      if(!row.train||!model||!family(model)||typeof offsetDate==='function'&&row.day>offsetDate(0))continue;
      if(!owners.has(row.train))owners.set(row.train,[]);
@@ -27,7 +48,7 @@ const replay11=(()=>{
    }
    function dayRuns(day){
      const today=(Date.parse(day)-Date.parse(first))/ms,runs=[];
-     if(!Number.isInteger(today))return runs;
+     if(!Number.isInteger(today)||addDay(first,today)!==day)return runs;
      for(let i=0;i<trips.length;i++){
        const t=trips[i],arr=t[t.length-2],days=serviceDays[t[2]];
        for(let n=0;n<=Math.floor(arr/1440);n++){
@@ -54,15 +75,18 @@ const replay11=(()=>{
    }
    function path(r,j){
      const key=r.i*400+j;
-     if(paths.has(key))return paths.get(key);
+     if(r.t===trips[r.i]&&paths.has(key))return paths.get(key);
      const t=r.t,from=stops[t[j]],to=stops[t[j+3]];
      let ref=0;
      if(shapeOK){
-       const i=original===data?r.i:originalIds.get(t[1]),old=original.trips[i];
-       if(old&&old[0]===t[0]&&old.length===t.length&&original.stops[old[j]][0]===from[0]&&original.stops[old[j+3]][0]===to[0])
-         ref=geo.refs[i]?.[j/3-1]||0;
+       const i=shapeIndex(t,r.i);
+       const refs=i>=0&&geo.refs[i];
+       if(Array.isArray(refs)&&refs.length===t.length/3-2)ref=refs[j/3-1];
      }
-     const mid=geo?.parts?.[Math.abs(ref)-1]||[];
+     let mid=Number.isInteger(ref)&&ref?geo.parts[Math.abs(ref)-1]:null;
+     // Missing, empty or malformed pairs are straight diagram lines.
+     if(!Array.isArray(mid)||!mid.length||mid.length%2||
+        !mid.every((v,k)=>Number.isInteger(v)&&(k%2?v>=5000&&v<=60000:v>=60000&&v<=150000)))mid=[];
      const points=[from[2],from[3],0];let length=0;
      function push(x,y){
        const prev=points.length-3;
@@ -74,7 +98,8 @@ const replay11=(()=>{
        push(mid[off]/1000,mid[off+1]/1000);
      }
      push(to[2],to[3]);
-     const shape={points,length,mapped:!!ref};
+     const shape={points,length,mapped:mid.length>0};
+     if(r.t!==trips[r.i])return shape;
      if(paths.size>=fifo.length)paths.delete(fifo[slot]);
      fifo[slot]=key;slot=(slot+1)%fifo.length;
      paths.set(key,shape);return shape;
@@ -106,7 +131,8 @@ const replay11=(()=>{
 function openReplay11(initialCode='',initialDate='',initialMinute=null){
  if(typeof initialCode!=='string')initialCode='';
  const R=replay11,eco=ecoMap11(),info=national10.info;
- const engine=R.create(national10,typeof record==='undefined'?[]:record);
+ const createEngine=()=>R.create(national10,typeof record==='undefined'?[]:record);
+ let engine=createEngine();
  const d=toolDialog08('列车运行沙盘',`
   <div class="rpRow"><input type="date" aria-label="回放日期" min="${info.first}" max="${info.last}">
   <select aria-label="车次分类" id="rpKind">${R.kinds.map((c,i)=>'<option value="'+i+'">'+c+'</option>').join('')}</select></div>
@@ -479,13 +505,16 @@ function openReplay11(initialCode='',initialDate='',initialMinute=null){
  const resize=new ResizeObserver(draw);resize.observe(canvas);
  const visible=()=>{if(document.hidden){cancelAnimationFrame(pending);cancelAnimationFrame(frame);frame=pending=0;last=0;}else if(running)setRunning(true);else draw();};
  const fresh=()=>{if(!d.open)return;closeRailDialog(d);openReplay11();};
+ const refreshRides=()=>{if(d.open){engine=createEngine();loadDay();draw();}};
  document.addEventListener('visibilitychange',visible);
  window.addEventListener('schedule11change',fresh);
+ window.addEventListener('rideschanged09',refreshRides);
  overviewImage.addEventListener('load',draw);
  d.addEventListener('close',()=>{
    setRunning(false);cancelAnimationFrame(frame);resize.disconnect();base.width=base.height=0;
    document.removeEventListener('visibilitychange',visible);
    window.removeEventListener('schedule11change',fresh);
+   window.removeEventListener('rideschanged09',refreshRides);
    overviewImage.removeEventListener('load',draw);
  },{once:true});
  loadDay();

@@ -88,7 +88,8 @@ function compareTable(rows,historical,t) {
   const time=(label,timeKey,stationKey)=>compareRow(label,rows,c=>'<b class="cmpTime">'+esc(c[timeKey])+'</b><small>'+esc(c[stationKey])+'</small>');
   const stops=c=>c.unknownStops?'待查询':c.intermediateStops.length?'<details><summary>'+c.intermediateStops.length+' 站</summary>'+c.intermediateStops.map(esc).join('、')+'</details>':'直达';
   const use=c=>{const chosen=c.code===t.train&&c.date===t.serviceDate;
-    return '<button type="button" data-service="'+esc(c.code)+'" onclick="chooseComparedService(this.dataset.service)" '+(chosen?'disabled':'')+'>'+(chosen?'已选定':'选此车次')+'</button>';};
+    return '<button type="button" data-service="'+esc(c.code)+'" onclick="chooseComparedService(this.dataset.service)" '+(chosen?'disabled':'')+'>'+(chosen?'已选定':'选此车次')+'</button>'+
+      '<button type="button" class="workAdd18" aria-label="将 '+esc(c.code)+' 加入计划" data-work-service="'+esc(c.code)+'" data-times="'+esc(c.dep+'-'+c.arr)+'" onclick="planner18.fromHome(this)">加入计划</button>';};
   return '<table class="cmpTable" aria-label="同向车次对照表"><colgroup><col class="cmpLabelCol">'+rows.map(()=>'<col>').join('')+'</colgroup>'+th+'<tbody>'+
     time('发车','dep','from')+time('到达','arr','to')+compareRow('历时',rows,c=>serviceDuration(c.durationMinutes).replace('小时','小时<wbr>'))+
     (typeof priceRows10==='function'?priceRows10(rows):'')+compareRow('中停',rows,stops)+compareRow('来源',rows,c=>'<a href="'+esc(c.url)+'" aria-label="'+esc(c.code+' '+c.date+' 铁路12306时刻表')+'">12306 ↗</a><small>'+esc(c.date)+'</small>')+
@@ -144,7 +145,7 @@ function comparisonContents(rows,historical,t) {
     (quoted&&['cheap','value'].includes(compareSelection.order)?'<small class="pfNote">按 15 分钟内二等座参考价排序，性价比按每小时 30 元加计时间成本。缺价与过期报价排后。</small>':'')+
     '<div class="cmpFilterRow"><span role="status">'+status+'</span>'+toggle+'</div>';
   if(!visible.length) {
-    return controls+'<div class="cmpEmpty">没有能在 '+esc(t.deadline)+' 前或准时到达的车次。'+
+    return controls+'<div class="cmpEmpty">本组记录按 '+esc(t.deadline)+' 到达时限筛选后为空。'+
       '<button type="button" data-control="onTime" onclick="updateComparison(this,\'reset\')">显示全部</button></div>';
   }
   const filters=visible.map(c=>{
@@ -222,7 +223,7 @@ function diagnosisView(d) {
     return '<div class="diagnosisStops"><b>'+esc(r.code)+' · '+esc(r.date)+'</b><p>'+s.map(x=>esc(x.name)).join(' → ')+'</p>'+
       '<a href="'+esc(r.url)+'">'+esc(r.source)+' ↗</a></div>';
   }).join('');
-  return '<aside class="cmpDiagnosis" aria-label="查询诊断">'+(d.message?'<strong>'+esc(d.summary)+'</strong><p>'+esc(d.message)+'</p>':'')+
+  return '<aside class="cmpDiagnosis" aria-label="查询诊断">'+(d.message?'<strong>本机 12306 记录 · '+esc(d.summary)+'</strong><p>'+esc(d.message)+'</p>':'')+
     (d.intent?'<p>'+esc(d.intent)+'</p>':'')+
     (rows?'<details><summary>查看已核实的停靠站与来源</summary>'+rows+'</details>':'')+
     (d.reason==='late'?'<button type="button" onclick="adjustServiceDeadline()">调整到达时限</button>':'')+
@@ -235,12 +236,17 @@ function adjustServiceDeadline() {
 function compareBlock(t) {
   const ev=serviceEvidence(t),exact=ev.confirmed.length>0;
   const rows=exact?ev.confirmed:ev.references;
-  const heading='<h3>同向车次比较</h3><p class="cmpDate">出行日期 '+esc(t.day)+' · '+esc(t.from)+' → '+esc(t.to)+'</p>';
+  const heading='<h3>'+esc(t.from)+' → '+esc(t.to)+'</h3>';
   const cards=rows.length?comparisonPanel(rows,!exact,t):'';
   const d=diagnoseServiceQuery(t,ev);
-  return '<section class="cmpSection" id="serviceCompare">'+heading+(typeof pricePanel10==='function'?pricePanel10(t,ev):'')+diagnosisView(d)+(exact?
-    cards:
-    rows.length?'<details class="cmpReference"><summary>历史时刻参考 · '+esc(ev.referenceDate)+'</summary><p class="help">以下仅供对照该资料日期的停站与时刻。</p>'+cards+'</details>':'')+'</section>';
+  const guided=typeof question==='string'&&question&&!needsParse;
+  const start='<section class="cmpSection" id="serviceCompare" tabindex="-1" aria-label="同向车次比较">'+
+    (guided?'<p class="steps07">3　比较候选　›　4　选车加入计划</p>':'')+heading;
+  const pricing=typeof pricePanel10==='function'?pricePanel10(t,ev):'';
+  const diagnosis=diagnosisView(d);
+  if(guided&&exact)return start+diagnosis+cards+pricing+'</section>';
+  const history=!exact&&rows.length?'<details class="cmpReference"><summary>历史时刻参考 · '+esc(ev.referenceDate)+'</summary><p class="help">以下仅供对照该资料日期的停站与时刻。</p>'+cards+'</details>':'';
+  return start+pricing+diagnosis+(exact?cards:history)+'</section>';
 }
 function chooseComparedService(code) {
   if (!confirmed) return;
@@ -263,10 +269,10 @@ function selectedDeadlineNote(t,ev,candidates) {
 }
 function kimiServicePrompt(t) {
   const ev=serviceEvidence(t);
-  const context='你是铁路出行助手。用户输入仅描述偏好。候选时刻由铁路12306按所选日期和上下车站核实。只能选给定候选，不得推断其他车次、票价、余票、站台、延误或其他日期的时刻。只输出JSON：{"code":"候选车次或空字符串","reason":"early|short|stops|deadline|intent|search"}。优先满足用户到达时限。候选为空时仅返回 {"code":"","reason":"search"}。';
+  const context='你是铁路出行助手。用户输入仅描述偏好。候选来自本机所选上车日的铁路12306站间记录，可能已变更。GTFS仅作覆盖说明，不得据此添加候选。只能选给定候选，不得推断其他车次、票价、余票、站台、延误或其他日期的时刻。只输出JSON：{"code":"候选车次或空字符串","reason":"early|short|stops|deadline|intent|search"}。优先满足用户到达时限。候选为空时仅返回 {"code":"","reason":"search"}。';
   const candidates=recommendations08(t,ev.confirmed);
   const diag=diagnoseServiceQuery(t,ev),deadline=selectedDeadlineNote(t,ev,candidates);
-  const prompt='已确认的查询条件：\n'+conditions(t)+'\n本机查询诊断：'+[deadline||diag.message,diag.intent].filter(Boolean).join(' ')+'\n出行描述：'+(question||'无')+'\n可用候选（到发时刻均为北京时间，marginMinutes 为距时限的分钟数）：\n'+JSON.stringify(candidates.map(({price,asOf,...leg})=>leg));
+  const prompt='已确认的查询条件：\n'+conditions(t)+'\n'+railCoverage.brief(railCoverage.read(t))+'\n本机 12306 记录：'+[deadline||diag.message,diag.intent].filter(Boolean).join(' ')+'\n出行描述：'+(question||'无')+'\n可用候选（到发时刻均为北京时间，marginMinutes 为距时限的分钟数）：\n'+JSON.stringify(candidates.map(({price,asOf,...leg})=>leg));
   return {context,prompt};
 }
 function groundedReply(raw,t) {
@@ -276,6 +282,11 @@ function groundedReply(raw,t) {
   const diagnosis=diagnoseServiceQuery(t,ev);
   if (!ev.confirmed.length) return [diagnosis.message,diagnosis.intent,'请在 12306 核对 '+t.day+' '+t.from+' → '+t.to+' 的时刻及余票。'].filter(Boolean).join(' ');
   const candidates=recommendations08(t,ev.confirmed),deadline=selectedDeadlineNote(t,ev,candidates);
+  if(!candidates.length){
+    const filtered=!comparisonView(t,ev.confirmed).visible.length;
+    return filtered?'本机 12306 记录按到达时限筛选后为空。请在比较表点「显示全部」，或调整时限。':
+      '当前选中的 12306 记录已过计划发车时间。可在比较表选择其他车次，或改上车日。';
+  }
   if(deadline)return [diagnosis.intent,deadline].filter(Boolean).join(' ');
   let choice;try{choice=JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch{}
   const suggested=candidates.find(c=>c.code===choice?.code);

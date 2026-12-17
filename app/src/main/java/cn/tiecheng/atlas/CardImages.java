@@ -12,20 +12,18 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
-import android.util.Base64;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.io.IOException;
 import java.util.UUID;
 
 public final class CardImages extends ContentProvider {
     private static final String AUTHORITY = "cn.tiecheng.atlas.cards";
-    private static final String PREFIX = "data:image/png;base64,";
-    private static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
     private static final long CAPTURE_AGE_MS = 30L * 60 * 1000;
-    private static final String UUID_NAME = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     private static File folder(Context context) {
         return new File(context.getCacheDir(), "shared-boarding-cards");
@@ -37,7 +35,7 @@ public final class CardImages extends ContentProvider {
         return new File(context.getCacheDir(), "rail-camera");
     }
     static boolean isCameraName(String name) {
-        return name != null && name.matches(UUID_NAME+"\\.jpg");
+        return name != null && name.matches(CardMedia.UUID_NAME+"\\.jpg");
     }
     static Uri cameraUri(String name) {
         if (!isCameraName(name)) throw new IllegalArgumentException("invalid camera name");
@@ -66,90 +64,160 @@ public final class CardImages extends ContentProvider {
         return isCameraName(token)&&cameraUri(token).equals(uri);
     }
 
-    static void share(Activity activity, String dataUrl) {
-        new Thread(() -> {
-            try {
-                Uri image=prepareImage(activity, dataUrl);
-                activity.runOnUiThread(() -> {
-                    if (activity.isDestroyed() || activity.isFinishing()) return;
-                    boolean gif=image.getLastPathSegment().endsWith(".gif");
-                    Intent send = new Intent(Intent.ACTION_SEND).setType(gif?"image/gif":"image/png");
-                    send.putExtra(Intent.EXTRA_STREAM, image);
-                    send.setClipData(ClipData.newRawUri("乘车卡", image));
-                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        activity.startActivity(Intent.createChooser(send, gif?"分享年度足迹动图":"分享铁程图片"));
-                    } catch (RuntimeException e) {
-                        shareFailed(activity);
-                    }
-                });
-            } catch (IOException | RuntimeException e) {
-                activity.runOnUiThread(() -> shareFailed(activity));
-            }
-        }, "rail-share-image").start();
+    private static Uri shareUri(String token) {
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(token).build();
     }
-
-    private static void shareFailed(Activity activity) {
-        if (!activity.isDestroyed() && !activity.isFinishing()) {
-            Toast.makeText(activity, "图片分享未完成，可选择复制乘车信息。", Toast.LENGTH_LONG).show();
-        }
+    private static boolean cardUri(Uri uri) {
+        String token=uri.getLastPathSegment();
+        return CardMedia.isName(token) && shareUri(token).equals(uri);
+    }
+    private static void discard(Context app, String token) {
+        if(!CardMedia.isName(token))return;
+        try { app.revokeUriPermission(shareUri(token),Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+        catch(RuntimeException ignored) {}
+        new File(folder(app),token).delete();
+    }
+    private static void expireAfter(Context app, String token, long delay) {
+        new Handler(Looper.getMainLooper()).postDelayed(
+            () -> new Thread(()->discard(app,token),"rail-expire-card").start(),delay);
     }
 
     static void clearExpired(Context context) {
         File[] shots = cameraFolder(context).listFiles();
-        long expired=System.currentTimeMillis()-CAPTURE_AGE_MS;
+        long now=System.currentTimeMillis();
         if(shots!=null)for(File f:shots)
-            if(isCameraName(f.getName())&&f.isFile()&&f.lastModified()<expired)f.delete();
+            if(isCameraName(f.getName())&&f.isFile()&&f.lastModified()<now-CAPTURE_AGE_MS)f.delete();
         File[] previous = folder(context).listFiles();
-        if (previous == null) return;
-        long cutoff = System.currentTimeMillis() - MAX_AGE_MS;
-        for (File f : previous) {
-            if (f.isFile() && f.lastModified() < cutoff) f.delete();
-        }
+        if(previous!=null)for(File f:previous)
+            if(CardMedia.isName(f.getName()) && !CardMedia.current(f,now))discard(context,f.getName());
     }
 
-    private static Uri prepareImage(Activity activity, String dataUrl) throws IOException {
-        boolean gif=dataUrl!=null&&dataUrl.startsWith("data:image/gif;base64,");
-        if (dataUrl == null || dataUrl.length() > 6_000_000 || (!gif&&!dataUrl.startsWith(PREFIX))) {
-            throw new IllegalArgumentException("invalid card");
+    // The document picker receives a filename only. Keep the image in memory
+    // until the user selects a destination. Never put pixels in a saved Bundle.
+    static final class Export {
+        private static final int SAVE=928, SHARE=929;
+        private final AtomicBoolean busy=new AtomicBoolean();
+        private CardMedia pending;
+        private String sharedToken;
+
+        private static void message(Activity a,String text) {
+            a.runOnUiThread(()->{
+                if(!a.isDestroyed()&&!a.isFinishing())Toast.makeText(a,text,Toast.LENGTH_LONG).show();
+            });
         }
-        byte[] bytes = Base64.decode(dataUrl.substring(PREFIX.length()), Base64.DEFAULT);
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-        if (!(gif?"image/gif":"image/png").equals(options.outMimeType) || options.outWidth <= 0 || options.outHeight <= 0
-                || options.outWidth > (gif?720:1440) || options.outHeight > (gif?1280:8192)
-                || (long)options.outWidth*options.outHeight>6_000_000L
-                || (gif&&(bytes.length>4194304||bytes[bytes.length-1]!=0x3b))) {
-            throw new IllegalArgumentException("invalid image");
+        boolean start(Activity a,String url,boolean save) {
+            if(!busy.compareAndSet(false,true)){
+                message(a,"请先完成当前图片操作");
+                return false;
+            }
+            Context app=a.getApplicationContext();
+            new Thread(()->{
+                final CardMedia media;
+                try {
+                    media=CardMedia.parse(url);
+                    BitmapFactory.Options options=new BitmapFactory.Options();
+                    options.inJustDecodeBounds=true;
+                    BitmapFactory.decodeByteArray(media.bytes,0,media.bytes.length,options);
+                    if(!media.mime.equals(options.outMimeType)||options.outWidth<=0||options.outHeight<=0)
+                        throw new IllegalArgumentException("invalid image");
+                }catch(RuntimeException|OutOfMemoryError invalid){
+                    busy.set(false);
+                    message(a,"图片不可用或过大，请重新生成");
+                    return;
+                }
+                final String token;
+                try {
+                    clearExpired(app);
+                    token=save?null:media.stage(folder(app)).getName();
+                }catch(IOException|RuntimeException failure){
+                    busy.set(false);
+                    message(a,"无法准备图片，请检查本机可用空间");
+                    return;
+                }
+                a.runOnUiThread(()->{
+                    if(a.isDestroyed()||a.isFinishing()){
+                        if(token!=null)expireAfter(app,token,0);
+                        busy.set(false);
+                        return;
+                    }
+                    try {
+                        if(save){
+                            pending=media;
+                            Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType(media.mime)
+                                .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                                .putExtra(Intent.EXTRA_TITLE,"铁程纪念卡"+media.suffix);
+                            a.startActivityForResult(create,SAVE);
+                        }else{
+                            sharedToken=token;
+                            expireAfter(app,token,CardMedia.LIFETIME);
+                            Uri image=shareUri(token);
+                            Intent send=new Intent(Intent.ACTION_SEND).setType(media.mime)
+                                .putExtra(Intent.EXTRA_STREAM,image)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            send.setClipData(ClipData.newRawUri("铁程纪念卡",image));
+                            a.startActivityForResult(Intent.createChooser(send,"分享铁程图片"),SHARE);
+                        }
+                    }catch(RuntimeException failure){
+                        pending=null;
+                        sharedToken=null;
+                        if(token!=null)expireAfter(app,token,0);
+                        busy.set(false);
+                        message(a,save?"无法打开本地文件选择器":"无法打开系统分享面板");
+                    }
+                });
+            },"rail-prepare-card").start();
+            return true;
         }
-        File dir = folder(activity);
-        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("cannot create share cache");
-        clearExpired(activity);
-        String token = UUID.randomUUID().toString() + (gif?".gif":".png");
-        File file = new File(dir, token);
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(bytes);
-        } catch (IOException e) {
-            file.delete();
-            throw e;
+        boolean result(Activity a,int request,int code,Intent data) {
+            if(request==SHARE){
+                // ACTION_SEND has no reliable completion result. A recipient may
+                // report RESULT_CANCELED even while consuming the stream.
+                if(sharedToken!=null)expireAfter(a.getApplicationContext(),sharedToken,60_000L);
+                sharedToken=null;
+                busy.set(false);
+                return true;
+            }
+            if(request!=SAVE)return false;
+            final CardMedia media=pending;
+            pending=null;
+            if(code!=Activity.RESULT_OK){
+                busy.set(false);
+                message(a,"已取消保存");
+                return true;
+            }
+            final Uri uri=data==null?null:data.getData();
+            if(media==null||uri==null||!"content".equals(uri.getScheme())||uri.getAuthority()==null||
+                uri.getAuthority().contains("@")||uri.getAuthority().startsWith(a.getPackageName())){
+                busy.set(false);
+                message(a,"保存位置无效或预览已失效，请重新选择");
+                return true;
+            }
+            new Thread(()->{
+                try {
+                    media.write(a.getContentResolver().openOutputStream(uri,"wt"));
+                    message(a,"纪念卡已保存");
+                }catch(IOException|RuntimeException failure){
+                    message(a,"保存未完成，请检查可用空间及目标文件后重试");
+                }finally{busy.set(false);}
+            },"rail-save-card").start();
+            return true;
         }
-        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(token).build();
     }
 
     private File card(Uri uri) throws FileNotFoundException {
-        String token = uri.getLastPathSegment();
-        if (!AUTHORITY.equals(uri.getAuthority()) || uri.getPathSegments().size() != 1 || token == null ||
-                !token.matches(UUID_NAME+"\\.(png|gif)")) {
-            throw new FileNotFoundException();
-        }
-        File f = new File(folder(getContext()), token);
-        if (!f.isFile() || f.lastModified() < System.currentTimeMillis() - MAX_AGE_MS) throw new FileNotFoundException();
-        return f;
+        if(!cardUri(uri))throw new FileNotFoundException();
+        File file=new File(folder(getContext()),uri.getLastPathSegment());
+        if(!CardMedia.current(file,System.currentTimeMillis()))throw new FileNotFoundException();
+        return file;
     }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri uri) { return capture(uri)?"image/jpeg":String.valueOf(uri.getLastPathSegment()).endsWith(".gif")?"image/gif":"image/png"; }
+    @Override public String getType(Uri uri) {
+        if(capture(uri))return "image/jpeg";
+        if(!cardUri(uri))return null;
+        return uri.getLastPathSegment().endsWith(".gif")?"image/gif":"image/png";
+    }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (capture(uri)) {
             int flags;
@@ -172,7 +240,7 @@ public final class CardImages extends ContentProvider {
             File f = camera?cameraFile(getContext(),uri.getLastPathSegment()):card(uri);
             MatrixCursor.RowBuilder row = cursor.newRow();
             for (String col : columns) {
-                if (OpenableColumns.DISPLAY_NAME.equals(col)) row.add(camera?"列车照片.jpg":"铁程乘车卡.png");
+                if (OpenableColumns.DISPLAY_NAME.equals(col)) row.add(camera?"列车照片.jpg":f.getName().endsWith(".gif")?"铁程纪念卡.gif":"铁程纪念卡.png");
                 else if (OpenableColumns.SIZE.equals(col)) row.add(f.length());
                 else row.add(null);
             }

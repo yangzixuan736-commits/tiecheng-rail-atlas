@@ -1,12 +1,14 @@
 // Never render arbitrary partial model text. Preview only a whitelisted code
 // matched against the current 12306 set. Final actions require the grounded reply.
 function kimiPanel11(){
- if(busy)return '<section class="field stack" id="aiProgress11" role="status"><h3>Kimi · 正在对比</h3><div class="loading11"></div><p>等待返回候选车次…</p></section>';
+ if(busy&&pendingRevision===draftRevision)return '<section class="field stack" id="aiProgress11" role="status"><h3>Kimi · 正在对比</h3><div class="loading11"></div><p>等待返回候选车次…</p></section>';
  if(!reply)return '';
  const candidates=recommendations08(trip,serviceEvidence(trip).confirmed);
  const hit=candidates.find(c=>reply.includes('可考虑 '+c.code+'（'+c.date+'）'));
  return `<div id="aiReply" class="field stack" role="status"><h3>${candidates.length?'Kimi 行程建议':'本机核对 · 未调用 Kimi'}</h3>
- <p class="answer">${esc(reply)}</p>
+ <small>${esc(railCoverage.brief(railCoverage.read(trip)))}</small>
+      ${candidates.length?'<small>仅比较已选、未过点的本机 12306 记录 · '+candidates.length+' 趟</small>':''}
+    <p class="answer">${esc(reply)}</p>
  ${hit?`<div class="notice11"><small>${esc(hit.from)} → ${esc(hit.to)} · ${esc(hit.date)}</small><strong>${esc(hit.code)}　${hit.dep} → ${hit.arr}</strong>
  ${esc(rail10.priceText(hit))}<small>12306 · ${hit.asOf?esc(hit.asOf)+' 已查':'乘车日时刻，未记录查询时间'}</small>
  <button class="wide primary" data-code="${esc(hit.code)}" onclick="chooseComparedService(this.dataset.code)">选定这趟车</button></div>`:''}

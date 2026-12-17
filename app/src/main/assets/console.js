@@ -68,7 +68,11 @@ function pickRailDate(day) {
     dismissCityPicker();
   }
   const strip=document.getElementById('dateStrip');
-  if(strip)strip.innerHTML=railDateStrip();
+  if(strip){
+    const pressed=strip.contains(document.activeElement);
+    strip.innerHTML=railDateStrip();
+    if(pressed)strip.querySelector('button[aria-pressed=true],#day')?.focus({preventScroll:true});
+  }
 }
 function railTimeChanged(value) {
   editTrip('deadline',value);
@@ -82,18 +86,18 @@ function railPlannerForm() {
       onfocus="this.select();cityPicker('${id}',this.value)" value="${esc(trip[id])}"
       oninput="editTrip('${id}',this.value);cityPicker('${id}',this.value)"
       onkeydown="if(event.key==='Enter'){dismissCityPicker();this.blur()}"></label>`;
-  return `<section class="field departForm">
-    <div class="way17"><span aria-current="page">${railIcon("ticket")} 站到站</span><button type="button" onclick="openDoor16()">${railIcon("compass")} 门到门</button><button type="button" onclick="planner18.open()">${railIcon("bag")} 工作台</button></div><div class="stations routeFields">${station('from','出发站')}
+  return `<section class="field departForm" aria-label="站到站查询">
+    <div class="stations routeFields">${station('from','出发站')}
       <button class="swapStations" aria-label="交换出发站和到达站" onclick="swap()">${railIcon('swap')}</button>
       ${station('to','到达站')}</div>
-    <div id="cityPicker"></div>
+    <div id="cityPicker" aria-live="polite"></div>
     <div id="dateStrip" aria-label="出发日期">${railDateStrip()}</div>
     <div class="planOptions">
       <div class="deadlineWrap"><label class="timeOption">${railIcon('time')}最晚到站<b id="deadlineLabel">${esc(trip.deadline)||'不限'}</b>
         <input type="time" id="deadline" aria-label="火车当日最晚到站" value="${esc(trip.deadline)}" oninput="railTimeChanged(this.value)"></label>
         <button class="clearTime" aria-label="清除到达时限" ${trip.deadline?'':'hidden'} onclick="document.getElementById('deadline').value='';railTimeChanged('')">${railIcon('close')}</button></div>
       <label class="trainOption">${railIcon('ticket')}指定车次
-        <input id="intentTrain" autocomplete="off" placeholder="选填" maxlength="12" value="${esc(trip.train)}" oninput="editTrip('train',this.value)"></label>
+        <input id="intentTrain" aria-label="指定车次，选填" autocomplete="off" placeholder="选填" maxlength="12" value="${esc(trip.train)}" oninput="editTrip('train',this.value)"></label>
     </div>
     <div class="coverage08"><div class="dateCoverage" id="dateCoverage">${dateEvidenceStatus()}</div><button type="button" onclick="timetableLookup08()">按车次查时刻 ›</button></div>
     <div id="planActions" class="stack">${planActions()}</div></section>`;
@@ -173,33 +177,31 @@ function refreshHubTitle(){
   if(!title||title.closest?.('.exploreHome12'))return;
   const ticket=document.querySelector('#todayTrip .todayTicket');
   title.textContent=ticket?'今日行程':'逐光远行';
-  const slot=document.querySelector('.homeAside .upcoming11');
-  if(ticket)slot?.remove();
-  else if(typeof upcoming11==='function'){
-    const next=upcoming11();
-    if(slot)slot.outerHTML=next;
-    else if(next)document.querySelector('.homeAside .fast12')?.insertAdjacentHTML('beforebegin',next);
-  }
+  light18.refreshNext();
 }
 function railHome() {
-  const today=nextDepartureCard();
+  const journeys=currentJourneys(),today=nextDepartureCard(journeys);
   if(typeof dash12==='object'&&dash12.exploring())return dash12.explore(today);
   return `<div class="homeScreen ${today?'has-ticket':''}">
     ${typeof homeSky08==='function'?homeSky08():''}${nova17.orbit()}<div class="lights18" aria-hidden="true"><i></i><i></i></div><div class="stars16" aria-hidden="true"><i></i><i></i><i></i></div><div class="departureTitle"><div class="radio11"><i></i> TIECHENG　/　0.18</div><h1>${today?'今日行程':'逐光远行'}</h1><span>${formatHeroDate(offsetDate(0))}</span></div>
-    ${typeof dash12==='object'?dash12.switcher(false):''}<div id="signal16" role="status">${star16.signal()}</div><div id="todayTrip">${today}</div>${!today&&typeof trips13==='object'?trips13.tomorrow():''}${typeof dataBadge12==='function'?dataBadge12():''}
+    ${typeof dash12==='object'?dash12.switcher(false):''}<div id="signal16" role="status">${star16.signal()}</div><div id="todayTrip">${today}</div><div id="next07">${!today||journeys.selected?.phase==='finished'?upcoming11():''}</div>
     <div data-queue14>${typeof purchase14==='object'?purchase14.summary():''}</div>
-    <div class="homeGrid"><div class="homeQuery">${today&&!confirmed&&!question?'<details class="other14"><summary>规划另一段行程</summary>'+form()+'</details>':form()}</div>
-    <aside class="homeAside"><details id="kimiPanel" class="kimiPanel" ${question&&!confirmed?'open':''}>
-      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能出行助手</b><small>行程规划 · 预算比较 · 旅途助手</small></div>${typeof dash12==="object"?dash12.mic():railIcon('angle')}</summary>
+    <div class="homeGrid"><div class="homeQuery">
+      ${question.trim()&&!needsParse?light18.review():''}
+      ${today&&!confirmed&&!question?'<details class="other14"><summary>快速查询其他车次</summary>'+form()+'</details>':form()}
+      ${light18.routes()}
+      ${typeof dataBadge12==='function'?dataBadge12():''}
+    </div>
+    <aside class="homeAside"><details id="kimiPanel" class="kimiPanel" ${needsParse?'open':''}>
+      <summary><i>${railIcon('sparkle')}</i><div><b>Kimi 智能出行助手</b><small>说出需求，先在本机核对车站和日期</small></div>${typeof dash12==="object"?dash12.mic():railIcon('angle')}</summary>
       <label>出行需求<textarea rows="3" maxlength="1200" placeholder="周五从北京去上海，下午两点前到" oninput="editQuestion(this.value)">${esc(question)}</textarea></label>
-      <div class="grid08"><button class="primary" onclick="planner18.plan(question)">Kimi 旅行规划</button><button onclick="planner18.assistant()">旅途助手</button></div><button type="button" class="wide" onclick="copilot16.open(question)">连续规划与出行偏好 ›</button><div class="grid08"><button onclick="localPlan()">整理出行条件</button><button onclick="openWeekend12(question)">周末智能规划</button></div>
+      <button class="wide primary" onclick="localPlan()">本机整理并核对</button><div class="grid08"><button onclick="planner18.plan(question)">Kimi 旅行规划</button><button onclick="planner18.assistant()">旅途助手</button></div><button type="button" class="wide" onclick="copilot16.open(question)">连续规划与出行偏好 ›</button><div class="grid08"><button onclick="selectTab('ai')">打开 AI 页</button><button onclick="openWeekend12(question)">周末智能规划</button></div>
       <div class="grid08"><button onclick="openDay13(question)">一日往返</button><button onclick="openGapAI14(question)">Kimi 补线旅行</button></div><div class="cardTools08"><button onclick="openVision08('ticket')">导入车票</button><button onclick="openVision08('train')">拍照识车</button><button onclick="planning17.guide()">旅行顾问</button></div>${kimiConfig()}</details>
       ${typeof kimiPanel11==='function'?kimiPanel11():reply?'<div id="aiReply" class="field stack" role="status"><h3>'+(hasComparisonCandidates(trip)?'AI 建议':'本机核对 · 未调用 Kimi')+'</h3><p class="answer">'+esc(reply)+'</p></div>':''}
       ${typeof peak15==='object'?peak15.shortcuts():typeof homeTools09==='function'?homeTools09():typeof homeTools08==='function'?homeTools08():''}
-      ${!today&&typeof upcoming11==='function'?upcoming11():''}
+      <section id="favList" class="favSection">${favoriteList()}</section>
       ${light18.board()}${typeof peak15==='object'?peak15.home():''}
       <details class="legacy13"><summary>接驳、费用与更多工具</summary>${typeof dash12==='object'?dash12.depart():''}${typeof quickLaunch11==='function'?quickLaunch11():''}</details>
-      <section id="favList" class="favSection">${favoriteList()}</section>
 
       <section class="discover"><h2>铁路探索</h2><div class="exploreLinks">
         <button class="exploreMap" onclick="openAtlas08()"><img src="${railLayers.overview}" alt=""><b>铁路星球</b><span>地球与历史 ${railIcon('angle')}</span></button>

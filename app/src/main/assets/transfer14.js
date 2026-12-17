@@ -1,5 +1,6 @@
-// Time only the three actions the passenger confirms. No background location,
-// camera, account, contact detail, train number or ticket identifier is needed.
+// Optional timing samples contain station names, mode and durations. The
+// separate short-lived progress key identifies both legs to avoid reusing
+// a passenger's confirmations after a change of ticket. All stay on device.
 const transfer14=(()=>{
  const key='tc-transfer14',sessionKey='tc-progress14',range=8*3600000;
  const modes=['轻装','带大件行李','长辈同行','行李与长辈同行','带孩子','行动不便'];
@@ -24,12 +25,12 @@ const transfer14=(()=>{
    localStorage.setItem(key,JSON.stringify(rows.slice(-180)));
    window.dispatchEvent(new Event('transfer14change'));
  }
- function stats(items,a,b,mode,lead=5){
+ function stats(items,a,b,mode,lead){
    const list=items.filter(r=>r.a===a&&r.b===b&&r.mode===mode&&valid(r)).sort((a,b)=>b.id-a.id).slice(0,20);
    if(!list.length)return {count:0};
    const time=list.map(r=>r.total).sort((x,y)=>x-y),n=time.length;
    const high=time[Math.ceil(.75*n)-1];
-   return {count:n,typical:Math.round((time[Math.floor((n-1)/2)]+time[Math.floor(n/2)])/2),high,reserve:n>=3?Math.ceil(high/60)+lead:null};
+   return {count:n,typical:Math.round((time[Math.floor((n-1)/2)]+time[Math.floor(n/2)])/2),high,reserve:n>=3&&Number.isInteger(lead)&&lead>0&&lead<=240?Math.ceil(high/60)+lead:null};
  }
  function history(){
    const d=toolDialog08('我的换乘耗时','<div class="data12 learning14"></div>','samples14');
@@ -64,40 +65,94 @@ const transfer14=(()=>{
    draw();
  }
  // Arrival is not assumed when the scheduled train has reached the station.
- // After alighting, preserve the original walking allowance but never move the
- // earliest feasible departure earlier than the stop-checking allowance.
- function projection(current,eta,reserve,stamps=[],lead=5){
-   const gate=stamps.length>=3;
-   if(!stamps.length)return {ready:Math.max(eta,current)+reserve,gate:false,
-     basis:current>eta?'尚未确认下车，按当前时间重算。':'按预计到站时间计算。'};
-   const start=mins(stamps[0]);
-   return {gate,ready:gate?current+lead:Math.max(start+reserve,current+lead+1),
-      basis:gate?'已到检票口，仍需核实实际停检时间。':'按实际下车 '+clock(stamps[0]).slice(0,5)+' 和预留推算，赶路时至少留 1 分钟及停检时间。'};
+ // Both guides refer to the same confirmed milestones. Keep only recent
+ // progress for exact ticket pairs, independently of the optional samples.
+ const totalSteps=(first,next)=>stationName(first.to)===stationName(next.from)?5:6;
+ const phase=(n,total)=>n>=3?total-1:n;
+ function outdated(state,now=Date.now()){
+   const marks=state?.marks;
+   return !!marks?.length&&(marks[0]<now-range||marks[marks.length-1]>now||state.rest?.at>now);
+ }
+ function recent(){
+   const rows=JSON.parse(localStorage.getItem(sessionKey)||'[]');
+   if(!Array.isArray(rows))throw Error('invalid progress');
+   const now=Date.now();
+   return rows.filter(s=>typeof s?.pair==='string'&&validTime(s.at)&&s.at>=now-range&&
+     (!s.marks?.length||s.marks[0]>=now-range));
+ }
+ function prune(rows){
+   try{
+     if(!localStorage.getItem(sessionKey))return;
+     const byId=new Map(rows.filter(t=>!trips13.closed(t)).map(t=>[t.id,t]));
+     const keep=recent().filter(p=>byId.has(p.first)&&byId.has(p.next)&&
+       p.pair===reliable17.pairKey(byId.get(p.first),byId.get(p.next)));
+     if(keep.length)localStorage.setItem(sessionKey,JSON.stringify(keep));
+     else localStorage.removeItem(sessionKey);
+   }catch{/* Deleting an expired observation must not block ticket saves. */}
+ }
+ function progress(first,next){
+   const pair=reliable17.pairKey(first,next),total=totalSteps(first,next);
+   const empty={step:0,marks:[],mode:typeof travel18==='object'&&travel18.extra()?1:0};
+   try{
+     let state=recent().find(s=>s.pair===pair);
+     if(state&&state.at>Date.now())return empty;
+     if(!state){
+       // A pre-A05 timing session can restore actual taps, never an
+       // unverified legacy five-minute cut-off or an invented start time.
+       const old=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
+       if(old?.pair!==legacyKey(first,next))return empty;
+       state=old;
+     }
+     const {marks,mode}=state,now=Date.now();
+     if(!validMode(mode)||!Array.isArray(marks)||marks.length>3||
+        !marks.every((v,i)=>validTime(v)&&v<=now&&v>=now-range&&(!i||marks[i-1]<=v)))return empty;
+     const step=Number.isInteger(state.step)&&state.step>=0&&state.step<=total&&
+       (state.step>=total-1?3:Math.min(2,state.step))===marks.length?state.step:phase(marks.length,total);
+     const r=state.rest,rest=marks.length&&marks.length<3&&validTime(r?.at)&&r.at>=marks[0]&&r.at<=now&&
+       Number.isInteger(r.minutes)&&r.minutes>=1&&r.minutes<=1440?{at:r.at,minutes:r.minutes}:null;
+     return {marks,step,mode,rest,done:step===total,saved:state.saved===true&&marks.length===3};
+   }catch{return empty;}
+ }
+ function legacyKey(first,next){
+   const a=stationName(first.to),b=stationName(next.from),c=daybookDefaults(first);
+   return JSON.stringify([a,b,first.day,first.id,next.id,first.train,next.train,next.day,c.arrDay,c.arr,daybookDefaults(next).dep]);
+ }
+ function remember(first,next,state,source){
+   const pair=reliable17.pairKey(first,next),at=Date.now();
+   try{
+     const list=recent().filter(s=>s.pair!==pair);
+     if(state.marks.length)list.unshift({pair,first:first.id,next:next.id,at,...state});
+     localStorage.setItem(sessionKey,JSON.stringify(list.slice(0,8)));
+   }catch{return false;}
+   try{
+     const old=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
+     if(old?.pair===legacyKey(first,next))sessionStorage.removeItem(sessionKey);
+     sessionStorage.removeItem('r17.'+pair);
+   }catch{/* Persistent progress already committed. */}
+   window.dispatchEvent(new CustomEvent('progress14',{detail:{pair,source}}));
+   return true;
+ }
+ function advance(first,next,step,source){
+   const state=progress(first,next),total=totalSteps(first,next);
+   if(step<0||step>total||Math.abs(step-state.step)!==1)return false;
+   const count=step>=total-1?3:Math.min(step,2),marks=state.marks.slice(0,count);
+   if(count>marks.length)marks.push(Date.now());
+   return remember(first,next,{...state,step,marks,rest:count===3?null:state.rest,saved:count===3&&state.saved},source);
+ }
+ function adjust(first,next,minutes,source){
+   const p=progress(first,next);
+   if(!p.marks.length||p.marks.length>=3||!Number.isInteger(minutes)||minutes<1||minutes>1440)return false;
+   return remember(first,next,{...p,rest:{at:Date.now(),minutes}},source);
  }
  function attach(d,root,first,next,form,update){
-   const a=stationName(first.to),b=stationName(next.from);
-   const pair=JSON.stringify([a,b,first.day,first.id,next.id,first.train,next.train,next.day,daybookDefaults(first).arrDay,daybookDefaults(first).arr,daybookDefaults(next).dep]);
-   let marks=[],mode=typeof travel18==='object'&&travel18.extra()?1:0,lead=5,notice='',statsNow={count:0},saved=false,invalid=false;
-   let bound=false;
+   const a=stationName(first.to),b=stationName(next.from),total=totalSteps(first,next);
+   let state=progress(first,next),{marks,mode,saved}=state;
+   let lead=null,notice='',statsNow={count:0},invalid=false,bound=false;
    function syncLead(){
-     if(typeof travel18!=='object')return;
-     const pair=reliable17.savedPair(first,next);
-     const details=pair&&travel18.split(reliable17.info(next).depart,pair.gate,pair.walk);
-     if(details&&details.minutes===pair.minutes){lead=details.cut;bound=true;}
-     else if(bound){lead=5;bound=false;}
+     const details=travel18.savedDetail(first,next);
+     lead=details?.cut??null;bound=!!details;
    }
-   try{
-     const state=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
-     if(state?.pair===pair&&validMode(state.mode)&&Number.isInteger(state.lead)&&state.lead>0&&state.lead<=240&&Array.isArray(state.marks)&&
-       state.marks.length>0&&state.marks.length<=3&&state.marks.every((v,i,m)=>validTime(v)&&v<=Date.now()&&v>=Date.now()-range&&(!i||m[i-1]<=v))){
-       ({marks,mode,lead}=state);saved=state.saved===true&&marks.length===3;
-     }
-   }catch{}
    syncLead();
-   function remember(){
-     try{sessionStorage.setItem(sessionKey,JSON.stringify({pair,mode,lead,marks,saved}));}
-     catch{notice='进度仅在这个页面保留。';}
-   }
    function draw(){
      invalid=false;
      try{statsNow=stats(read(),a,b,mode,lead);}catch{invalid=true;statsNow={count:0};}
@@ -110,21 +165,26 @@ const transfer14=(()=>{
        <small aria-live="polite" class="t14note">${esc(notice||(!n?'按实际进度点击，抵达检票口后可自行保存样本。':'计时仅来自手动确认。'))}</small>
        ${n?`<div class="grid12"><button data-reset>重置进度</button>${n===3&&!saved?'<button class="primary" data-save>保存样本</button>':n===3?'<b>已记录</b>':'<button data-undo>撤回上一步</button>'}</div>`:''}
        <div class="grid12"><label>同行情况<select name="condition" ${n?'disabled':''}>${modes.map((v,i)=>'<option value="'+i+'" '+(i===mode?'selected':'')+'>'+v+'</option>').join('')}</select></label>
-       <label>提前停检（分）<input type="number" name="lead" inputmode="numeric" min="1" max="${bound?240:60}" step="1" required value="${lead}" ${bound?'readonly':''}></label></div>
-       <small>${bound?'已同步换乘引导中的停检时刻，计入上方总预留。修改请打开换乘引导。':'停检时间已包含在换乘预留里，默认 5 分钟仅作估算。请按车站公告调整。'}</small>
+     <label>核实提前停检（分）<input type="number" name="lead" inputmode="numeric" min="1" max="240" step="1" value="${lead??''}" placeholder="待核实" ${bound?'readonly':''}></label></div>
+     <small>${bound?'已同步换乘引导中的停检时刻，计入上方总预留。修改请打开换乘引导。':'请按本次车站公告或工作人员说明核实。总预留含停检，未填写时不推算停检时刻。'}</small>
        <div class="t14tips"></div>
        <p>${invalid?'读取本机样本失败，未调整预留。':!r.count?'暂无同站点、同情况的实测，暂按手填预留。':r.count+' 次同条件记录 · 耗时中位数 '+duration(r.typical)}</p>
-       ${r.count>=3?`<small>按最近记录第 75 百分位 ${duration(r.high)} 向上取整，加停检 ${lead} 分钟。请另留人流和绕行时间。</small>
-       <button class="wide" data-apply>采用个人参考预留 ${r.reserve} 分钟</button>`:r.count?'<small>同条件至少 3 次后才提供个性化预留。</small>':''}
+     ${r.reserve?`<small>按最近记录第 75 百分位 ${duration(r.high)} 向上取整，加停检 ${lead} 分钟。请另留人流和绕行时间。</small>
+     <button class="wide" data-apply>采用个人参考预留 ${r.reserve} 分钟</button>`:r.count>=3?'<small>核实停检后可计算个人参考预留。</small>':r.count?'<small>同条件至少 3 次后才提供个性化预留。</small>':''}
        <button class="wide" data-samples>查看或删除个人记录</button></section>`;
      hint();
    }
    function hint(){
-     const low=Number(form.elements.reserve.value)<=lead;
+     const low=lead!==null&&Number(form.elements.reserve.value)<=lead;
      root.querySelector('.t14tips').textContent=low?'预留不足以覆盖走路和提前停检，请调高换乘预留。':'';
    }
    function reset(){marks=[];saved=false;notice='';}
-   function changed(){remember();draw();update();}
+   function changed(){
+     const step=marks.length===3&&state.done?total:marks.length===2&&state.step>=2&&state.step<total-1?state.step:phase(marks.length,total);
+     state={marks,step,mode,saved,done:step===total,rest:marks.length&&marks.length<3?state.rest:null};
+     if(!remember(first,next,state,d))notice='进度暂时无法保存，请核对本机存储。';
+     draw();update();
+   }
    function save(){
      if(marks.length!==3||saved)return;
      const item={id:marks[0],a,b,mode,walk:Math.round((marks[1]-marks[0])/1000),total:Math.round((marks[2]-marks[0])/1000)};
@@ -157,27 +217,40 @@ const transfer14=(()=>{
    root.onchange=e=>{
      const f=e.target;
      if(f.name==='condition'&&!marks.length){mode=Number(f.value);notice='';}
-     if(f.name==='lead'){
-       if(!f.checkValidity()){f.value=lead;notice='停检时间需为 1 至 60 的整数。';}
-       else{lead=f.valueAsNumber;notice='';}
+     if(f.name==='lead'&&!bound){
+       lead=f.value!==''&&f.checkValidity()?f.valueAsNumber:null;
+       notice=f.value!==''&&!lead?'停检时间需为 1 至 240 的整数。':'';
+       draw();update();return;
      }
      changed();
    };
    function sync(){
-     if(saved)try{if(!read().some(r=>r.id===marks[0])){saved=false;notice='该样本已删除。';remember();}}catch{}
+     if(saved)try{if(!read().some(r=>r.id===marks[0])){saved=false;notice='该样本已删除。';remember(first,next,{...state,saved},d);}}catch{}
      draw();
    }
+   function changedElsewhere(e){
+     if(e.detail.source===d||e.detail.pair!==reliable17.pairKey(first,next))return;
+     state=progress(first,next);({marks,mode,saved}=state);notice='';draw();update();
+   }
    window.addEventListener('transfer14change',sync);
+   window.addEventListener('progress14',changedElsewhere);
    draw();
    return {
      syncLead(){syncLead();draw();},
-     project(current,eta,reserve){
-       return {...projection(current,eta,reserve,marks,lead),reserve,started:!!marks.length};
+     refreshProgress(){
+       if(!outdated(state))return;
+       state=progress(first,next);({marks,mode,saved}=state);
+       notice='换乘记录已过期或系统时间已变化，请重新核对进度。';draw();
      },
-     hint,dispose(){window.removeEventListener('transfer14change',sync);}
+     get lead(){return lead;},
+     get progress(){return state;},
+     hint,dispose(){
+       window.removeEventListener('transfer14change',sync);
+       window.removeEventListener('progress14',changedElsewhere);
+     }
    };
  }
- return {attach,history,projection,stats,valid};
+ return {attach,history,stats,valid,progress,advance,adjust,prune,outdated};
 })();
 function openSamples14(){transfer14.history();}
 

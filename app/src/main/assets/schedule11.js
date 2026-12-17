@@ -15,21 +15,7 @@ const schedule11=(()=>{
  const native=()=>!!(window.RailAndroid?.scheduleMeta11&&window.RailAndroid?.syncSchedule11);
  const mb=bytes=>(bytes/1000000).toFixed(1)+' MB';
  const checked=()=>settings.checked?new Date(settings.checked+8*3600000).toISOString().slice(0,16).replace('T',' ')+' 北京时间':'尚未检查';
- function valid(o){
-   return o&&typeof o.tag==='string'&&/^gtfs-\d{8}-\d{6}$/.test(o.tag)&&
-     typeof o.digest==='string'&&/^sha256:[0-9a-f]{64}$/.test(o.digest)&&
-     Number.isSafeInteger(o.size)&&o.size>0&&o.size<165*1024*1024;
- }
- function version(o){
-   const date=o.tag.slice(5,13);
-   return date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6,8);
- }
- function current(o){
-   if(version(o)<national10.info.version)return true;
-   const digest=window.GTFS10?.releaseDigest;
-   if(digest)return digest===o.digest;
-   return national10.info.url===home+'tag/'+o.tag;
- }
+ const version=o=>releaseDay10(o.tag);
  function show(){
    if(!dialog?.open)return;
    const root=dialog.querySelector('.su11');
@@ -40,10 +26,11 @@ const schedule11=(()=>{
    </label>`;
    const source=sourceLink(info.url,'中国铁路 GTFS');
    const status=`<section class="ver11">
-     <small>${refresh10.external?'已安装资料':'内置资料'} · ${source}</small>
-     <strong>${info.version} 版</strong>
+     <small>${refresh10.external?'本机已安装资料':'随包内置资料'} · ${source}</small>
+     <strong>${national10.failed?'本机时刻加载失败':info.version+' 版'}</strong>
      <span>${info.count.toLocaleString('zh-CN')} 个车次 · ${national10.stations.length.toLocaleString('zh-CN')} 个站名</span>
-     <small>${info.denseLast} 后资料较少，实际开行请查 12306。</small>
+     ${refresh10.external?'<small>'+(national10.data.storageDigest?'已核对发布摘要 · '+esc(national10.data.releaseDigest.slice(7,19)):'早期安装记录 · 已复查结构和覆盖，未复验原包摘要')+'</small>':''}
+     <small>${national10.failed?'请重新加载或更新时刻。':'可查上车日 '+info.first+' 至 '+info.lastBoard+'，各站覆盖不同。'}实际开行请查 12306。</small>
    </section>`;
    const android=`<section class="ops11">
      <small>上次检查　${checked()}</small>
@@ -54,10 +41,12 @@ const schedule11=(()=>{
     ${toggle('auto','自动下载新版本','仅在非计费 Wi-Fi 下下载，完整包约 114 MB。',!settings.check)}
     ${toggle('wifi','仅使用 Wi-Fi','关闭后，检查版本和手动下载可使用移动流量。')}
     ${toggle('reuse','启用增量下载','保留一份压缩包作缓存，约 114 MB。下次复用未变的线路几何数据。')}
-    <p>首次更新、几何数据变化或服务器不支持分段下载时会下载完整包。更新前校验文件摘要，失败保留当前时刻。</p>
+    <p>首次更新、几何数据变化或服务器不支持分段下载时会下载完整包。先核对 GitHub 发布的 SHA-256，再写入本机时刻库。清除下载缓存保留已安装版本和行程。</p>
     <button class="wide" data-sched="clear" ${disabled}>清除增量缓存</button>`;
-   const web=`<p>网页版可从 ${sourceLink(home+'latest','发布页')} 下载 output_gtfs.zip 后导入。仅选择作者发布的原始压缩包。安卓端可设置启动检查和仅 Wi-Fi 下载。</p>
-     <label>导入时刻包<input type="file" accept=".zip" name="localzip" ${disabled}></label>`;
+   const web=`<section class="ops11"><small>上次检查　${checked()}</small>
+     <button class="wide primary" data-sched="check" ${disabled}>检查可导入版本</button></section>
+     <p>仅向 GitHub 请求原作者的发布信息。选择 ${sourceLink(home+(offer?'tag/'+offer.tag:'latest'),'发布页')} 的 output_gtfs.zip 后，先核对大小和 SHA-256，再导入时刻。离线可继续查本机资料。</p>
+     ${offer?`<label>导入 ${version(offer)} · ${mb(offer.size)}<input type="file" accept=".zip" name="localzip" ${disabled}></label>`:''}`;
    const inspector=typeof shield16==='object'?shield16.audit()+'<button class="wide" onclick="sky16.verify()">核对我的近期车次</button>':'';
    const centre=typeof data12==='object'&&!document.getElementById('centre12')?'<button class="wide reviewPrice12" onclick="openData12()">每日覆盖与行程变化 ›</button>':'';
    const undo=refresh10.previous?`<button class="wide" data-sched="rollback" ${disabled}>${undoPending?'再次确认，回到上份资料':'回退到上份资料 · '+esc(refresh10.previous)}</button>`:'';
@@ -72,59 +61,55 @@ const schedule11=(()=>{
    busy=true;resetPending=undoPending=false;show();
    try{
      await refresh10.ready;
-     if(action==='reset'||action==='web'||action==='rollback'){
-       status(action==='web'?'正在校验压缩包…':'正在恢复资料…');
-       const text=await refresh10.update(action,file);
+     if(action==='reset'||action==='rollback'){
+       status('正在恢复资料…');
+       const text=await refresh10.update(action);
+       offer=null;
        if(text.startsWith('已恢复')&&native()){
-         settings.auto=false;save();
+         settings.auto=false;
+         if(!save()){status(text+'。自动下载仅本次关闭，请检查设置。');return;}
        }
-       offer=null;status(text);return;
+       status(text);return;
      }
-     if(!native())return;
      if(action==='clear'){
-       await native08('clearSchedule11');status('已清除增量缓存，当前时刻不变。');return;
+       if(!native()||await native08('clearSchedule11')!=='ok')throw Error('cache');
+       status('已清除增量缓存，当前时刻不变。');return;
      }
-     if(action!=='install'){
+     if(action==='check'||auto){
        offer=null;nextAttempt=Date.now()+15*60000;
        status('正在检查 GitHub 发布信息…');
-       const latest=JSON.parse(await native08('scheduleMeta11',settings.wifi));
-       if(latest?.wifi===false){status('等待已联网的 Wi-Fi。未使用移动流量。');return;}
-       if(!valid(latest))throw Error('metadata');
+       const latest=await refresh10.check(settings.wifi);
+       if(latest.wifi===false){status('等待已联网的 Wi-Fi。未使用移动流量。');return;}
        settings.checked=Date.now();save();
-       if(current(latest)){status('当前版本已是最新，未下载时刻包。');return;}
+       if(refresh10.releaseState(latest)==='older'){status('发布版本早于本机，未下载时刻包。');return;}
+       if(refresh10.releaseState(latest)==='same'){status('当前版本已是最新，未下载时刻包。');return;}
        offer=latest;
-       status('发现 '+version(latest)+' 发布的时刻包。'+(settings.wifi?'仅在 Wi-Fi 下下载。':'手动下载可能使用移动流量。'));
+       status('发现 '+version(latest)+' 版 · '+mb(latest.size)+'。'+
+         (native()?(settings.wifi?'仅在 Wi-Fi 下下载。':'手动下载可能使用移动流量。'):'请核对版本后选择原始 ZIP。'));
        if(!auto||!settings.auto||document.hidden){
          if(auto&&!dialog?.open)msg('有新的全国计划，可在「时刻更新」查看');
          return;
        }
+     }else if(action!=='install'&&action!=='web')return;
+     if(!offer||refresh10.releaseState(offer)!=='new'||offer.android!==(action!=='web')){
+       offer=null;status('请重新检查时刻版本。');return;
      }
-     if(!offer||!valid(offer)||current(offer)){offer=null;status('请重新检查时刻版本。');return;}
-     status('正在下载并校验时刻包，请保持应用打开…');
-     const answer=JSON.parse(await native08('syncSchedule11',offer.digest,settings.wifi||auto,auto,settings.reuse));
-     if(answer?.wifi===false){
-       if(auto){settings.checked=0;save();}
-       status(auto?'等待非计费 Wi-Fi，未更新。':'等待已联网的 Wi-Fi，未更新。');return;
-     }
-     if(!valid(answer?.meta)||answer.meta.tag!==offer.tag||answer.meta.digest!==offer.digest||answer.meta.size!==offer.size||
-        !Number.isInteger(answer.reused)||answer.reused<0||answer.reused>offer.size)throw Error('changed');
-     const text=await refresh10.update('verified11',answer);
-     if(text.startsWith('时刻已更新')){
-       const bytes=mb(offer.size-answer.reused);
-       const info=answer.reused?'，复用 '+mb(answer.reused):'';
-       const saved=settings.reuse&&!answer.cached?'。本次未能保留增量缓存':'';
-       offer=null;status(text+'。下载 '+bytes+info+saved+'。');
-       if(auto&&!dialog?.open)msg('全国计划已更新至 '+national10.info.version+' 版');
-     }else status(text);
+     status(action==='web'?'正在验证本地文件的发布摘要…':'正在下载并校验时刻包，请保持应用打开…');
+     const text=await refresh10.update(action==='web'?'web':'verified11',
+       {offer,auto,wifi:settings.wifi,reuse:settings.reuse,zip:file});
+     offer=null;
+     if(auto&&text.startsWith('等待')){settings.checked=0;save();}
+     status(text);
+     if(text.startsWith('时刻已更新')&&auto&&!dialog?.open)msg('全国计划已更新至 '+national10.info.version+' 版');
    }catch{
      offer=null;
-     status(action==='clear'?'未能清理缓存，请稍后重试。':'未完成更新，已保留当前时刻。请检查网络和存储空间，再检查版本。');
+     status(action==='clear'?'未能清理缓存，请稍后重试。':'检查失败，无法确认是否有新版。已保留当前时刻，请核对网络后重试。');
    }finally{busy=false;show();}
  }
  function open(){
    if(dialog?.open)return;
    dialog=toolDialog08('全国时刻更新','<div class="su11"></div>','schedule11');
-   const currentFeed=national10,d=dialog;
+   const d=dialog;
    resetPending=undoPending=false;show();
    refresh10.ready.then(show);
    d.addEventListener('change',e=>{
@@ -150,10 +135,7 @@ const schedule11=(()=>{
      }
      run(op);
    });
-   d.addEventListener('close',()=>{
-     dialog=null;
-     if(currentFeed!==national10)document.querySelector('#range09[open] .raInputs')?.requestSubmit();
-   },{once:true});
+   d.addEventListener('close',()=>{if(dialog===d)dialog=null;},{once:true});
  }
  function launch(){if(native()&&settings.check)run('startup');}
  if(typeof document!=='undefined'){

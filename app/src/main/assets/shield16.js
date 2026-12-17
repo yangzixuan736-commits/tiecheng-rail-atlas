@@ -7,8 +7,8 @@ const shield16=(()=>{
   return '以 0.15 开源版为例，站名规划索引 '+stationBook.length+' → '+names.size+'，底图和票价资料也有差异。'+(affected.length?'有 '+affected.length+' 条常用路线的端点不在该索引中，如 '+esc(affected[0].from)+' → '+esc(affected[0].to)+'。':'')+'全国计划时刻单独维护。请核对目标版本说明，避免直接覆盖。';
  }
  function audit(){
-  const rows=Array.from({length:14},(_,i)=>{const d=offsetDate(i),n=national10.count(d),label=!n?'空缺':d>national10.info.denseLast?'收录较少':'有计划';return `<span>${d.slice(5)}　<b>${n.toLocaleString('zh-CN')}</b>　${label}</span>`});
-  return `<details class="scope16"><summary>未来 14 天覆盖与校验</summary><p>按始发日期统计 · 非实时开行。新包在密集覆盖期出现空日或较原有大样本降幅超过 35% 时保留原时刻。</p><div>${rows.join('')}</div></details>`;
+  const rows=Array.from({length:14},(_,i)=>{const d=offsetDate(i),n=national10.count(d),label=national10.failed?'加载失败':!n?'未收录始发':n<national10.info.dailyPeak/2?'收录较少':'有始发';return `<span>${d.slice(5)}　<b>${n.toLocaleString('zh-CN')}</b>　${label}</span>`});
+  return `<details class="scope16"><summary>未来 14 天覆盖与校验</summary><p>按全国始发日期统计，仅供参考。站对另按上车日查询。新包在密集覆盖期出现空日或较原有大样本降幅超过 35% 时保留原时刻。</p><div>${rows.join('')}</div></details>`;
  }
  const pref=()=>pref09('tc-protect16',{}),protect=()=>pref().encrypt===true;
  const enc=new TextEncoder(),bytes=b=>{let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s);};
@@ -72,7 +72,7 @@ const shield16=(()=>{
    return ids.length;
  }
  function privacy(){
-   const d=toolDialog08('备份与轨迹隐私',`<section class="mod12"><article class="tile12"><h3>行程、收藏和足迹</h3><p>导出不包含 Kimi 密钥。明文备份请勿外传。</p><div class="grid08"><button class="primary" onclick="shield16.lockTrips()">加密导出</button><button onclick="pickRailBackup()">导入与核对</button></div></article>
+   const d=toolDialog08('备份与轨迹隐私',`<section class="mod12"><article class="tile12"><h3>行程、收藏和足迹</h3><p>新版包含提醒、候补与手动核实记录，不含 Kimi 密钥。需要旧版文件请前往「我的」底部的本地备份。</p><div class="grid08"><button class="primary" onclick="backupA11.save()">新版加密导出</button><button onclick="pickRailBackup()">导入与核对</button></div></article>
    <button class="wide" onclick="backup18.open()">日记、语音和旅行工作台加密备份 ›</button><label class="prefToggle09">分类及摄影备份也使用口令<input type="checkbox" ${protect()?'checked':''}></label><div class="grid08"><button onclick="openVault15()">分类备份</button><button onclick="openArchive13()">摄影和收藏</button></div>
    <article class="tile12"><h3>已保存 GPS 轨迹</h3><p>按记录开始时间计算。仅在启动时清理本机旧轨迹，已删除的坐标无法恢复。请先单独备份所需轨迹。</p>
     <label>自动清理<select>${[0,7,30,90,365].map(n=>'<option value="'+n+'" '+(n===days()?'selected':'')+'>'+(n?'仅保留 '+n+' 天':'关闭 · 全部保留')+'</option>').join('')}</select></label>

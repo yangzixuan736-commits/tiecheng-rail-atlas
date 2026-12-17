@@ -1,0 +1,65 @@
+name: Android debug checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: Offline timetable and fleet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Pinned timetable
+        run: node tools/national10/test.cjs
+      - name: Fleet catalogue
+        run: node tools/test-fleet.cjs
+      - name: Detect a missing train in an isolated copy
+        run: node tools/test-damaged-data.cjs
+
+  debug:
+    name: Assemble and inspect debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        id: java
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare SDK and verified Gradle distribution
+        id: tools
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;34.0.0"
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' \
+            https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
+          echo "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  gradle.zip" | sha256sum -c -
+          unzip -q gradle.zip
+          echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
+          sdk=$(cat "$ANDROID_HOME"/{platform-tools,platforms/android-35,build-tools/34.0.0}/source.properties | sha256sum | cut -d' ' -f1)
+          echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+      - name: Cache resolved modules only
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: android-${{ runner.os }}-${{ runner.arch }}-${{ steps.java.outputs.version }}-${{ steps.tools.outputs.sdk }}-${{ hashFiles('.github/workflows/android-debug.yml', '**/*.gradle*', '**/gradle.properties', '**/*.toml', '**/*.lockfile', '**/verification-metadata.xml') }}
+      - name: Resolve dependencies and assemble locally
+        run: gradle --no-daemon --console=plain :app:assembleDebug
+      - name: Verify manifest, DEX and bundled WebView assets
+        run: python3 tools/check-debug-apk.py

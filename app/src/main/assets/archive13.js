@@ -21,7 +21,7 @@ const archive13=(()=>{
   const o=volume();
   if(types.includes('models')){o.favorites=collection08();o.stamps=read(keys[1]);}
   if(types.includes('map')||types.includes('medals')){
-   o.trips=record.filter(t=>t.footprint).map(ride);
+   o.trips=confirmedRides09().map(ride);
    for(const [i,k] of ['routes','lines'].entries()){
     const saved=new Map(read(keys[i+2]));
     o.trips.forEach((t,n)=>{const v=saved.get(link(t,i));if(v)o[k].push([n,text(v)]);});
@@ -90,7 +90,7 @@ const archive13=(()=>{
    for(const [i,k] of ['routes','lines'].entries()){
     const bind=new Map(read(keys[i+2]));
     for(const [n,name] of o[k]){
-     const orig=o.trips[n],dest=plan.trips.find(t=>backupTripKey(t)===backupTripKey(orig));
+     const orig=o.trips[n],dest=plan.trips[plan.targets[n]];
      if(!dest?.footprint||dest.footprint.from!==orig.footprint.from||dest.footprint.to!==orig.footprint.to)continue;
      const id=link(dest,i);if(!bind.has(id))bind.set(id,name);
     }
@@ -109,7 +109,7 @@ const archive13=(()=>{
      writing=true;keys.forEach((k,i)=>localStorage.setItem(k,JSON.stringify(data[i])));
      commitBackupMerge(plan);committed=true;record=plan.trips;favoriteRoutes=plan.favorites;
      rememberRailWrite('trips',record);rememberRailWrite('favorites',favoriteRoutes);reconcileReminders(record);
-     closeRailDialog(d);render();msg('已合并至本机');
+     closeRailDialog(d);ridesChanged09();render();msg('已合并至本机');
     }catch{
      if(!committed){
       if(writing)keys.forEach((k,i)=>{try{restoreBackupValue(k,before[i]);}catch{}});

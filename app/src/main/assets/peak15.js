@@ -43,6 +43,8 @@ const peak15=(()=>{
  }
  function summary(mine){
   const s=journalFacts08('',record.filter(t=>trips13.status(t)!=='已取消'));
+  if(!s.rides&&!mine)return '<section class="firstFoot07"><div>'+railIcon('atlas')+'<h3>点亮第一段足迹</h3></div>'+
+    '<p>乘车后到「我的」打开乘车卡，点「我已乘坐 · 登记足迹」。</p><div><button onclick="selectTab(\'trips\')">我的行程</button><button onclick="openExplore15()">探索地图 ›</button></div></section>';
   const dist=s.withKm?journalNum08(s.km):s.rides?'—':'0';
   return `<section class="railWorld15 ${mine?'mine15':''}">
    <button class="openWorld15" onclick="openExplore15()" aria-label="查看我的铁路探索地图">
@@ -51,12 +53,12 @@ const peak15=(()=>{
     <h2>${mine?'我的铁程':'我的铁路足迹'} ${railIcon('angle')}</h2>
     <div><b>${dist}</b> km <i></i> <b>${s.cities.size}</b> 城市 <i></i> <b>${s.models.size}</b> 车型</div>
     <p>${s.rides?'已记录 '+s.rides+' 段 · 里程含估算':'乘车后确认足迹，点亮沿途车站'}</p></div>
-   </button>${mine?'':`<div class="mutebar15"><button onclick="medal15.open()">我的勋章</button><button onclick="openReplay16()">旅行回放</button><button onclick="openGapAI14(question)">补线旅行</button></div>`}
+   </button>
    </section>`;
  }
  function home(){
-  return `${summary(false)}<div class="miniHub15"><button onclick="openBuy14()">购票日历</button><button onclick="openWait15()">候补决策</button><button onclick="openTransfer13()">换乘计时</button></div>
-   ${!preferences09.learn15&&!preferences09.slots.includes(40)?'<button class="wide" onclick="center13()">全部服务 ›</button>':''}`;
+  return `${summary(false)}<details class="extra07"><summary>购票、换乘计时与收藏</summary><div class="miniHub15"><button onclick="openBuy14()">购票日历</button><button onclick="openWait15()">候补决策</button><button onclick="openTransfer13()">换乘计时</button></div>
+   <div class="miniHub15"><button onclick="medal15.open()">我的勋章</button><button onclick="openReplay16()">旅行回放</button><button onclick="openGapAI14(question)">补线旅行</button></div></details>`;
  }
  function my(){
    return `<div class="profile15">${summary(true)}
@@ -64,16 +66,18 @@ const peak15=(()=>{
    <div class="grid08"><button onclick="planner18.open()">旅行工作台</button><button onclick="planner18.claims()">报销管理</button><button onclick="openBatch16()">联程导入</button><button onclick="openReplay16()">旅行回放</button></div><div class="myBar15"><button onclick="openVault15()">分类备份</button><button onclick="openPrivacy15()">隐私与锁</button><button onclick="center13()">全部服务</button></div>
    <div class="myTitle15"><h2>我的行程</h2><button onclick="openVision08('ticket')">${railIcon('ticket')} 导入车票</button></div>
    ${record.length?daybookTrips():'<section class="tile12"><p>保存行程后，在这里查看乘车卡、接驳和提醒。</p><button class="wide primary" onclick="selectTab(\'plan\')">规划第一次出行</button></section>'}
-   <details class="legacy13"><summary>收藏、设备和个人工具</summary>${personalTools08()}</details>${backupControls()}</div>`;
+   <details class="legacy13"><summary>收藏、设备和个人工具</summary>${personalTools08()}</details>${cloudB01.entry()}${backupControls()}</div>`;
  }
  function connection(){
-   if(document.hidden||page!=='plan')return;
+   if(document.hidden)return;
+  if(page==='ai'){light18.mode();return;}
+  if(page!=='plan')return;
    const node=document.querySelector('.homeScreen');if(!node)return;
    let online=navigator.onLine!==false;
    try{if(window.RailAndroid?.online15)online=RailAndroid.online15();}catch{}
    const old=node.querySelector('.offline15');
    if(online){old?.remove();return;}
-   if(!old)node.querySelector('#todayTrip')?.insertAdjacentHTML('beforebegin','<button class="offline15" onclick="openKit13()">当前离线 · 正在使用本机资料　查看旅行包 ›</button>');
+   if(!old)node.querySelector('#todayTrip')?.insertAdjacentHTML('beforebegin','<button class="offline15" onclick="openKit13()">离线 · 使用本机资料　查看旅行包 ›</button>');
  }
  function fit(input){
    if(!input?.matches?.('.stationField input'))return;

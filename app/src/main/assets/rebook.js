@@ -101,6 +101,7 @@ function replacementRecord(t,q) {
     throw Error('请核对新票的出发日期和不同的起终站。');
   const fresh={...t,day:q.day,from:q.from.trim(),to:q.to.trim(),card:{}};
   delete fresh.serviceDate;
+  delete fresh.go11;
   if (q.manual) {
     const train=q.train.trim().toUpperCase();
     if (!/^[A-Z0-9]{1,12}$/.test(train)||!/[0-9]/.test(train)) throw Error('请输入新票上的有效车次。');
@@ -155,6 +156,10 @@ function rebookChanges(old,fresh,{previous,next}) {
   if(typeof reliable17==='object'&&reliable17.lateRow(old))rows.push(['追加提醒','按核对晚点估算','取消，按新票重新核对']);
   if(previous) rows.push(['上一段换乘',rebookInterval(previous,old),rebookInterval(previous,fresh)]);
   if(next) rows.push(['下一段换乘',rebookInterval(old,next),rebookInterval(fresh,next)]);
+  if(typeof stewardA11==='object'){
+    const proposed=record.map(t=>t.id===old.id?fresh:t);
+    rows.push(...stewardA11.impacts(proposed).filter(([label])=>!/^(发车|到站|预计到站) ·/.test(label)));
+  }
   if(old.footprint) rows.push(['已登记足迹',old.footprint.from+' → '+old.footprint.to,'保留实际乘坐记录，可在乘车卡中移除']);
   return rows;
 }

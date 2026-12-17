@@ -75,17 +75,18 @@ function transferSummary(prev,next) {
   if(sameSeatLeg16(prev,next,mins))return {sameSeatLeg:true,kind:'同车分段',interval:'计划停站 '+mins+' 分钟',mins,stations:prev.to};
   const reserve=typeof reliable17==='object'?reliable17.reserve(kind==='同站换乘',prev,next):kind==='同站换乘'?20:90;
   const late=typeof reliable17==='object'&&prev.id?reliable17.info(prev,a).late:0;
-  return {kind,interval,mins,reserve,late,stations:from===to?prev.to:prev.to+' → '+next.from};
+  const missingTravel=kind!=='同站换乘'&&!(prev.id&&next.id&&typeof reliable17==='object'&&reliable17.savedPair(prev,next));
+  return {kind,interval,mins,reserve,late,missingTravel,stations:from===to?prev.to:prev.to+' → '+next.from};
 }
 function transferRisk08(gap) {
   if(gap.sameSeatLeg)return ['check','请核实是否同一列车，按下一段车票核对座位。'];
   if(gap.mins===null)return ['unknown','请补齐两段时刻后评估'];
   if(gap.mins<=0)return ['danger','无法按所填时刻衔接，请更换车次'];
   const same=gap.kind==='同站换乘';
-  if(!same&&gap.kind!=='同城跨站换乘')return ['check','请先核实两站间交通和进站时间'];
+  if(gap.missingTravel)return ['unknown','待补跨站交通、出站及进站安检用时，请另核实停检。'];
   const reserve=gap.reserve??(typeof copilot16==='object'?copilot16.reserve(same):same?20:90),diff=gap.mins-reserve-(gap.late||0);
   const check=same?'核对换乘通道及停检时间':'请另查交通耗时和二次安检';
-  return [diff<0?'danger':'check',(gap.late?'计入晚点 '+gap.late+' 分钟，':'')+(diff<0?'预留不足 '+(-diff)+' 分钟':diff===0?'已无余量':'余量 '+diff+' 分钟')+
+  return [diff<0?'danger':'check','计划试算 · '+(gap.late?'计入晚点 '+gap.late+' 分钟，':'')+(diff<0?'预留不足 '+(-diff)+' 分钟':diff===0?'已无余量':'余量 '+diff+' 分钟')+
     '。按 '+reserve+' 分钟预留（含停检），'+check+'。'];
 }
 function connectionTimeline(legs) {
@@ -116,10 +117,28 @@ function connectionsPanel() {
       ${connectionTimeline(legs)}<div class="actions"><button onclick="openConnectionEditor(${id})">编辑联程</button><button onclick="openShareCard(${id},true)">分享联程卡</button></div></article>`).join('')}</section>`;
 }
 function railDialog(id) {
-  document.getElementById(id)?.remove();
+  const previous=document.getElementById(id);
+  // A popup may be replaced while its opener (for example the editable board)
+  // is redrawn. Never transfer focus out of a newer, still open modal.
+  const trigger=previous?.railOpener||document.activeElement;
+  const owner=trigger?.closest?.('dialog');
+  const action=trigger?.getAttribute?.('onclick');
+  const identity=trigger?.id;
+  previous?.remove();
   const d=document.createElement('dialog');
+  d.railOpener=trigger;
   d.id=id;d.className='connDialog';document.body.appendChild(d);
-  d.addEventListener('close',()=>d.remove(),{once:true});
+  d.addEventListener('close',()=>{
+    d.remove();
+    const current=document.activeElement;
+    if(current&&current!==document.body&&current.isConnected)return;
+    const modal=Array.from(document.querySelectorAll('dialog[open]')).at(-1)||null;
+    if(modal!==owner)return;
+    const scope=owner||document;
+    const target=trigger?.isConnected?trigger:identity?document.getElementById(identity):
+      action&&Array.from(scope.querySelectorAll('button[onclick]')).find(el=>el.getAttribute('onclick')===action);
+    if(target?.getClientRects?.().length)target.focus({preventScroll:true});
+  },{once:true});
   return d;
 }
 function showRailDialog(d) {
@@ -182,11 +201,13 @@ function disbandConnection() {
   if (!writeConnection(connectionDraft.id,'',[])) return;
   closeRailDialog(document.getElementById('connectionEditor'));render();msg('已解除组合，各段行程仍可查看');
 }
-function shareLegLines(t,includeSeat) {
-  const c=daybookDefaults(t);
-  const lines=[(t.day||'日期待确认')+'　'+(t.train||'车次待确认'),
-    t.from+' → '+t.to,
-    c.arr?'到达　'+(c.arrDay===t.day?'':c.arrDay+'　')+c.arr:'到达时间待确认'];
+function shareLegLines(t,includeSeat=false,includeDate=false) {
+const c=daybookDefaults(t);
+const station=s=>(stationIndex.has(stationName(s))||national10.data.stops.some(v=>v[1]===stationName(s)))?s:'站名待确认';
+const code=/^[A-Za-z]?\d{1,5}(?:\/[A-Za-z]?\d{1,5})?$/.test(t.train)?t.train:'车次待确认';
+const lines=[(includeDate?(t.day||'日期待确认')+'　':'')+code,
+station(t.from)+' → '+station(t.to),
+c.arr?'到达　'+(!c.arrDay||c.arrDay===t.day?'':includeDate?c.arrDay+'　':'跨日　')+c.arr:'到达时间待确认'];
   if (includeSeat) {
     const seat=[c.carriage && '车厢 '+c.carriage,c.seat && '座位 '+c.seat].filter(Boolean);
     if (seat.length) lines.push(seat.join('　'));
@@ -202,42 +223,34 @@ function openShareCard(id,group=false) {
   d.setAttribute('aria-label','行程分享预览');
   d.innerHTML=`<div class="row"><h2>分享行程卡</h2><button onclick="closeRailDialog(this.closest('dialog'))">关闭</button></div>
     <div class="sharePaper" aria-live="polite"></div>
-    <label class="connSeat"><input type="checkbox">本次包含车厢及座位</label>
-    <div class="shareActions"><button class="primary" data-action="share">分享行程卡</button><button data-action="copy">复制文字</button>
-    ${window.RailAndroid?.shareCardImage?'<button data-action="text">分享文字</button>':'<button data-action="image">'+(window.RailAndroid?'查看图片':'保存 PNG 图片')+'</button>'}</div><div class="shareImage"></div>`;
-  const checkbox=d.querySelector('input'), paper=d.querySelector('.sharePaper'), imageBox=d.querySelector('.shareImage');
+<label class="connSeat"><input type="checkbox" data-seat>本次包含车厢及座位</label>
+<label class="connSeat"><input type="checkbox" data-date>本次包含具体乘车日期</label>
+<div class="shareActions"><button class="primary" data-action="image">预览图片</button><button data-action="copy">复制文字</button>
+${window.RailAndroid?.shareCard||navigator.share?'<button data-action="text">分享文字</button>':''}</div>`;
+const checkbox=d.querySelector('[data-seat]'),dates=d.querySelector('[data-date]'),paper=d.querySelector('.sharePaper');
+const selected=()=>legs.map(t=>shareLegLines(t,checkbox.checked,dates.checked));
   function repaint() {
-    const content=legs.map(t=>shareLegLines(t,checkbox.checked));
+const content=selected();
     paper.innerHTML='<h3>铁路行程</h3>'+content.map(lines=>'<div>'+lines.map(s=>'<p>'+esc(s)+'</p>').join('')+'</div>').join('');
-    imageBox.textContent='';
   }
-  checkbox.onchange=repaint;
+  checkbox.onchange=dates.onchange=repaint;
   d.querySelector('.shareActions').onclick=async e=>{
     const action=e.target.dataset.action;
     if (!action) return;
-    const sections=legs.map(t=>shareLegLines(t,checkbox.checked));
+const sections=selected();
     const text='铁路行程\n'+sections.map(lines=>lines.join('\n')).join('\n\n');
-    checkbox.checked=false;repaint();
-    try {
-      if (action==='image') {
-        const png=makeSharePng(sections);
-        if (window.RailAndroid?.shareCardImage) {RailAndroid.shareCardImage(png);return;}
-        const img=document.createElement('img');img.src=png;img.alt='本次生成的铁路行程卡';
-        imageBox.appendChild(img);
-        if (!window.RailAndroid) {
-          const link=document.createElement('a');link.href=png;link.download='铁路行程.png';link.textContent='下载行程图片';
-          imageBox.appendChild(link);link.click();
-        }
-        return;
-      }
-      if (action==='share' && window.RailAndroid?.shareCardImage) {
-        try {RailAndroid.shareCardImage(makeSharePng(sections));return;} catch {}
-      }
-      if (action==='share'||action==='text') {
+const sensitive=checkbox.checked||dates.checked;
+checkbox.checked=dates.checked=false;repaint();
+try {
+if(action==='image'){
+publicPreview09(makeSharePng(sections),'铁路行程',sensitive?'本次选择了私人信息，请仔细核对后再发给可信的人。':'含车次、站名与到达时刻，未收录的站名已隐藏。');
+return;
+}
+if(action==='text'){
         if (window.RailAndroid?.shareCard) {RailAndroid.shareCard(text);return;}
         if (navigator.share) {
           try {await navigator.share({text});return;}
-          catch(err) {if (err.name==='AbortError') return;}
+          catch(err) {if (err.name==='AbortError') return;throw err;}
         }
       }
       await copyShareText(text,d);

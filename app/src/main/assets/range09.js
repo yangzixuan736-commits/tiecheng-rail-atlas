@@ -70,9 +70,8 @@ const range09=(()=>{
  }
  function heat(rows,year='',today=offsetDate(0)){
    const nodes=new Map(),tracks=new Map();let total=0;
-   for(const t of rows){
-     const f=t.footprint;
-     if(!f||!t.day||t.day>today||!t.day.startsWith(year))continue;
+for(const t of confirmedRides09(rows,year,today)){
+const f=t.footprint;
      const a=stationName(f.from),b=stationName(f.to);
      if(!a||!b||a===b)continue;
      total++;
@@ -168,7 +167,7 @@ function openRange09(tab='circle'){
  const s={a:R.city(trip.from||'北京南'),b:R.city(trip.to||'上海虹桥'),day:trip.day>=today?trip.day:today,
    start:first,back:new Date(Date.parse(first)+86400000).toISOString().slice(0,10),limit:'',extra:'',hours:'5',year:'',time:4,rank:'fair',mode:'GDC',seat:'0',target:''};
  const runs=withUpdates08(window.RAIL_SERVICES);
- const feed=national10;
+ let feed=national10;
  let choices=[],plot,seq=0,groups=[],size=10;
  const fees=new Map();
  const status=document.createElement('div');
@@ -207,7 +206,7 @@ function openRange09(tab='circle'){
      html+='<div class="feed10"></div>';
    }else if(tab==='build')html='';
    else{
-     const years=[...new Set(record.filter(r=>r.footprint&&r.day<=today).map(r=>r.day.slice(0,4)))].sort().reverse();
+     const years=[...new Set(confirmedRides09().map(r=>r.day.slice(0,4)))].sort().reverse();
      html=options('year','足迹年份',[['','所有年份'],...years.map(y=>[y,y+' 年'])]);
    }
    form.innerHTML=html;
@@ -227,6 +226,7 @@ function openRange09(tab='circle'){
      <small>${esc(l.from)} → ${esc(l.to)} · ${serviceDuration(l.min)}</small>
      <small>${l.day}　${sourceLink(l.url,l.reference?'计划时刻':'12306')}</small></div>
      <button data-route="${i}">带入首页</button></div>
+    <button type="button" class="wide" data-work-range="${i}">加入旅行工作台</button>
      ${l.via?.length?'<details class="via10"><summary>'+(l.plannedStops?'计划':'')+'中停 '+l.via.length+' 站</summary>'+l.via.map(esc).join(' · ')+'</details>':''}
      ${price?'<strong>'+price+'</strong><small>12306 成人票 · '+l.asOf+' 查询</small>':l.asOf?'<small>该席别暂无报价</small>':''}`;
  }
@@ -323,7 +323,7 @@ function openRange09(tab='circle'){
      cards='<article>可改用 G / D / C、增大时长或指定城市联网核对。未匹配不代表没有列车。<div class="raLinks"><button data-add>查单趟车次</button><button data-book>去 12306 ↗</button></div></article>';
      if(!weekend&&day===offsetDate(0))cards='<button data-tomorrow class="wide primary">查看明天 · '+offsetDate(1).slice(5)+'</button>'+cards;
    }
-   if(weekend&&s.back>national10.info.denseLast)explain+=' 返程日资料较少。';
+   if(weekend&&national10.count(s.back)<national10.info.dailyPeak/2)explain+=' 返程日全国始发收录较少。';
    display(title,explain+' '+day+(weekend?' 至 '+s.back:'')+' · 仅同日上下车，已排除过点车次。虚线连接端点。票价随日期浮动，余票以 12306 为准。',cards);
  }
  async function directory10(button){
@@ -363,12 +363,6 @@ function openRange09(tab='circle'){
    });
    note([message,...detail].join(' '));refresh();status.scrollIntoView({block:'nearest'});
  }
- async function change(kind,file){
-   note(kind==='reset'?'正在恢复…':'正在更新全国铁路时刻，完成前仍可使用原版…');
-   const text=await refresh10.update(kind,file);if(!d.open)return;
-   read();render();note(text);
- }
- form.addEventListener('change',e=>{if(e.target.matches('[data-zip10]')&&e.target.files?.[0])change('web',e.target.files[0]);});
  body.oninput=e=>{
    const el=e.target;if(!el.dataset.fee)return;
    fees.set(el.dataset.fee,el.value);
@@ -393,12 +387,11 @@ function openRange09(tab='circle'){
      if(tab==='weekend')tasks.push({day:s.back,from:to,to:a});
      lookup(button,tasks);
    }
-   if('sync10'in k)change('sync');
-   if('reset10'in k)change('reset');
    if('clear10'in k){rail10.clear();note('已清除本机联网查价记录。');refresh();}
    if('tomorrow'in k){s.day=offsetDate(1);render();d.scrollTop=0;}
    if('book'in k)booking();
    if('add'in k){closeRailDialog(d);timetableLookup08();}
+   if('workRange'in k)return planner18.fromResults([choices[+k.workRange]],tab==='weekend'?Number(s.seat):0);
    if('route'in k){
      const l=choices[Number(k.route)];if(!l)return;
      trip={from:l.from,to:l.to,day:l.day,train:l.code,serviceDate:l.verified?l.day:'',deadline:''};
@@ -406,10 +399,17 @@ function openRange09(tab='circle'){
    }
  });
  render();
- const initial=seq;refresh10.ready.then(()=>{if(d.open&&initial===seq&&feed!==national10)render();});
- const expire=()=>{if(d.open&&tab==='weekend')refresh();};
- window.addEventListener('fare14expired',expire);
- d.addEventListener('close',()=>window.removeEventListener('fare14expired',expire),{once:true});
+  const switched=()=>{
+    if(!d.open||feed===national10)return;
+    feed=national10;read();render();note('已按当前时刻库重新计算。');
+  };
+  const expire=()=>{if(d.open&&tab==='weekend')refresh();};
+  window.addEventListener('schedule11change',switched);
+  window.addEventListener('fare14expired',expire);
+  d.addEventListener('close',()=>{
+    window.removeEventListener('schedule11change',switched);
+    window.removeEventListener('fare14expired',expire);
+  },{once:true});
  if(window.ResizeObserver){
    const resize=new ResizeObserver(draw);resize.observe(d);
    d.addEventListener('close',()=>resize.disconnect(),{once:true});

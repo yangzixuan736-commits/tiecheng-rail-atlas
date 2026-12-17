@@ -40,6 +40,25 @@
 .w18 .w18check input{width:22px;min-height:22px;accent-color:var(--accent);margin:0 8px 0 0}
 .w18 .w18calendar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .w18 .w18calendar button{font-size:12px;white-space:pre-line;padding:8px 1px;font-weight:550}
+.w18 .w18ride{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.w18 .w18ride strong{font-size:16px;font-variant-numeric:tabular-nums}
+.w18 .w18link{padding:6px 10px 6px 12px;border-inline-start:2px solid var(--accent);font-size:13px;line-height:1.6}
+.w18 .w18link.w18alert{border-color:currentColor}
+.w18 .w18link.w18alert small{color:inherit}
+.w18 .w18compare{gap:5px}
+#w18swap .w18{gap:9px}
+#w18swap .w18hero{padding:12px 14px;gap:4px}
+#w18swap .w18compare{padding:10px 12px;gap:3px}
+#w18swap .w18link{padding:2px 8px}
+.w18 .w18commit{position:sticky;bottom:0;z-index:1;background:var(--surface);border-radius:14px;padding:6px 0}
+.w18 .w18commit [data-err18]:not(:empty){margin:0 6px 8px;color:var(--warning,#fbb449);font-weight:650}
+.w18 [data-err18]{color:var(--warning,#fbb449)}
+.w18 .w18compare+.w18compare{border-color:var(--accent)}
+.w18 .w18compare .w18link{margin-top:4px}
+.w18 .w18entry button:last-child .w18ride{min-width:100%}
+.w18 :is([data-destination],.w18entry) button{min-height:44px}
+.plan10 .workAdd18,.cmpTable .workAdd18{display:block;width:100%;font:inherit;font-size:13px;margin-top:6px;min-height:40px;color:var(--accent);border:1px solid var(--line);background:var(--surface2);border-radius:12px}
+.archive18 [data-compat][hidden]{display:none}
 @media(max-width:400px){
  .w18 .w18pair:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
  .w18 :is(input,textarea,select){font-size:14px;padding-inline:5px}

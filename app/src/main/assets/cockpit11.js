@@ -102,14 +102,21 @@ function quickLaunch11(){
  <div class="panelGrid11">${[['swap','智能换乘',"openPlanner11('one')"],['date','票价日历',"openPlanner11('calendar')"],['station','接站模式','openPickup11()'],['time','出门时间','openLeave11()'],['globe','运行沙盘','openReplay11()'],['atlas','工程档案',"openRange09('build')"],['window','纵断面','openProfile11()'],['book','铁路护照','passport11.open()']].map(x=>quick08(...x)).join('')}</div></section>`;
 }
 function upcoming11(){
- if(!record.length)return '';
- const next=record.filter(t=>t.day>offsetDate(0)&&!(typeof trips13==='object'&&trips13.closed(t))).map(t=>({t,c:daybookDefaults(t)}))
- .filter(r=>serviceMinutes(r.c.dep)!=null).sort((a,b)=>(a.t.day+a.c.dep).localeCompare(b.t.day+b.c.dep))[0];
- if(!next)return '';
- const {t,c}=next;
- return `<button class="upcoming11" data-upcoming="${Number(t.id)}" onclick="openHomeCard(${Number(t.id)})">
-   <span>下一段旅程　${esc(t.train||'待选')}<small>${esc(t.day)}</small></span>
-   <b>${esc(t.from)}　${esc(c.dep)}</b>${c.carriage||c.seat?'<small>'+esc([c.carriage,c.seat].filter(Boolean).join(' · '))+'</small>':''}<span>→ ${esc(t.to)}<strong>${countdown09(t,c)}</strong></span></button>`;
+ const today=offsetDate(0),now=railCalendar().toISOString().slice(0,16);
+ const next=record.filter(t=>t.day>today&&!trips13.closed(t)).map(t=>({t,c:daybookDefaults(t)}))
+   .sort((a,b)=>(a.t.day+(a.c.dep||'99')).localeCompare(b.t.day+(b.c.dep||'99')))[0];
+ const plan=planner18.nextRail(now);
+ const usePlan=plan&&(!next||plan.start<next.t.day+'T'+(next.c.dep||'00:00'));
+ if(!usePlan&&!next)return '';
+ const {t,c}=next||{},date=usePlan?plan.start.slice(0,10):t.day,dep=usePlan?plan.start.slice(11):c.dep;
+ const from=usePlan?plan.from:t.from,to=usePlan?plan.to:t.to,train=usePlan?plan.title:t.train;
+ const actions=usePlan?'<button data-work07 onclick="planner18.open()">查看工作台计划 ›</button>':
+   '<button data-upcoming="'+Number(t.id)+'" onclick="openHomeCard('+Number(t.id)+')">打开乘车卡 ›</button>'+
+   '<button onclick="openKit13('+Number(t.id)+')">出行检查 ›</button>';
+ return '<article class="nextRide07" aria-label="下一段旅程"><div><b>'+esc(train||'车次待选')+'</b><span>'+
+   esc(date)+(date===offsetDate(1)?' 明天':'')+'</span></div><div><strong>'+esc(displayStation(from))+'</strong><strong>'+
+   esc(dep||'时刻待填')+'</strong></div><p>开往 '+esc(displayStation(to))+' · '+(usePlan?'工作台计划，未核票':esc(trips13.status(t)))+
+   '</p><footer>'+actions+'</footer></article>';
 }
 function setMode11(){
  const b=document.body;

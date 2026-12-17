@@ -1,7 +1,7 @@
 const panels13=(()=>{
  const names=['发车倒计时','今日行程','铁路足迹','每日列车','常用路线'];
  function map(rows){
-  const paths=rows.filter(t=>t.footprint).slice(-60).map(t=>storedTrack(t)).filter(x=>x.length>1).map(x=>x.filter((p,i)=>i===x.length-1||!(i%Math.ceil(x.length/80))));
+  const paths=confirmedRides09(rows).slice(-60).map(t=>storedTrack(t)).filter(x=>x.length>1).map(x=>x.filter((p,i)=>i===x.length-1||!(i%Math.ceil(x.length/80))));
   const all=paths.flat();if(!all.length)return [];
   const x=all.map(p=>p[0]),y=all.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);
   const z=Math.min(428/Math.max(b-a,.0001),244/Math.max(d-c,.0001)/1.2);

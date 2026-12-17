@@ -87,7 +87,7 @@ const sun12=(()=>{
    return {...overall,label:verdict(overall),samples,intervals,marks:marks.filter(v=>isFinite(v.dist)).sort((a,b)=>a.minute-b.minute)};
  }
  function stamp(t,c){return JSON.stringify([t.day,t.train,t.from,t.to,c.dep,c.arrDay,c.arr]);}
- function alertRows(rows){
+ function alertRows(rows,preview=false){
    const saved=pref09('tc-view12',{}),keep={},output=[];
    for(const t of rows){
      const v=saved[t.id];if(!v||v.stamp!==stamp(t,daybookDefaults(t))||v.version!==national10.info.version||!Number.isInteger(v.at)||v.at<0||v.at>7200||typeof v.label!=='string'||v.label.length>24)continue;
@@ -95,7 +95,7 @@ const sun12=(()=>{
      if(Date.parse(day+'T'+dep+':00+08:00')<=Date.now())continue;
      keep[t.id]=v;output.push({id:'s'+t.id,day,dep,from:v.label,lead:5,train:t.train||''});
    }
-   if(Object.keys(saved).length!==Object.keys(keep).length)try{localStorage.setItem('tc-view12',JSON.stringify(keep));}catch{}
+   if(!preview&&Object.keys(saved).length!==Object.keys(keep).length)try{localStorage.setItem('tc-view12',JSON.stringify(keep));}catch{}
    return output;
  }
  function open(id){

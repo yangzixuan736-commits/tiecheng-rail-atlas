@@ -20,6 +20,7 @@ const travel18=(()=>{
  const extra=()=>{const v=pref09('tc-luggage18',null);return v?.on===true&&min(v.extra,1,60)?v.extra:0;};
  const goKey=t=>JSON.stringify([t.day,t.train,t.from,t.to,daybookDefaults(t).dep]);
  function prune(rows){
+   if(typeof transfer14==='object')transfer14.prune(rows);
    const old=pref09('tc-go18',null);
    if(!old||typeof old!=='object')return;
    const next=Object.fromEntries(rows.filter(t=>old[t.id]?.key===goKey(t)).map(t=>[t.id,old[t.id]]));
@@ -34,15 +35,59 @@ const travel18=(()=>{
    const cut=(dep-at)/M;
    return min(cut,1,240)&&min(cut+walk,1)?{gate,at,walk,cut,minutes:cut+walk}:null;
  }
- // Late values are absolute relative to the plan, never cumulative. Always
- // compare against now if the arrival has already passed.
- function margin(plan,dep,delay,reserve,now=Date.now()){
-   if(!finite(plan)||!finite(dep)||!min(delay)||!min(reserve,1))return null;
-   const eta=plan+delay*M,deadline=dep-reserve*M;
-   return {eta,deadline,slack:Math.floor((deadline-Math.max(now,eta))/M),cap:(deadline-plan)/M};
+ // Trial passes the scheduled arrival as "now". A confirmed alighting
+ // timestamp supersedes ETA. Elapsed time alone never confirms gate arrival.
+ function margin(plan,dep,delay,reserve,now=Date.now(),options={}){
+   if(![plan,dep,now].every(finite)||dep<=plan||!min(delay)||(!options.missing&&!min(reserve,1)))return null;
+   const {detail:x,progress:p={}}=options,marks=p.marks||[];
+   const eta=plan+delay*M,at=x?.at,started=!!(marks.length||p.step),gate=marks.length===3;
+   const deadline=options.missing?null:x?at-x.walk*M:dep-reserve*M;
+   const result={eta,deadline,at,started,gate,done:!!p.done,slack:null,left:null,ready:null};
+   if(result.done||options.missing||started&&!x)return result;
+   let base=Math.max(now,eta);
+   if(started){
+     const rest=p.rest;
+     const finish=rest?rest.at+rest.minutes*M:marks[0]+x.walk*M;
+     if(!gate&&(!finite(finish)||finish<=now)){
+       result.expired=true;
+       if(now>=at)result.slack=Math.floor((at-now)/M);
+       return result;
+     }
+     base=gate?now:finish;
+     result.left=gate?0:Math.ceil((finish-now)/M);
+     result.ready=base+x.cut*M;
+   }else{
+     result.left=x?.walk??null;
+     result.ready=base+reserve*M;
+   }
+   result.slack=Math.floor((dep-result.ready)/M);
+   return result;
  }
- // Manual mode does not create, change or link tickets. It also works with an
- // empty trip list so a connection can be evaluated before buying either leg.
+ function savedDetail(a,b){
+   const pair=reliable17.savedPair(a,b);
+   const detail=pair&&split(reliable17.info(b).depart,pair.gate,pair.walk);
+   return detail&&detail.minutes===pair.minutes?detail:null;
+ }
+ function live(a,b,gap=transferSummary(a,b)){
+   const inf=reliable17.info(a),depart=reliable17.info(b).depart;
+   return margin(inf.plan,depart,inf.late,gap.reserve,Date.now(),{
+     detail:savedDetail(a,b),progress:transfer14.progress(a,b),missing:gap.missingTravel
+   });
+ }
+ const level=n=>n<0?'预留不足':n===0?'已无余量':'换乘余量';
+ function summary(m,gap){
+   if(m?.done)return '已通过检票，请核对站台';
+   if(gap.missingTravel)return '请补齐跨站交通与到闸用时';
+   if(!m)return '请核对到发日期与时刻';
+   if(m.expired&&!finite(m.slack))return '请更新剩余到闸时间';
+   if(!finite(m.slack))return '请核实停检时刻和剩余路程';
+   const heading=finite(m.at)&&Date.now()>=m.at?(Date.now()===m.at?'已到停检':'已过停检'):level(m.slack);
+   return heading+' '+m.slack+' 分钟'+(finite(m.at)?' · 停检 '+short(m.at):' · 按总预留估算，停检待核实');
+ }
+ function source(inf){
+   return inf.mark?'手动登记 · '+['12306 正晚点','车站公告','列车工作人员'][inf.mark.source]:
+     inf.stale?'记录已过期，按计划':'按计划';
+ }
  function trial(d,t){
    const q=s=>d.querySelector(s),body=q('.r17body');
    const card=t?daybookDefaults(t):{},day=card.arrDay||offsetDate(0);
@@ -52,21 +97,30 @@ const travel18=(()=>{
      tile('<b>手动试算 · 北京时间</b>'+
       row(field('arrDay','前车到达日',day,'date'),field('arr','计划到达',card.arr||'','time'))+
       row(field('depDay','后车发车日',day,'date'),field('dep','计划发车','','time'))+
-      row(field('walk','到闸口用时（分）','', 'number',1),field('gate','停止检票','','time'))+
-      field('late','试算累计晚点（分）',t?reliable17.info(t).late:0)+
+      row(field('walk','到闸总用时（分）','', 'number',1),field('gate','核实停检时刻','','time'))+
+      hint('用时应含行李、步行、跨站交通和安检。停检按本次车站通知单独填写，跨午夜会标出停检日期。')+
+      field('late','累计晚点（分）',t?reliable17.info(t).late:0)+
       '<div class="t18chips">'+[0,5,10,20].map(v=>'<button data-try="'+v+'">'+(v?v+' 分':'准点')+'</button>').join('')+'</div>'+
-      hint('到闸口用时包含行李、步行、跨站交通与安检。停检按现场核对的时刻单独计入。')+
       row(btn('example','载入示例'),btn('add','添加车票',true)))+
-      hint('试算只比较填写的时刻，未扣除当前已流逝的时间。保存两段车票后自动启用倒计时和分步引导。');
+      hint('试算以预计到达为起点，不扣当前已过去的时间，不会改动乘车卡。实际停检与通道开放以车站为准。');
    let example=false;
    function update(){
      const arr=epoch(input('arrDay').value,input('arr').value),dep=epoch(input('depDay').value,input('dep').value);
      const x=split(dep,input('gate').value,input('walk').valueAsNumber);
-     const m=x&&margin(arr,dep,input('late').valueAsNumber,x.minutes,arr);
-     q('[data-result]').innerHTML=hero((example?'示例 · ':'')+(m?m.slack>0?'预留后还剩':m.slack===0?'刚好用完预留':'预留不足':'换乘余量'),
-       m?m.slack+' 分钟':'待填时刻',m?'预计到站 '+short(m.eta)+' · 停检 '+short(x.at)+' · 合计预留 '+x.minutes+' 分钟':'请填写到发时刻、用时和发车前 1 至 240 分钟的实际停检时刻。');
+     const late=input('late').valueAsNumber,m=x&&margin(arr,dep,late,x.minutes,arr);
+     const conflict=finite(arr)&&finite(dep)&&dep<=arr;
+     const message=conflict?'后车发车必须晚于前车计划到达，请核对日期。':
+       !min(late)?'累计晚点请填写 0 至 1440 的整数分钟。':
+       '请填写两段日期和时刻、到闸总用时及单独核实的停检时刻。停检需在发车前 1 至 240 分钟内。';
+     const title=(example?'示例':'手动试算')+' · '+(m?level(m.slack):'核对输入');
+     q('[data-result]').innerHTML=!m?hero(title,conflict?'日期冲突':'待补信息',message):
+       '<article class="r17head t18hero"><small>'+title+' · 北京时间</small><strong data-warn="'+(m.slack<=0)+'">'+m.slack+' 分钟</strong>'+
+       item('预计到达',stamp(m.eta))+item('最迟开始换乘',stamp(m.deadline))+item('停止检票',stamp(x.at))+
+       hint('累计晚点 '+late+' 分 · 到闸 '+x.walk+' 分 · 提前停检 '+x.cut+' 分。'+
+         (example?'仅作演示。':'按表单输入估算。')+(m.slack<=0?'请核对现场安排或备用车次。':''))+'</article>';
    }
-   body.oninput=update;body.onclick=e=>{
+   body.oninput=e=>{if(e.target.name!=='late')example=false;update();};
+   body.onclick=e=>{
      const b=e.target.closest('button');if(!b)return;
      if(b.dataset.go==='add')return openBatch16();
      if(b.dataset.go==='example'){
@@ -81,30 +135,42 @@ const travel18=(()=>{
  function mount(d,a,b,step,total,redraw){
    const q=s=>d.querySelector(s),gap=transferSummary(a,b),same=gap.kind==='同站换乘';
    const {depart}=reliable17.info(b),saved=reliable17.savedPair(a,b);
-   const detail=saved&&split(depart,saved.gate,saved.walk);
-   const known=detail?.minutes===saved?.minutes&&detail;
+   const known=savedDetail(a,b),progress=transfer14.progress(a,b);
+   const arrival=daybookDefaults(a),nextCard=daybookDefaults(b);
    const shell=q('.r17body'),bar=q('.r17head'),legacy=q('.tile12');
    shell.classList.add('t18');
    const large=pref09('tc-stepview18','large')!=='steps';
    bar.outerHTML='<div class="t18tabs"><button data-large>大字倒计时</button><button data-guide>分步引导</button></div>'+
     '<article class="r17head t18hero"><small>'+text(gap.stations+' · '+gap.kind+' · '+b.train)+'</small><b data-title></b><strong data-room></strong><small data-limit></small>'+
-    '<div class="t18line"><span>距发车</span><b data-counter></b></div><small data-note></small></article>';
+    '<div class="t18clocks"><div data-stop><span>距停检</span><b></b></div><div><span>距发车</span><b data-counter></b></div></div><small data-note></small></article>';
    const guide=q('.r17steps');
    if(step)guide.append(q('[data-act=back]'));
    q('.t18hero').after(guide);
+   if(step&&step<total-1){
+     guide.insertAdjacentHTML('beforebegin','<div class="t18adjust">'+field('left18','剩余到闸用时（分）','','number',1)+
+       '<button data-adjust>校正剩余时间</button><small role="status"></small></div>');
+     q('[data-adjust]').onclick=()=>{
+       if(!transfer14.adjust(a,b,input('left18').valueAsNumber,d)){
+         q('.t18adjust small').textContent='请填 1 至 1440 的整数分钟，并确认本机可保存。';return;
+       }
+       redraw();
+     };
+   }
    legacy.outerHTML='<article class="tile12">'+
      '<div class="t18tabs"><button data-whole>总预留</button><button data-split>已知停检时刻</button></div>'+
-     '<div data-total>'+field('reserve','换乘预留 · 已含停检（分）',gap.reserve,'number',1)+hint('含下车、步行、安检、跨站交通及停检。默认 '+copilot16.reserve(same)+' 分钟'+(extra()?'，含行李余量 '+extra()+' 分钟':'')+'。')+'</div>'+
+     '<div data-total>'+field('reserve','换乘总预留 · 含停检（分）',gap.missingTravel?'':gap.reserve,'number',1)+
+       hint(same?'个人偏好 '+copilot16.reserve(true)+' 分钟'+(extra()?'，含行李余量 '+extra()+' 分钟':'')+'。总预留不推算停检时刻。':'跨站需自行填写出站、交通、进站安检、步行及停检合计时间。')+'</div>'+
      '<div data-detail>'+row(field('walk',same?'到闸口用时（分）':'跨站至闸口（分）',known?known.walk:'','number',1),field('gate','停止检票时刻',known?known.gate:'','time'))+
-     hint('按现场核对的时间填写。用时请含行李、出站、安检与步行，系统单独计入停检。')+'</div>'+
+     hint('到闸用时含行李、步行、跨站交通和安检。按车站公告核对停检，跨日会标明日期。')+'</div>'+
      '<div data-math></div>'+row('<button class="primary" data-act="save">保存本次预留</button>','<button data-act="reset">恢复偏好</button>')+
      '<div data-message role="status"></div></article>';
    // An at-a-glance trial shows preset delays beside the live margin.
    q('.t18hero').insertAdjacentHTML('afterend','<div class="t18chips" data-quick>'+[0,5,10,20].map(v=>'<button data-late="'+v+'">'+(v?'晚 '+v+' 分':'准点')+'</button>').join('')+'</div>');
    q('[data-message]').closest('article').insertAdjacentHTML('afterend',tile(
       field('delay18','试算累计晚点（分）',reliable17.info(a).late)+
-      hint('试算按计划到站起算，实际晚点请单独登记。')+row(btn('revert','结束试算'),btn('report','登记实际晚点'))));
-   let advanced=!!known,sim=false;
+      hint('试算累计晚点不修改车票。开始换乘后按实际确认的进度估算。')+row(btn('revert','结束试算'),btn('report','登记实际晚点'))+btn('manual','另做手动试算')));
+   q('[data-go=manual]').onclick=()=>trial(toolDialog08('手动换乘试算','<section class="mod12 r17"><div class="r17body"></div></section>','trial18'),a);
+   let advanced=!!known||gap.missingTravel,sim=false,preview=false;
    function mode(big){
      q('[data-large]').setAttribute('aria-pressed',String(big));
      q('[data-guide]').setAttribute('aria-pressed',String(!big));
@@ -125,24 +191,50 @@ const travel18=(()=>{
      return {x,r};
    };
    function tick(){
-     const {x,r}=values(),inf=reliable17.info(a);
-     if(!sim&&document.activeElement!==input('delay18'))input('delay18').value=inf.late;
+     if(transfer14.outdated(progress)){
+       redraw();q('[data-message]').textContent='换乘记录已过期或系统时间已变化，请重新核对进度。';return;
+     }
+     const {x,r}=values(),inf=reliable17.info(a),now=Date.now();
+     if(!sim)input('delay18').value=inf.late;
      const delay=input('delay18').valueAsNumber,room=q('[data-room]');
-     const m=margin(inf.plan,depart,delay,r);
-     q('[data-math]').textContent=advanced?(x?'至闸口 '+x.walk+' 分 + 提前停检 '+x.cut+' 分 = 共 '+x.minutes+' 分':'填写 1 分钟以上的用时和发车前 1 至 240 分钟的停检时刻。'):'';
-     q('[data-counter]').textContent=!finite(depart)?'待补':depart<=Date.now()?'已过计划发车':desk14.remain(depart);
-     const done=step===total;
-     q('[data-title]').textContent=done?'步骤已确认':step?'换乘进行中':!m?'待核对':(sim?'试算晚点 '+delay+' 分 · ':'')+(m.slack>0?'预留后还剩':m.slack===0?'没有机动余量':'预留不足');
-     room.textContent=done?'核对站台':step?(x?'停检 '+x.gate:'核对停检') :!m?'请补齐时间':m.slack+' 分钟';
-     room.dataset.warn=String(!done&&(!m||m.slack<5));
-     q('[data-limit]').textContent='发车 '+short(depart)+(x?' · 停检 '+short(x.at):' · 停检待核实');
-     q('[data-note]').textContent=m?(sim?'试算':inf.mark?'手动预计':'计划')+'到站 '+short(m.eta)+(step?' · 以现场广播为准':' · 最迟 '+short(m.deadline)+' 开始换乘'+(m.eta<Date.now()?' · 已按当前时间重算':'')+'。'+(m.cap>=0?'相对计划最多可晚 '+m.cap+' 分钟。':'准点也不足。'))+(same?'':'请核对跨站交通。')+(inf.stale?'晚点记录已过期。':''):'请检查两段时刻、晚点与预留。';
+     const missing=!same&&!min(r,1),done=step===total;
+     const m=margin(inf.plan,depart,delay,r,now,{detail:x,progress,missing});
+     q('[data-math]').textContent=advanced?(x?'至闸口 '+x.walk+' 分 + 提前停检 '+x.cut+' 分 = 共 '+x.minutes+' 分':'填入到闸用时和发车前 1 至 240 分钟内的停检时刻。'):'';
+     q('[data-counter]').textContent=!finite(depart)?'待补':depart<=now?'已过计划发车':desk14.remain(depart);
+     q('[data-stop]').hidden=!x||done;
+     if(x)q('[data-stop] b').textContent=now>x.at?'已过停检':desk14.remain(x.at);
+     const title=done?'步骤已确认':!m?'请核对输入':missing?'待补跨站交通':
+       x&&now>=x.at?(now===x.at?'已到停检 · 已无余量':'已过停检 · 预留不足'):
+       !finite(m.slack)?'换乘进行中':(m.gate?'已到检票口 · ':m.started?'途中 · ':'')+level(m.slack);
+     q('[data-title]').textContent=(sim&&!step?'试算 · ':'')+title;
+     room.textContent=done?'核对站台':!m?'待补信息':missing?'待补用时':finite(m.slack)?m.slack+' 分钟':x?'核对剩余路程':'核对停检';
+     room.dataset.warn=String(!done&&(!finite(m?.slack)||m.slack<5));
+     q('[data-limit]').textContent='发车 '+short(depart)+(done?'':x?' · 停检 '+short(x.at):' · 停检待核实');
+     const basis=sim?'试算晚点 '+delay+' 分':source(inf)+(inf.mark?' · 晚点 '+delay+' 分':'');
+     const lines=['北京时间 · 前车'+(arrival.arrVerified?'时刻表':'乘车卡手填')+' / 后车'+(nextCard.verified?'时刻表':'乘车卡手填')];
+     if(done)lines.unshift('已确认通过检票，请听广播核对站台。');
+     else if(!m)lines.unshift('请核对两段日期、先后顺序、累计晚点和到闸用时。');
+     else{
+       lines.unshift('预计到达 '+short(m.eta)+' · '+basis);
+       if(missing)lines.push('请补齐跨站交通、出站、行李、进站安检及步行时间。');
+       else if(!m.started)lines.unshift('最迟开始换乘 '+short(m.deadline)+(now>m.eta?' · 按当前时间重算':''));
+       else if(m.gate)lines.unshift('已到检票口 · 只计算至停检的时间');
+       else if(!x)lines.push('已下车，请核实停检并填写到闸用时。');
+       else lines.unshift(m.expired?'原估时间已用尽，请补填剩余路程。':'剩余约 '+m.left+' 分钟 · '+(progress.rest?'按手填剩余时间':'按下车时间估算'));
+       if(!missing)lines.push(x?(preview?'手填停检预览':'手填停检')+' · 以现场为准':
+         (preview?'手填预览':saved?'已存总预留':'个人偏好')+' '+r+' 分 · 须另核实停检');
+     }
+     q('[data-note]').textContent=lines.join('\n');
    }
    mode(large);edit(advanced);
    for(const [sel,big] of [['large',true],['guide',false]])q('[data-'+sel+']').onclick=()=>{mode(big);save('tc-stepview18',big?'large':'steps');};
-   q('[data-whole]').onclick=()=>{edit(false);tick();};
-   q('[data-split]').onclick=()=>{edit(true);tick();};
-   for(const n of ['walk','gate','reserve','delay18'])input(n).oninput=()=>{if(n==='delay18')sim=true;else q('[data-message]').textContent='正在预览，保存后同步其他页面。';tick();};
+   q('[data-whole]').onclick=()=>{edit(false);preview=!!known;tick();};
+   q('[data-split]').onclick=()=>{edit(true);preview=!known;tick();};
+   for(const n of ['walk','gate','reserve','delay18'])input(n).oninput=()=>{
+     if(n==='delay18')sim=true;
+     else{preview=true;q('[data-message]').textContent='正在预览，保存后同步其他页面。';}
+     tick();
+   };
    d.querySelectorAll('[data-late]').forEach(el=>el.onclick=()=>{input('delay18').value=el.dataset.late;sim=true;tick();});
    q('[data-go=report]').onclick=()=>{sim=false;openDelay15(a.id);};
    q('[data-go=revert]').onclick=()=>{sim=false;tick();q('.t18hero').scrollIntoView({block:'center'});};
@@ -216,7 +308,11 @@ const travel18=(()=>{
      clean();
      const options=list.map(t=>'<option value="'+Number(t.id)+'" '+(t.id===current?.id?'selected':'')+'>'+text(t.day.slice(5)+' '+t.train+' · '+t.from+' → '+t.to)+'</option>').join('');
      body.innerHTML=(options?'<select aria-label="选择乘车卡" data-card>'+options+'</select>':'')+'<div class="t18body"></div><div role="status"></div>';
-     if(options)q('[data-card]').onchange=e=>{current=choose(e.target.value,list);draw();};
+     if(options)q('[data-card]').onchange=e=>{
+    const selected=active().find(r=>r.id===Number(e.target.value));
+    if(!selected){q('[role=status]').textContent='这张乘车卡已变化，请重新打开。';return;}
+    current=selected;draw();
+   };
      const area=q('.t18body'),note=s=>q('[role=status]').textContent=s;
      const actions={};
      area.onclick=e=>actions[e.target.closest('button')?.dataset.go]?.();
@@ -259,41 +355,110 @@ const travel18=(()=>{
    };
  }
  function open(id){
-   dialog('steward18','智能出发管家',id,({d,q,t,area,input,note,actions})=>{
-     const c=daybookDefaults(t),{depart}=reliable17.info(t);
-     const next=relatedRebookLegs(active(),t).next;
-     const cfg=pref09('tc-approach16',{})||{},key='tc-go18',all=pref09(key,{})||{};
-     const saved=all[t.id],match=saved?.key===JSON.stringify([t.day,t.train,t.from,t.to,c.dep]);
-     const approach=cfg.rows?.['0|'+rail10.normalize(t.from)]?.m;
-     area.innerHTML='<div data-hero></div>'+
-      tile(row(field('road','路上用时（分）',match?saved.road:approach??45),field('entry','进站预留（分）',match?saved.entry:cfg.buffer??40, 'number',1))+
-       hint('进站请含步行、安检、候车和提前停检。路上用时优先采用本机接驳，未填按 45 分钟起算。')+
-       '<div data-plan></div>'+btn('save','保存出门安排',true))+
-      row(btn('alarm','出发提醒'),btn('gate','车站入口'))+
-      tile('<b>出发前核对</b><div data-check></div>'+row(btn('care','随身清单'),btn('risk','行程体检')))+
-      row(btn('bags','大件行李'),btn('transfer',next?'下一段换乘':'换乘引导'))+
-      row(btn('offline','弱网乘车卡'),btn('battery','旅途续航'))+
-      row(btn('seat','座位舒适度'),btn('meet','接站会合点'))+
-      row(btn('wait','候补分析'),btn('metro','末班地铁'));
-     const data=()=>({key:JSON.stringify([t.day,t.train,t.from,t.to,c.dep]),road:input('road').valueAsNumber,entry:input('entry').valueAsNumber});
-     const good=v=>min(v.road)&&min(v.entry,1);
-     function update(){
-       const v=data(),bag=extra(),entry=depart-M*(v.entry+bag),leave=entry-M*v.road;
-       const ready=good(v)&&finite(depart);
-       const left=Math.floor((leave-Date.now())/M);
-       q('[data-hero]').innerHTML=hero(displayStation(t.from)+' · '+t.train,ready?short(leave):'待补时刻',!ready?'补齐发车与交通时间':Date.now()>=depart?'已过计划发车':left<0?'已过建议出门时间，请核对交通':'建议出门 · 还有 '+serviceDuration(left));
-       q('[data-plan]').innerHTML=ready?item('最迟抵达站区',short(entry))+item('计划发车',short(depart))+(bag?item('已另计行李余量',bag+' 分钟'):''):'';
-       q('[data-check]').innerHTML=item('检票口',c.gate||'以站内屏幕为准')+item('行李',careSummary09(t))+item('网络',online()?'系统报告联网':'离线 · 使用已存资料');
-     }
-     area.oninput=update;update();
-     Object.assign(actions,{save:()=>{
-       const v=data();if(!good(v)||!finite(depart))return note('请补齐发车时间与有效整数分钟数。');
-       const next=Object.fromEntries(active().filter(a=>all[a.id]).map(a=>[a.id,all[a.id]]));next[t.id]=v;
-       note(save(key,next)?'已保存本次出门安排。提醒请单独设置。':'未能保存。');
-     },alarm:()=>openAlerts16(t.id),gate:()=>openInside08(t.from),care:()=>openCare09(t.id,'pack'),risk:()=>reliable17.open(t.id),
-       bags:luggage,transfer:()=>reliable17.steps(t.id,next?.id),offline:()=>offline(t.id),battery:()=>battery(t.id),seat:()=>seat(t.id),meet:()=>meet(t.id),wait:()=>wait(t.id),metro:()=>openCare09(t.id,'metro')});
-     return watch(d,update);
-   });
+  if(id!=null&&!active().some(t=>t.id===Number(id?.id??id)))return msg('这张卡已结束或移除，请重新选行程。');
+  dialog('steward18','智能出发管家',id,({d,q,t,area,input,actions})=>{
+   const S=stewardA11,next=S.following(t,record),c=daybookDefaults(t),{depart}=reliable17.info(t);
+   const cfg=pref09('tc-approach16',{})||{},old=pref09('tc-go18',{})?.[t.id];
+   const saved=t.go11||(old?.key===goKey(t)?old:null);
+   const approach=cfg.rows?.['0|'+rail10.normalize(t.from)]?.m;
+   const toggle=(key,label,value)=>'<label class="toggle11"><input type="checkbox" name="'+key+'" '+(value?'checked':'')+'>'+text(label)+'</label>';
+   const current=()=>record.find(r=>r.id===t.id&& !trips13.closed(r));
+   const snapshot=()=>JSON.stringify([current(),current()&&S.following(current(),record)]);
+   let expected=snapshot();
+   area.classList.add('desk11');
+   area.innerHTML='<div data-hero></div>'+
+    tile('<b>从发车时间倒推</b>'+
+     row(field('road','路上用时（分）',saved?.road??approach??''),field('entry','进站预留（分）',saved?.entry??cfg.buffer??'', 'number',1))+
+     field('bag','另加行李预留（分）',saved?.bag??extra(),'number',0,60)+
+     hint('进站含安检、步行和候车。已计入行李时间请填 0。预填来自本机，请核对后保存。')+
+     '<div data-plan></div>'+toggle('leaveOn','按建议出门时间提醒',saved?.leave))+
+    tile('<b>下一段换乘</b>'+(next?
+     item(displayStation(next.from),next.train||'车次待补')+item('下一段发车',next.day+' '+(daybookDefaults(next).dep||'待补'))+
+     field('ahead','距下一段发车提前（分）',saved?.ahead??15,'number',1,1440)+
+     '<div data-link></div>'+toggle('linkOn','提醒准备换乘',saved?.link===S.identity(next)):
+     hint('在「我的」组合两张相邻乘车卡后，可设置换乘提醒。')))+
+    btn('save','确认时间并保存安排',true)+'<div data-saved role="status"></div><div data-notices></div>'+
+    row(btn('alarm','提醒中心'),btn('setting','通知设置'))+
+    tile('<b>出发前核对</b><div data-check></div>'+row(btn('care','随身清单'),btn('pack','行李建议')))+
+    tile('<b>购票与候补</b><div data-booking></div>'+
+     (trips13.status(t)==='计划行程'?row(btn('sale','记录起售'),btn('calendar','购票日历')):btn('calendar','购票日历'))+
+     row(btn('manageWait','候补记录'),btn('wait','候补分析'))+btn('official','去铁路 12306 核对 ↗'))+
+    row(btn('meet','接站卡预览'),btn('transfer',next?'换乘引导':'换乘试算'))+
+    '<details><summary>车站与途中服务</summary>'+row(btn('gate','车站入口'),btn('risk','行程体检'))+
+    row(btn('bags','大件行李'),btn('offline','弱网乘车卡'))+row(btn('battery','旅途续航'),btn('seat','座位舒适度'))+btn('metro','末班地铁')+'</details>';
+   const note=s=>q('[data-saved]').textContent=s;
+   const data=()=>({key:S.identity(t),road:input('road').valueAsNumber,entry:input('entry').valueAsNumber,
+    bag:input('bag').valueAsNumber,leave:input('leaveOn').checked,
+    link:next&&input('linkOn').checked?S.identity(next):'',ahead:next&&input('linkOn').checked?input('ahead').valueAsNumber:15});
+   function update(){
+    if(!d.open)return;
+    const self=current(),stale=!self||expected!==snapshot();
+    if(stale){
+     note('乘车卡或联程已变化，请重新打开出发管家。');
+     q('[data-go=save]').disabled=true;return;
+    }
+    const v=data(),entry=depart-M*(v.entry+v.bag),leave=entry-M*v.road;
+    const ready=!!S.local(t,{...v,ahead:15})&&finite(depart);
+    const left=Math.floor((leave-Date.now())/M);
+    q('[data-hero]').innerHTML=hero('建议出门 · '+displayStation(t.from)+' · '+(t.train||'待选车次'),ready?short(leave):'待补时间',
+     !finite(depart)?'请先在乘车卡补齐发车时刻':!ready?'确认路程和进站用时后计算':Date.now()>=depart?'已过计划发车':left<0?'已过建议出门时间，请核对交通':'北京时间 · 还有 '+serviceDuration(left));
+    q('[data-plan]').innerHTML=(ready?item('最迟抵达站区',short(entry)):'')+item('计划发车',t.day+' '+(c.dep||'待补'));
+    if(next){
+     const x=S.connection(t,next,input('ahead').valueAsNumber);
+     q('[data-link]').innerHTML=x.reason?hint(x.reason):item(x.gap.kind,x.gap.interval)+
+      hint(summary(live(t,next,x.gap),x.gap))+item('提醒时间',S.when(x.row))+
+      hint((x.early?'提醒在计划到站前。':'')+'按下一段发车时间倒推，不代表能赶上。');
+    }
+    const labels={approx:'系统节电可能延迟',exact:'系统已安排',blocked:'通知未开启',sent:'已发出',late:'提醒时刻已过',error:'调度失败，请重试'};
+    const alarms=S.rows(record).filter(r=>r.id==='d'+t.id||r.id==='t'+t.id);
+    q('[data-notices]').innerHTML=alarms.map(r=>item((r.id[0]==='d'?'出门':'换乘')+' · 已保存',S.when(r))+
+      hint(reminderBridge()?labels[reminderStatuses[r.id]]||'系统尚未确认':'仅本机记录，系统通知需安卓应用')).join('')+
+      hint('北京时间 · 仅按计划提醒。取消勾选并保存即可撤销，固定发车提醒在提醒中心管理。');
+    q('[data-check]').innerHTML=item('检票口',c.gate||'以站内屏幕为准')+item('行李',careSummary09(t))+item('网络',online()?'系统报告联网':'离线 · 使用已存资料');
+    const {sale,waits}=purchase14.forTrip(self);
+    const states=['候补中','已兑现','已取消','未兑现'];
+    q('[data-booking]').innerHTML=item('手填起售',sale?sale.day+' '+sale.dep:'未记录，不推算')+
+     (sale?hint(trips13.checkText(sale))+hint(sale.lead?'提醒 · '+S.when(sale):'仅记录日期与时间'):'')+
+     (waits.length?waits.map(w=>{
+      const state=w.stale?'关联已变化 · 请复核':!w.state&&epoch(w.end,w.time)<=Date.now()?'已截止 · 待核对':states[w.state];
+      const cmd='decision'+w.id;
+      actions[cmd]=()=>openWait15('w'+w.id);
+      return item(w.train,state)+item('手填截止',w.end+' '+w.time)+hint((w.state?'结果':'候补登记')+' · '+trips13.checkText(w))+
+        (w.lead&&!w.stale&&!w.state?hint('提醒 · '+S.when({day:w.end,dep:w.time,lead:w.lead})):'')+hint('备选 · '+w.decision)+
+        (!w.stale&&!w.state?btn(cmd,'比较备用票与退改费用'):'');
+     }).join(''):hint('本卡还没有关联的候补记录。'))+hint('核实标记由本人填写，办理和结果以 12306 为准。');
+   }
+   area.oninput=()=>{note('尚未保存 · 请核对下方安排');update();};
+   Object.assign(actions,{save:()=>{
+    const v=data(),x=S.connection(t,next,v.ahead);
+    if(!current()||expected!==snapshot())return note('记录已变化，请重新打开。');
+    if(v.link&&!x.row)return note(x.reason);
+    const blank=!input('road').value&&!input('entry').value;
+    if(!v.leave&&blank&&(v.link||current().go11?.link)){
+     v.road=null;v.entry=null;v.bag=0;
+    }
+    if(!S.local(t,v)||!finite(depart))return note('请填写发车、路上和进站时间，进站至少 1 分钟，预留合计不超过 2880 分钟。');
+    const candidate={...current(),go11:v};
+    if(v.road===null&&!v.link)delete candidate.go11;
+    const nextRows=record.map(r=>r.id===t.id?candidate:r);
+    if(!S.confirmChanges(nextRows))return note('已取消修改，原安排保留。');
+    if(!persist(nextRows,{reviewed:true}))return note('未保存，请检查本机存储。');
+    expected=snapshot();
+    q('[data-go=save]').disabled=false;
+    note('已保存本次安排。修改全局偏好不会改变已确认的分钟数。');
+    const bridge=reminderBridge();
+    if((v.leave||v.link)&&bridge&&!bridge.remindersAllowed())bridge.requestReminderPermission();
+    update();
+   },setting:()=>reminderBridge()?RailAndroid.openReminderSettings():note('请在安卓应用的系统通知设置中管理。'),
+    sale:()=>trips13.sale(t.id),calendar:()=>openBuy14(t.id),manageWait:()=>openBuy14(t.id,null,'wait'),official:booking,
+    pack:()=>openPack16(t.id),alarm:()=>openAlerts16(t.id),gate:()=>openInside08(t.from),care:()=>openCare09(t.id,'pack'),risk:()=>reliable17.open(t.id),
+    bags:luggage,transfer:()=>reliable17.steps(t.id,next?.id),offline:()=>offline(t.id),battery:()=>battery(t.id),seat:()=>seat(t.id),meet:()=>meet(t.id),wait:()=>wait(t.id),metro:()=>openCare09(t.id,'metro')});
+   update();
+   const events=['railalarm11','care09change'];
+   events.forEach(k=>window.addEventListener(k,update));
+   const stop=watch(d,update);
+   return ()=>{stop();events.forEach(k=>window.removeEventListener(k,update));area.oninput=null;};
+  });
  }
  function offline(id){
    dialog('offline18','弱网乘车卡',id,({d,q,t,area,actions})=>{
@@ -371,33 +536,38 @@ const travel18=(()=>{
    },true);
  }
  function meet(id){
-   dialog('meet18','接站会合点',id,({d,t,input,area,actions,note,q})=>{
-     area.innerHTML=tile(field('place','约定会合点','','text')+field('exit','下车至会合点（分）',15,'number',0,360)+
-       hint('请自行核对开放的出口和地标。会合点仅本次使用，避免填写证件和隐私信息。'))+
-       '<div class="shareImage"><article class="r17head"><small>给接站人的说明</small><p data-preview></p></article></div>'+
-       row(btn('copy','复制'),btn('send','分享接站说明',true))+row(btn('station','到达站指引'),btn('late','登记正晚点'));
-     input('place').placeholder='如出站大厅服务台旁';
-     const message=()=>{
-       const {eta,late,plan}=reliable17.info(t),place=input('place').value.trim(),exit=input('exit').valueAsNumber;
-       if(!place||!finite(eta)||!min(exit,0,360))return '';
-       return ['接站 · '+displayStation(t.to)+'　'+t.train,'计划到达 '+stamp(plan),late?'手动登记晚点 '+late+' 分钟，预计 '+short(eta)+' 到站。':'', '预计 '+stamp(eta+exit*M)+' 在'+place+'会合。','北京时间，具体出口及到站时刻以车站公告为准。'].filter(Boolean).join('\n');
-     };
-     function update(){q('[data-preview]').textContent=message()||'请核对乘车卡到站时间并填写会合点与步行分钟数。';}
-     async function send(share){
-       const s=message();
-       if(!s||s!==q('[data-preview]').textContent){update();return note('请先核对最新说明。');}
-       if(!active().includes(t))return note('行程已变化，请重新打开。');
-       try{
-         checkBackupPrivacy(s);
-         if(share&&window.RailAndroid?.shareCard)RailAndroid.shareCard(s);
-         else if(share&&navigator.share)await navigator.share({text:s});
-         else await copyShareText(s,d);
-       }catch(e){if(e.name!=='AbortError')note('未能分享，请移除敏感信息或手动复制。');}
-     }
-     area.oninput=update;update();
-     Object.assign(actions,{send:()=>send(true),copy:()=>send(false),station:()=>openInside08(t.to),late:()=>openDelay15(t.id)});
-     return watch(d,update,60000);
-   });
+  if(id!=null&&!active().some(t=>t.id===Number(id?.id??id)))return msg('这张卡已结束或移除，请重新选行程。');
+  dialog('meet18','接站卡预览',id,({d,t,input,area,actions,note,q})=>{
+   area.innerHTML='<article class="t18hero pickup11"><small>接站卡 · 分享内容预览</small><p data-preview></p></article>'+
+    hint('仅分享预览文字。隐藏座位、证件、订单和定位。')+
+    tile(field('place','公共会合点（选填）','','text')+field('exit','下车至会合点（分）',15,'number',0,360)+
+     hint('只填简短中文公共地标，不填个人资料、住址或号码。会合点仅本次使用。'))+
+    row(btn('copy','复制接站卡'),btn('send','分享接站卡',true))+row(btn('station','到达站指引'),btn('late','登记正晚点'));
+   input('place').placeholder='如到达大厅服务台';
+   input('place').maxLength=24;
+   const initial=JSON.stringify(t);
+   const message=()=>stewardA11.pickup(t,input('place').value.trim(),input('exit').valueAsNumber);
+   function update(){
+    q('[data-preview]').textContent=message()||'请核对到站时间、车次和站名。地标只填中文，不含个人信息。';
+   }
+   async function send(share){
+    const s=message();
+    if(!s||s!==q('[data-preview]').textContent){update();return note('请先核对最新说明。');}
+    if(!railStorageReady('trips')||!active().some(v=>JSON.stringify(v)===initial))return note('行程已变化，请重新打开。');
+    try{
+     checkBackupPrivacy(s);
+     const canShare=share&&(window.RailAndroid?.shareCard||navigator.share);
+     if(!window.confirm((canShare?'确认通过系统分享这张接站卡？':'确认复制以下接站卡？')+'\n\n'+s))return;
+     if(message()!==s||!railStorageReady('trips')){update();return note('信息已变化，请重新核对。');}
+     if(share&&window.RailAndroid?.shareCard)RailAndroid.shareCard(s);
+     else if(share&&navigator.share)await navigator.share({text:s});
+     else await copyShareText(s,d);
+    }catch(e){if(e.name!=='AbortError')note('未能分享，请移除敏感信息或手动复制。');}
+   }
+   area.oninput=update;update();
+   Object.assign(actions,{send:()=>send(true),copy:()=>send(false),station:()=>openInside08(t.to),late:()=>openDelay15(t.id)});
+   return watch(d,update,60000);
+  });
  }
  function wait(id){
    const d=toolDialog08('候补分析','<section class="mod12 r17 t18"><div class="r17body"></div></section>','wait18');
@@ -425,11 +595,11 @@ const travel18=(()=>{
    }
    body.onclick=e=>{
      const k=e.target.closest('button')?.dataset.go;
-     if(k==='manage')openBuy14(id);
+     if(k==='manage')openBuy14(id,null,'wait');
      if(k==='official')booking();
      if(k?.startsWith('cost'))openWait15('w'+k.slice(4));
    };
    update();const stop=watch(d,update,60000);d.addEventListener('close',stop,{once:true});
  }
- return {open,transfer:(a,b)=>reliable17.steps(a,b),luggage,offline,battery,seat,meet,wait,mount,trial,margin,split,extra,prune,metroLegs,metroVerify};
+ return {open,transfer:(a,b)=>reliable17.steps(a,b),luggage,offline,battery,seat,meet,wait,mount,trial,margin,split,savedDetail,live,summary,source,extra,prune,metroLegs,metroVerify};
 })();

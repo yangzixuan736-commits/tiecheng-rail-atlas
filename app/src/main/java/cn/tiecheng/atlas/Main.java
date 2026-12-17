@@ -16,7 +16,9 @@ import org.json.*;
 public class Main extends Activity {
     private static final String START_PAGE = "file:///android_asset/index.html";
     private WebView web;
+    private CloudProbe cloud;
     private BackupFiles backups;
+    private final CardImages.Export cardExport=new CardImages.Export();
     private TravelTools tools;
     private Privacy15 privacy15;
     private Uri shared15;
@@ -66,6 +68,7 @@ public class Main extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(cardExport.result(this,request,result,data))return;
         if(privacy15!=null&&privacy15.result(request,result))return;
         if(request==Recorder17.REQUEST){recorder17.finish(this,result,data,this::audioResult17);return;}
         if(request==ModelFile17.CREATE){model17.result(this,result,data);return;}
@@ -170,13 +173,21 @@ public class Main extends Activity {
         if (android.os.Build.VERSION.SDK_INT < 35) {
             getWindow().setStatusBarColor(0xff061122);
             getWindow().setNavigationBarColor(0xff081526);
+            setContentView(web);
+        } else {
+            // Keep WebView's CSS viewport inside the cutout, system bars and IME.
+            // WebView padding alone leaves fixed web controls behind the buttons.
+            android.widget.FrameLayout safeArea = new android.widget.FrameLayout(this);
+            safeArea.setBackgroundColor(0xff081526);
+            safeArea.addView(web);
+            safeArea.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets pad = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(pad.left, pad.top, pad.right, pad.bottom);
+                return WindowInsets.CONSUMED;
+            });
+            setContentView(safeArea);
         }
-        setContentView(web);
-        if (android.os.Build.VERSION.SDK_INT >= 35) web.setOnApplyWindowInsetsListener((view,insets)->{
-            android.graphics.Insets pad=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            view.setPadding(pad.left,pad.top,pad.right,pad.bottom);
-            return insets;
-        });
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -201,12 +212,22 @@ public class Main extends Activity {
                 return true;
             }
         });
+        if (BuildConfig.DEBUG && !BuildConfig.CLOUD_ENDPOINT.isEmpty()) {
+            cloud = new CloudProbe(BuildConfig.CLOUD_ENDPOINT, (id, status, body) ->
+                runOnUiThread(() -> {
+                    if (!closed && pageReady && START_PAGE.equals(web.getUrl())) {
+                        web.evaluateJavascript("window.cloudB01&&window.cloudB01.receive("
+                                + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(body) + ")", null);
+                    }
+                }));
+        }
         web.addJavascriptInterface(new Bridge(),"RailAndroid");
         web.loadUrl(START_PAGE);
     }
     @Override protected void onDestroy() {
         if(privacy15!=null)privacy15.close();shared15=null;
         closed=true;
+        if (cloud != null) cloud.close();
         if(gps13!=null)gps13.stop();
         if(resources12!=null)resources12.close();
         if(speaker12!=null){speaker12.stop();speaker12.shutdown();}
@@ -222,6 +243,16 @@ public class Main extends Activity {
         super.onDestroy();
     }
     public class Bridge {
+        @JavascriptInterface public String cloudModeB01() {
+            if (!BuildConfig.DEBUG) return "release";
+            return cloud == null ? "offline" : "local";
+        }
+        @JavascriptInterface public void cloudProbeB01(String requestId) {
+            if (!closed && cloud != null) cloud.start(requestId);
+        }
+        @JavascriptInterface public void cloudStopB01() {
+            if (cloud != null) cloud.cancel();
+        }
         @JavascriptInterface public boolean saveModel17(String name,String file){
             return !closed&&model17.create(Main.this,name,file);
         }
@@ -345,7 +376,10 @@ public class Main extends Activity {
             catch(RuntimeException e){Toast.makeText(Main.this,"请在系统设置中开启铁程通知",Toast.LENGTH_LONG).show();}
         });}
         @JavascriptInterface public void shareCardImage(String dataUrl) {
-            runOnUiThread(()->CardImages.share(Main.this,dataUrl));
+            if(!closed)cardExport.start(Main.this,dataUrl,false);
+        }
+        @JavascriptInterface public boolean saveCardImage(String dataUrl) {
+            return !closed&&cardExport.start(Main.this,dataUrl,true);
         }
         @JavascriptInterface public void shareCard(String text) {runOnUiThread(()->{
             Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);

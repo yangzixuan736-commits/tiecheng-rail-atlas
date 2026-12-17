@@ -112,8 +112,9 @@ final class TravelTools {
         if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))send(id,ScheduleUpdate10.clearCache(app.getCacheDir())?"ok":"");
     }
     void updateSchedule10(String id){
-        if(!closed&&id!=null&&id.matches("op[0-9]{1,12}"))
-            schedule.run(app.getCacheDir(),null,wifi11(false),false,value->send(id,value));
+        // An old caller without a release digest may only inspect metadata.
+        // Installation requires the separate, approved syncSchedule11 call.
+        schedule11(id,"",true,false,false);
     }
     void close(){
         closed=true;

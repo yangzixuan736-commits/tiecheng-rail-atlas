@@ -26,8 +26,17 @@ const backup18=(()=>{
   return v;
  }
  const read=key=>{const s=localStorage.getItem(key);return s===null?null:JSON.parse(s);};
- async function make(rows,want,pref){
+ async function make(rows,want,pref,legacy=false){
   const v={format,version:1,notes:[],prefs:{},work:want?read(workspace):null};
+  // read() parsed a detached copy. Only an explicit compatibility export
+  // strips options and the new ticket label, never alter the live workspace.
+  if(legacy&&v.work){
+   if(!planner18.valid(v.work))throw Error('本机工作台数据异常，未导出。');
+   for(const plan of v.work.plans)for(const row of plan.items){
+    delete row.options;delete row.previous;
+    if(row.source==='乘车卡'){delete row.source;delete row.asOf;}
+   }
+  }
   if(pref)for(const k of group){const p=read(k);if(p!=null)v.prefs[k]=p;}
   let size=0;
   for(const r of rows){
@@ -42,7 +51,7 @@ const backup18=(()=>{
   return validate(v);
  }
  async function open(){
-  const d=toolDialog08('日记与计划备份','<div class="archive18"><small>本机加密 · AES-256-GCM</small><p>仅备份所选项目。日记含关联车次、附近站名、照片和录音，请保管好文件与口令。不会读取 Kimi 配置。</p><label class="pick18"><input type="checkbox" data-work>旅行工作台、订阅及报销</label><label class="pick18"><input type="checkbox" data-pref>通勤、出行和行李偏好</label><h3>车窗日记</h3><div class="list18">读取中…</div><div role="status"></div><div class="grid08"><button onclick="pickRailBackup()">导入并预览</button><button class="primary" data-out>加密另存</button></div></div>','archive18');
+  const d=toolDialog08('日记与计划备份','<div class="archive18"><small>本机加密 · AES-256-GCM</small><p>仅备份所选项目。日记含关联车次、附近站名、照片和录音，请保管好文件与口令。不会读取 Kimi 配置。</p><label class="pick18"><input type="checkbox" data-work>旅行工作台、备选、订阅及报销</label><label class="pick18" data-compat hidden><input type="checkbox" data-legacy>兼容原版 0.18，导出时略去备选、撤销标记与乘车卡来源</label><label class="pick18"><input type="checkbox" data-pref>通勤、出行和行李偏好</label><h3>车窗日记</h3><div class="list18">读取中…</div><div role="status"></div><div class="grid08"><button onclick="pickRailBackup()">导入并预览</button><button class="primary" data-out>加密另存</button></div></div>','archive18');
   const q=s=>d.querySelector(s),list=q('.list18'),tip=q('[role=status]'),out=q('[data-out]');let rows=[];
   try{
    rows=(await explorer17.db('list')).sort((a,b)=>b.time.localeCompare(a.time));
@@ -50,10 +59,13 @@ const backup18=(()=>{
    list.innerHTML=rows.length?rows.map((r,i)=>'<label class="pick18"><input type="checkbox" value="'+i+'"><span>'+esc(r.time.replace('T',' '))+(r.picture?' · 照片':'')+(r.sound?' · 语音':'')+'<br>'+esc((r.note||r.ride||'车窗见闻').slice(0,22))+'</span></label>').join(''):'<p>还没有车窗日记。</p>';
   }catch{list.textContent='日记存储暂不可用，可单独备份工作台。';}
   const picks=()=>Array.from(list.querySelectorAll(':checked'),b=>rows[+b.value]);
-  d.onchange=()=>{tip.textContent='已选 '+picks().length+' 篇日记，每批加密前最多 3 MiB。';};
+  d.onchange=()=>{
+   q('[data-compat]').hidden=!q('[data-work]').checked;
+   if(q('[data-compat]').hidden)q('[data-legacy]').checked=false;
+   tip.textContent='已选 '+picks().length+' 篇日记，每批加密前最多 3 MiB。';};
   out.onclick=async()=>{
    out.disabled=true;
-   try{const data=await make(picks(),q('[data-work]').checked,q('[data-pref]').checked);
+   try{const data=await make(picks(),q('[data-work]').checked,q('[data-pref]').checked,q('[data-legacy]').checked);
     if(d.open){tip.textContent='已校验 '+Math.ceil(new Blob([JSON.stringify(data)]).size/1024)+' KiB';shield16.encrypt(JSON.stringify(data));}
    }catch(e){tip.textContent=e.message||'无法导出，请检查资料。';}finally{out.disabled=false;}
   };
@@ -79,7 +91,7 @@ const backup18=(()=>{
    const w=raw===null?{v:1,plans:[],active:'',claims:[],watch:[]}:JSON.parse(raw);
    if(!planner18.valid(w))throw Error('本机工作台数据异常，已停止合并。');
    for(const k of ['plans','claims','watch'])for(const r of v.work[k]){
-    const old=w[k].find(x=>x.id===r.id);
+    const old=w[k].find(x=>x.id===r.id)||(k==='watch'&&w.watch.find(x=>['train','day','from','to'].every(f=>x[f]===r[f])));
     if(!old){w[k].push(r);out.fresh++;}
     else if(JSON.stringify(old)===JSON.stringify(r))out.same++;else out.conflict++;
    }
@@ -131,7 +143,8 @@ const backup18=(()=>{
   const tip=d.querySelector('[role=status]'),b=d.querySelector('.archive18 button');
   try{
    const data=await difference(v);if(!d.open)return;
-   tip.textContent='新增日记 '+data.notes.length+' 篇，工作台 '+data.fresh+' 条，偏好 '+data.settings+' 项。跳过重复 '+data.same+' 项，冲突 '+data.conflict+' 项保留本机内容。';
+   const options=v.work?.plans.reduce((n,p)=>n+p.items.reduce((m,r)=>m+(r.options?.length||0),0),0)||0;
+   tip.textContent=(options?'文件含 '+options+' 趟备选，随所属方案一起合并。':'')+'新增日记 '+data.notes.length+' 篇，工作台 '+data.fresh+' 条，偏好 '+data.settings+' 项。跳过重复 '+data.same+' 项，冲突 '+data.conflict+' 项保留本机内容。';
    b.disabled=!data.writes.length&&!data.notes.length;
    b.onclick=async()=>{
     b.disabled=true;

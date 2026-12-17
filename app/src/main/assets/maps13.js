@@ -236,7 +236,7 @@ const maps13=(()=>{
      button('go').onclick=()=>{empty();closeRailDialog(d);if(pageName()!=='atlas')selectTab('atlas');jumpHub(lon,lat);setRailSheet(0)};
    }
    function explore(){
-     const records=record.filter(r=>r.footprint&&r.day<=offsetDate(0)),seen=new Set(records.flatMap(r=>[r.footprint.from,r.footprint.to]).map(stationName));
+     const records=confirmedRides09(),seen=new Set(records.flatMap(r=>[r.footprint.from,r.footprint.to]).map(stationName));
      const rs=regions(),rows=rs.map(([n,list])=>[n,[...new Set(list)].filter(m=>!seen.has(m)),new Set(list).size]);
      const missed=rows.filter(r=>r[1].length===r[2]).map(r=>r[0]);
      const leftover=scope.filter(r=>r.count<r.total);
@@ -416,7 +416,7 @@ const maps13=(()=>{
    if(r.id==='jingguang')wins('纵贯南北',n);
    if(r.id==='hukun')wins('横跨东西',n);
    if(r.id==='qingzang')wins('雪域天路',n);
-   const visits=new Set(record.filter(t=>t.footprint&&t.day<=offsetDate(0)).flatMap(t=>[stationName(t.footprint.from),stationName(t.footprint.to)]));
+   const visits=new Set(confirmedRides09().flatMap(t=>[stationName(t.footprint.from),stationName(t.footprint.to)]));
    wins('百站收藏家',[r.names[a],r.names[b]].filter(q=>!visits.has(q)).length);
    return {km,n,tags};
  }
@@ -518,7 +518,7 @@ const maps13=(()=>{
        }else{
          candidates=options.map(l=>[l]);
          if(mode===3){
-           const used=new Set(record.filter(t=>t.footprint&&t.day<=offsetDate(0)).map(t=>[t.footprint.from,t.footprint.to].map(stationName).sort().join('/')));
+           const used=new Set(confirmedRides09().map(t=>[t.footprint.from,t.footprint.to].map(stationName).sort().join('/')));
            candidates=candidates.filter(([l])=>!used.has([l.from,l.to].sort().join('/'))&&r.done.slice(a,b).every(v=>!v));note='排除已有上下车站对与已乘参考站间，不保证实际路径无重叠。';
          }
        }

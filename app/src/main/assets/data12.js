@@ -70,7 +70,8 @@ const data12=(()=>{
  }
  function check(t){
    if(!t?.train)return '未填车次，无法核对时刻。';
-   const p=snapshot(national10,t),n=notes.get(signature(t));
+   if(national10.failed)return '时刻加载失败，请更新资料或到铁路 12306 核对。';
+    const p=snapshot(national10,t),n=notes.get(signature(t));
    const head=n&&!n.seen?n.summary+'。':'';
    if(!p)return head+'GTFS 未匹配此日区段，不能据此判断停运，请在 12306 核对。';
    const c=daybookDefaults(t);
@@ -136,7 +137,11 @@ const data12=(()=>{
      root.innerHTML=`<div class="tabs12">${[['coverage','每日覆盖'],['changes','行程变化'],['fare','票价历史']].map(([k,s])=>'<button data-page="'+k+'" aria-pressed="'+(tab===k)+'">'+s+(k==='changes'&&unread().length?' · '+unread().length:'')+'</button>').join('')}</div><div class="main12"></div>`;
      const zone=q('.main12');
      if(tab==='coverage'){
-       const f=national10,{info}=f,rows=coverage(f,day,mode);
+       if(national10.failed){
+          zone.innerHTML=railCoverage.card(railCoverage.failed(day),{scope:'centre'});
+          return;
+        }
+        const f=national10,{info}=f,rows=coverage(f,day,mode);
        zone.innerHTML=`<section class="head12"><div class="split12"><b>全国列车计划</b><span>${info.version} 版</span></div>
          <div class="kpis12">${[[info.count,'车次'],[f.stations.length,'站名'],[info.calls,'停站']].map(([n,s])=>'<div><strong>'+number(n)+'</strong><small>'+s+'</small></div>').join('')}</div>
          <small>${sourceLink(info.url,'中国铁路 GTFS')} · 资料更新 ${info.updated}</small>
@@ -264,7 +269,8 @@ const data12=(()=>{
    return `<div class="split12"><b>${esc(l.code)} · ${l.day.slice(5)}</b><strong>${fmt(rail10.fare(l))}</strong></div>
     <p>${esc(l.from)} ${l.dep} → ${esc(l.to)} ${span}${l.arr}</p>
     <small>${planner11.sourceInfo(l)}</small>
-    <button class="wide" data-leg="${i}">带入首页核对车次</button>`;
+    <button class="wide" data-leg="${i}">带入首页核对车次</button>
+   <button type="button" class="wide" data-work-leg="${i}">加入工作台或存为备选</button>`;
  }
  async function alternatives(p,active){
    const shared={from:p.from,to:p.to,order:'early',wait:30};
@@ -317,7 +323,11 @@ const data12=(()=>{
        ${list.map(c=>'<section class="card12">'+c.legs.map((l,i)=>(i?'<p class="warnD12">同站换乘 '+(l.start-c.legs[i-1].end)+' 分钟</p>':'')+showLeg(l,links.push(l)-1)).join('')+'</section>').join('')||'<p>暂未找到可用计划，建议直接查询 12306。</p>'}`;
      }).join('');
    }
-   out.onclick=e=>{const l=links[e.target.closest('[data-leg]')?.dataset.leg];if(l)carry(d,l);};
+   out.onclick=e=>{
+   const k=e.target.closest('button')?.dataset;if(!k)return;
+   if('workLeg'in k)return planner18.fromResults([links[k.workLeg]]);
+   const l=links[k.leg];if(l)carry(d,l);
+  };
    form.onsubmit=e=>{e.preventDefault();run();};liveDialog(d,run);run();
  }
  function expense(id){

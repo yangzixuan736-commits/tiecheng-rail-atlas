@@ -37,16 +37,24 @@ const explore16=(()=>{
   on('play',()=>viewer());list.forEach((v,i)=>on('mode'+i,()=>v[2]()));
  }
  function itinerary(t){
+  const fp=t.footprint||t;
+  const from=rail10.normalize(fp.from),to=rail10.normalize(fp.to);
+  // Never apply the original plan's times to edited boarding/alighting stops.
+  const sameStart=from===rail10.normalize(t.from),sameEnd=to===rail10.normalize(t.to);
   const c=daybookDefaults(t);
-  if(!c.dep||!c.arr)return;
-  const from=rail10.normalize(t.from),to=rail10.normalize(t.to);
+  if(!sameStart)c.dep='';
+  if(!sameEnd)c.arr=c.arrDay='';
   const route=sun12.travel(t.day,t.train,from,to,c);
-  if(!route)return;
-  const direct=route.type.includes('直线');
+  if(!route?.spans?.length)return;
+  const manual=route.type.includes('直线');
+  const mapped=route.spans.filter(s=>route.pos(s.start)?.mapped).length;
+  const direct=mapped!==route.spans.length;
+  const kind=manual?(c.verified||c.arrVerified?'参考时刻':'记录时刻')+' · 上下车站直线示意':
+    route.type+(direct?(mapped?' · 部分站间示意':' · 站间示意'):' · 简化轨迹');
   const pts=[],stations=[],moments=[];
   const add=(m,p)=>{
    if(!p||!numeric(p.x)||!numeric(p.y))return;
-   const h=p.x>=69&&p.x<139&&p.y>=12&&p.y<=55?atlas12.height(p.x,p.y):null;
+   const h=!direct&&p.x>=69&&p.x<139&&p.y>=12&&p.y<=55?atlas12.height(p.x,p.y):null;
    pts.push({lon:p.x,lat:p.y,t:at(t.day,m),alt:h,speed:direct?null:p.speed??null});
   };
   for(const s of route.spans){
@@ -62,12 +70,12 @@ const explore16=(()=>{
   if(xy)add(route.end,{x:xy[0],y:xy[1],speed:0});
   if(pts.length<2)return;
   const marks=direct?[]:sun12.model(t.day,route).marks.map(v=>({n:v.label,note:v.side+' · 位置近似',t:at(t.day,v.minute)}));
-  if(!direct)for(const {s,minute} of scenicStops09(t).items){
+  if(!direct&&sameStart&&sameEnd)for(const {s,minute} of scenicStops09(t).items){
    if(s[2]!=='桥梁'||marks.some(v=>v.n===s[1]))continue;
    const tmark=at(t.day,minute);
    if(tmark>=pts[0].t&&tmark<=pts.at(-1).t)marks.push({n:s[1],note:s[3],t:tmark});
   }
-  return {pts,stations,marks:marks.sort((a,b)=>a.t-b.t),kind:route.type,direct,title:from+' → '+to,code:t.train||''};
+  return {pts,stations,marks:marks.sort((a,b)=>a.t-b.t),kind,direct,title:from+' → '+to,code:t.train||''};
  }
  function gps(row){
   if(!row?.pts?.length||row.pts.length>18000)return;
@@ -120,7 +128,7 @@ const explore16=(()=>{
    }
    ctx.lineWidth=3;ctx.strokeStyle=ctx.fillStyle;ctx.stroke();
   });
-  function paint(canvas,t,follow,poster=false){
+  function paint(canvas,t,follow,poster=false,labels=false){
    const g=canvas.getContext('2d'),{p,i}=position(pts,t);
    const [a,b,e,f]=box,center=follow?(p||pts[i]):{lon:(a+e)/2,lat:(b+f)/2};
    const cos=Math.max(.05,Math.cos(center.lat*Math.PI/180));
@@ -129,7 +137,7 @@ const explore16=(()=>{
    g.fillStyle=dark;g.fillRect(0,0,720,650);
    const label=(s,x,y,size,color,width=635)=>{g.fillStyle=color;g.font='600 '+size+'px system-ui,sans-serif';g.fillText(s,x,y,width)};
    label(poster?'铁程　/　逐光远行':data.title,38,51,30,'#fff',434);
-   label(poster?data.gps?'定位记录':'计划示意':local(t).slice(5,16).replace('T',' '),493,51,24,ice,190);
+   label(poster?data.gps?'定位记录':data.direct?'站间示意':'计划示意':local(t).slice(5,16).replace('T',' '),493,51,24,ice,190);
    g.save();g.beginPath();g.rect(0,75,720,347);g.clip();
    const gradient=g.createRadialGradient(380,238,5,380,238,420);
    gradient.addColorStop(0,'#123d59');gradient.addColorStop(1,'#071c32');g.fillStyle=gradient;g.fillRect(0,75,720,347);
@@ -150,7 +158,7 @@ const explore16=(()=>{
    }
    for(const m of data.marks)orb(position(pts,m.t).p,gold);
    for(const v of data.stations)orb(position(pts,v.t).p,blue);
-   if(data.stations.length){
+   if(data.stations.length&&(!poster||labels)){
     const used=[];
     const cities=[data.stations[0],data.stations.at(-1),...data.stations.slice(1,-1)];
     for(const station of cities){
@@ -174,7 +182,7 @@ const explore16=(()=>{
    g.restore();
    if(!p&&!poster)label('信号断点 · 暂无位置',246,255,25,gold);
    else label('N ↑',35,114,22,'#b3cce6');
-   label(data.gps?'GPS · '+(poster?'本机记录':p?.calc?'点间估速':'设备读数'):data.direct?'起终站直线 · 示意':'计划 · 区间估速',38,461,23,ice,293);
+   label(data.gps?'GPS · '+(poster?'本机记录':p?.calc?'点间估速':'设备读数'):data.direct?'站间示意 · 未估速':'计划 · 区间估速',38,461,23,ice,293);
    if(p&&!poster)label((numeric(p.speed)?Math.round(p.speed):'—')+' km/h     '+(numeric(p.alt)?Math.round(p.alt):'—')+' m',408,461,25,'#fff',276);
    g.drawImage(profile,0,474);
    if(!poster){g.fillStyle='#f0ffffaa';g.fillRect(tx(t)-1,476,2,168);}
@@ -189,25 +197,31 @@ const explore16=(()=>{
    if(!v)return;
    return {id:-1,from:v.from,to:v.to,train:v.code,day:date,card:{arrDay:date,dep:v.dep,arr:v.arr}};
  }
- function poster(data,show){
+ function poster(data,show,details=false,example=false){
    const c=document.createElement('canvas');c.width=720;c.height=845;
    const g=c.getContext('2d');g.fillStyle=dark;g.fillRect(0,0,720,845);
-   show.paint(c,show.max,false,true);
-   g.font='bold 32px sans-serif';g.fillStyle='#f1f9ff';g.fillText(data.title,38,707,640);
-   g.fillStyle='#77d8eb';g.font='23px sans-serif';g.fillText(data.kind,38,758,640);
-   g.fillStyle='#abc8dd';g.font='20px sans-serif';g.fillText(data.gps?'设备椭球高 · 速度含点间估算 · 轨迹示意':'地形近似 · 计划示意 · © OpenStreetMap 贡献者',38,810,640);
-   const url=c.toDataURL('image/png');
-   const {q,on}=launch('预览纪念海报','<img class="xCard16" alt="线路形状与速度曲线"><p>未包含照片、日历日期、座位或经纬度。'+(data.gps?'轨迹形状仍可能暴露私人位置。':'仍会显示线路起终站。')+'请审阅后再分享。</p>'+tap('send',window.RailAndroid?.shareCardImage?'确认并打开系统分享':'保存 PNG','primary'),'poster16');
-   q('img').src=url;
-   on('send',()=>window.RailAndroid?.shareCardImage?sharePoster08(url):download08(url,'铁程星轨.png'));
+   const line=(s,y,size,color)=>{g.fillStyle=color;g.font='600 '+size+'px sans-serif';g.fillText(s,38,y,640);};
+   if(data.gps&&!details){
+     // Keep raw samples, location shape, landmarks and profiles off the default card.
+     line('铁程　/　逐光远行',70,32,ice);
+     line('旅途记录时长',263,33,blue);
+     const minutes=Math.floor((show.max-show.min)/60000);
+     line(minutes?minutes+' 分钟':'不足 1 分钟',384,86,'#fff');
+     line('从首次到最后一次定位，含信号中断时段',455,24,blue);
+     line('本机记录摘要 · 已隐藏定位轨迹',776,24,ice);
+   }else{
+     show.paint(c,show.max,false,true,details);
+     line(details?data.title:'铁路旅行回放',707,32,'#f1f9ff');
+     line(data.gps?'本机定位 · 轨迹示意':(example?'体验计划 · ':'')+(data.direct?'站间示意 · 未估速':'GTFS 计划示意 · 区间估速'),758,23,ice);
+     line(data.gps?'设备椭球高 · 速度含点间估算':'示意地图 · © OpenStreetMap 贡献者',810,20,'#abc8dd');
+   }
+   publicPreview09(c.toDataURL('image/png'),'回放海报'+(details?data.gps?'（含定位形状）':'（含站名）':''),
+     data.gps&&details?'轨迹形状可能暴露私人位置。取消并关闭轨迹选项，可只导出时长摘要。':'');
  }
  function viewer(id,follow=false){
-   const rows=record.filter(t=>trips13.status(t)!=='已取消');
-   const active=id??currentJourneys().selected?.t?.id;
-   rows.sort((a,b)=>Number(b.id===active)-Number(a.id===active)||b.day.localeCompare(a.day));
-   const example=sample();
-   const {d,q,b,on}=launch('旅行回放','<label>轨迹来源<select name="origin">'+rows.map((r,i)=>option(r.day+' '+(r.train||'')+' '+r.from+' → '+r.to,i)).join('')+
-    (example?option('体验计划 · '+example.day+' '+example.train+' '+example.from+' → '+example.to,-1):'')+'<optgroup label="本机定位记录"></optgroup></select></label><div class="xContent16"></div>'+
+   let rows=[],example;
+   const {d,q,b,on}=launch('旅行回放','<label>轨迹来源<select name="origin" autocomplete="off"><optgroup label="已确认足迹"></optgroup>'+
+    '<optgroup label="独立体验"></optgroup><optgroup label="本机定位记录"></optgroup></select></label><div class="xContent16"></div>'+
     duo(tap('watch','前台跟车定位'),tap('annual','年度回忆地图')),'replay16');
    const menu=q('select'),host=q('.xContent16');
    let epoch=0,frame=0,playing=false,phase=0,rate=1,live=false,drawTimer=0;
@@ -218,11 +232,15 @@ const explore16=(()=>{
    };
    const hide=()=>{if(document.hidden)stop()};
    document.addEventListener('visibilitychange',hide);
-   d.addEventListener('close',()=>{epoch++;stop();document.removeEventListener('visibilitychange',hide);},{once:true});
+   d.addEventListener('close',()=>{
+    epoch++;stop();document.removeEventListener('visibilitychange',hide);
+    window.removeEventListener('rideschanged09',refresh);
+    window.removeEventListener('schedule11change',refresh);
+   },{once:true});
    on('watch',()=>{stop();tracker()});on('annual',()=>{stop();openReplay14()});
    async function load(){
     const token=++epoch;stop();phase=0;rate=1;
-    if(!menu.value){host.textContent='请先在乘车中心保存定位记录，或为行程填写到发时刻。';return;}
+    if(!menu.value){host.textContent=rows.length?'请选择一段已确认的足迹。':'暂无已确认足迹。请先在乘车卡确认乘坐。体验计划与本机定位可单独查看，不计入足迹。';return;}
     const value=menu.value,isExample=value==='-1';
     host.textContent='正在整理行程…';
     let data;
@@ -230,14 +248,22 @@ const explore16=(()=>{
      data=value.startsWith('gps')?gps(await gps13.db('get',Number(value.slice(3)))):itinerary(isExample?example:rows[+value]);
     }catch{}
     if(!d.open||token!==epoch)return;
-    if(!data){host.textContent='资料不完整。请补全出发、到达时刻与日期，或选择至少两个有效点的记录。';return;}
+    if(!data){
+     const fp=rows[+value]?.footprint;
+     host.textContent=fp?'上下车站 · '+fp.from+' → '+fp.to+'。当日时刻或坐标资料不足，仅列出已确认站点。':
+       isExample?'体验计划资料不足，请重新选择。':'请选择至少两个有效点的定位记录。';
+     return;
+    }
     const show=prepare(data);
     const base=show.min,span=show.max-base;
     host.innerHTML='<small class="xBadge16">'+(isExample?'示例　':'')+esc(data.kind)+'</small><canvas width="720" height="650" aria-label="上北轨迹、速度和高度随时间变化"></canvas>'+
      '<input type="range" min="0" max="1000" value="0" aria-label="回放进度"><div class="xTriple16">'+tap('play','播放','primary')+tap('rate','1×')+tap('follow',follow?'回到全程':'跟车视角')+'</div>'+
      '<div class="xNext16" role="status"></div><div class="xStops16"></div>'+
-     '<small>'+(data.gps?'仅回放已保存的定位。设备高度可能偏离海拔。速度含点间估算。':'与实际定位无关。计划速度按区间平均，缺轨迹处采用站间示意，地形为粗网格近似。© OpenStreetMap 贡献者')+'　1× 约 30 秒播完全程。</small>'+
-     '<div class="xPics16"></div>'+duo(tap('poster','生成海报'),tap('clock','按当前时间跟随'));
+     '<small>'+(data.gps?'仅回放已保存的定位。设备高度可能偏离海拔。速度含点间估算。':
+      (data.direct?'轨迹缺失或与时刻不匹配，虚线仅作示意。':'计划速度按区间平均，地形为粗网格近似。')+'未使用实时定位。© OpenStreetMap 贡献者')+'　1× 约 30 秒播完全程。</small>'+
+     '<div class="xPics16"></div><div class="tm14"><label class="tm14check"><input type="checkbox" autocomplete="off">'+
+     (data.gps?'海报中保留轨迹形状，可能暴露私人位置':'海报中显示站名，默认隐藏站名')+'</label></div>'+
+     duo(tap('poster','生成海报'),tap('clock','按当前时间跟随'));
     const cv=q('canvas'),slider=q('input'),info=q('.xNext16'),pics=q('.xPics16'),stops=q('.xStops16');
     const marks=data.marks.map(v=>({...v,kind:'附近'}));
     const nodes=[...marks,...data.stations.map(v=>({...v,kind:'停站'}))].sort((a,b)=>a.t-b.t);
@@ -279,7 +305,11 @@ const explore16=(()=>{
     on('play',()=>{if(playing)return stop();stop();if(phase>=1)phase=0;playing=true;b('play').textContent='暂停';previous=performance.now();loop()});
     on('rate',()=>{rate=rate>=4?.5:rate*2;b('rate').textContent=rate+'×'});
     on('follow',()=>{follow=!follow;b('follow').textContent=follow?'回到全程':'跟车视角';render()});
-    on('poster',()=>{stop();poster(data,show)});
+    on('poster',()=>{
+     stop();
+     try{poster(data,show,q('input[type=checkbox]').checked,isExample);}
+     catch{info.textContent='海报生成失败，请释放内存后重试。';}
+    });
     on('clock',()=>{
      if(live)return stop();stop();live=true;follow=true;b('follow').textContent='回到全程';b('clock').textContent='停止时间跟随';
      const tick=()=>{
@@ -290,12 +320,28 @@ const explore16=(()=>{
     });
     render();
    }
-   menu.onchange=load;load();
+   function refresh(){
+    if(!d.open)return;
+    const value=menu.value,previous=rows.length;
+    const active=previous&&value?rows[+value]?.id:id;
+    rows=confirmedRides09().sort((a,b)=>b.day.localeCompare(a.day));
+    example=sample();
+    const [rides,demo]=menu.querySelectorAll('optgroup');
+    rides.innerHTML=option(rows.length?'选择已确认足迹':'暂无已确认足迹','')+
+      rows.map((r,i)=>option(r.day+' '+(r.train||'')+' '+r.footprint.from+' → '+r.footprint.to,i)).join('');
+    demo.innerHTML=example?option('体验计划 · '+example.day+' '+example.train+' '+example.from+' → '+example.to,-1):'';
+    const index=rows.findIndex(r=>r.id===active);
+    if(value.startsWith('gps')||value==='-1'&&example)menu.value=value;
+    else if(index>=0)menu.value=String(index);
+    else menu.value=rows.length&&!previous&&id==null?'0':'';
+    load();
+   }
+   menu.onchange=load;refresh();
+   window.addEventListener('rideschanged09',refresh);
+   window.addEventListener('schedule11change',refresh);
    gps13.db('getAllKeys').then(keys=>{
     if(!d.open)return;
-    const empty=!menu.value;
-    q('optgroup').innerHTML=keys.filter(k=>numeric(k)&&k>0&&k<864000000000000).reverse().map(k=>option('定位 · '+local(k).slice(0,19).replace('T',' '),'gps'+k)).join('');
-    if(empty&&menu.value)load();
+    q('optgroup[label="本机定位记录"]').innerHTML=keys.filter(k=>numeric(k)&&k>0&&k<864000000000000).reverse().map(k=>option('定位 · '+local(k).slice(0,19).replace('T',' '),'gps'+k)).join('');
    }).catch(()=>{});
  }
  // An ephemeral tracker. Clear the trail and release the provider on blur.

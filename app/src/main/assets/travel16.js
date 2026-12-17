@@ -229,9 +229,9 @@ const travel16=(()=>{
      if(q('[data-tip]')){
        const rows=pref09('tc-transfer14',[]);
        const saved=reliable17.savedPair(t,next);
-       const cut=saved&&typeof travel18==='object'?travel18.split(reliable17.info(next).depart,saved.gate,saved.walk)?.cut:null;
-       const stats=transfer14.stats(Array.isArray(rows)?rows.filter(transfer14.valid):[],stationName(t.to),stationName(next.from),+q('[name=mode]').value,cut||5);
-       q('[data-tip]').textContent=stats.reserve?'按最近 '+stats.count+' 次同条件样本的较慢用时（75 分位）加停检 '+(cut||5)+' 分，参考预留 '+stats.reserve+' 分钟。请另核对停检时间。':'同条件 '+stats.count+' 次，满 3 次后计算个人预留。'+transferRisk08(gap)[1];
+       const cut=saved&&travel18.savedDetail(t,next)?.cut;
+       const stats=transfer14.stats(Array.isArray(rows)?rows.filter(transfer14.valid):[],stationName(t.to),stationName(next.from),+q('[name=mode]').value,cut);
+       q('[data-tip]').textContent=stats.reserve?'按最近 '+stats.count+' 次同条件样本的较慢用时（75 分位）加手填停检 '+cut+' 分，参考预留 '+stats.reserve+' 分钟。请另核对停检时间。':'同条件 '+stats.count+' 次，满 3 次且核实停检后计算个人预留。'+transferRisk08(gap)[1];
      }
      q('[data-exit]').textContent=['先找城市轨道交通标志，核对线路和方向，注意站内联通通道。','按站牌方向核对广场、公交站及末班时间。','按订单核对接客区、楼层、上车点编号。','优先约定出站闸外公共区域，发送出口、楼层与地标。'][q('[name=exit]').selectedIndex];
    };
@@ -247,14 +247,17 @@ const travel16=(()=>{
      put(reliable17.lateRow(t),'预计到站',t.id);put(reminderRow(t),'出发',t.id);put(arrivalRow08(t),seatNext16(t)?'换座':'到站',t.id);put(trips13.saleRow(t),'开售',t.id);
    }
    for(const r of purchase14.alerts())put(r,'候补');
+    if(typeof stewardA11==='object')for(const r of stewardA11.rows(rows))put(r,r.id.startsWith('d')?'出门':'换乘',Number(r.id.slice(1)));
    if(sun12.ready)for(const r of sun12.alertRows(rows))put(r,'风景',Number(r.id.slice(1)));
    items.sort((a,b)=>a.at-b.at);
    const upcoming=items.filter(r=>r.at*60000>Date.now()+28800000);
    const signals={blocked:'通知被拦截',approx:'可能延迟',sent:'已发送',late:'已过期',exact:'已安排'};
    const {q,action}=panel('alerts','提醒中心',`<p>${reminderBridge()?'按北京时间提醒。预计到站提醒需手动确认。通知权限、省电策略可能影响送达。':'安卓安装版支持系统通知。'} 系统日历提醒请到日历管理。</p>
-    ${pair(cmd('refresh','同步状态'),cmd('wait','候补管理'))}<h3>待提醒 · ${upcoming.length}</h3>
+    ${pair(cmd('refresh','同步状态'),cmd('calendar','购票日历'))}
+    ${pair(cmd('steward','出发管家'),cmd('wait','候补管理'))}<h3>待提醒 · ${upcoming.length}</h3>
     ${upcoming.map(({r,title},i)=>cmd(i,stamp(upcoming[i].at)+' · '+title+' '+r.from+' '+r.train+' · '+(signals[reminderStatuses[r.id]]||'待确认'))).join('')}
-    <h3>管理乘车卡</h3>${rows.length?select(current(id))+'<div data-edit></div>':cmd('add','导入联程')}`);
+    <h3>管理乘车卡</h3>${rows.length?select(current(id))+'<div data-edit></div>':cmd('add','导入联程')}
+    ${pair(cmd('health','通知与后台检测'),cmd('data','时刻与变化'))}`);
    const sel=q('[name=it]'),pick=()=>rows.find(t=>t.id===Number(sel?.value));
    const edit=()=>{
      const t=pick();if(!t)return;
@@ -263,7 +266,15 @@ const travel16=(()=>{
    if(sel){sel.onchange=edit;edit();}
    action(k=>{
      if(k==='refresh'){refreshReminderStatus();alerts(pick()?.id);return;}
-     if(k==='wait'||upcoming[k]?.title==='候补')return openBuy14();
+     if(k==='calendar')return openBuy14(pick()?.id);
+     if(k==='health')return journey12.health();
+     if(k==='data')return openData12();
+     if(k==='steward')return travel18.open(pick()?.id);
+     if(k==='wait')return openBuy14(pick()?.id,null,'wait');
+     const target=upcoming[k];
+     if(target?.title==='候补')return openBuy14(target.r.id,null,'wait');
+     if(target?.title==='开售')return trips13.sale(target.id);
+     if(target&&['出门','换乘'].includes(target.title))return travel18.open(target.id);
      if(k==='add')return batch();
      if(upcoming[k])return openReminderCard(upcoming[k].id);
      const t=pick();if(t)({delay17:()=>openDelay15(t.id),live17:()=>reliable17.live(t),sale:()=>trips13.sale(t.id),cal:()=>journey12.calendar(t.id),time:()=>openTimeline15(t.id),card:()=>openReminderCard(t.id)})[k]?.();

@@ -19,7 +19,7 @@ const star16=(()=>{
  shortcuts09.push(...extras.filter(v=>v[1]!=='隐私导入'&&!shortcuts09.some(old=>old[2]===v[2])));
  preferences09=getSettings09();
  function find(){
-  return extras.map(([i,n,fn],k)=>[n,['天气 背景 雨雪','时刻核对 数据 车次','旅途','批量 车票 粘贴 分段 换座','接驳 成本 通勤 费用','误车 错过 应急','通知 换座','分享 家人 接站','行李 打包','星轨 跟车','回放 轨迹','摄影 太阳','历史 建设','模型 收藏 3D','Kimi AI 偏好','加密 轨迹 隐私','主题 星空'][k]||({'日记与计划备份':'数据保险箱 语音 加密备份 恢复 日记','识车训练':'识车挑战 猜车型','沿线飞行':'山河航线 地形','摄影测光':'摄影测光台 快门','枢纽沙盘':'立体枢纽 3D','铁路博物馆':'车型实验室','车型进化':'车型进化与编组','换乘余量':'换乘倒计时 赶车大字 停检','首页布局':'单手操作 户外 高对比 大字','锁屏行程':'通知 动态岛 乘车','旅行顾问':'Kimi AI 旅行日记 摄影 复盘','改签决策':'退票 替代车次','双车地图':'车次对比 路线对比 线路对比','异常监测':'风险 变化 晚点','区间覆盖':'时刻 资料 缺失','车窗日记':'录音 照片 分享','今昔对照':'照片 摄影'}[n]||n),()=>invoke(fn)]);
+  return extras.map(([i,n,fn],k)=>[n,['天气 背景 雨雪','时刻核对 数据 车次','旅途','批量 车票 粘贴 分段 换座','接驳 成本 通勤 费用','误车 错过 应急','通知 换座','分享 家人 接站','行李 打包','星轨 跟车','回放 轨迹','摄影 太阳','历史 建设','模型 收藏 3D','Kimi AI 偏好','加密 轨迹 隐私','主题 星空'][k]||({'日记与计划备份':'数据保险箱 语音 加密备份 恢复 日记','识车训练':'识车挑战 猜车型','沿线飞行':'山河航线 地形','摄影测光':'摄影测光台 快门','枢纽沙盘':'立体枢纽 3D','铁路博物馆':'车型实验室','车型进化':'车型进化与编组','换乘余量':'换乘试算 换乘倒计时 赶车大字 停检','出发管家':'出发检查 行李 接站','旅行工作台':'安排行程 备选 计划 费用 预算','资料雷达':'查时刻覆盖 票价 有效期','首页布局':'单手操作 户外 高对比 大字','锁屏行程':'通知 动态岛 乘车','旅行顾问':'Kimi AI 旅行日记 摄影 复盘','改签决策':'退票 替代车次','双车地图':'车次对比 路线对比 线路对比','异常监测':'风险 变化 晚点','区间覆盖':'时刻 资料 缺失','车窗日记':'录音 照片 分享','今昔对照':'照片 摄影'}[n]||n),()=>invoke(fn)]);
  }
  function invoke(fn){
   const el=document.createElement('button');el.hidden=true;el.setAttribute('onclick',fn);document.body.append(el);try{el.click();}finally{el.remove();}
@@ -71,9 +71,9 @@ const star16=(()=>{
      const n=daybookDefaults(next),at=connectionMinute(next.day,n.dep);
      if(at==null)return '';
      const same=stationName(t.to)===stationName(next.from),change=typeof seatNext16==='function'&&seatNext16(t)?.id===next.id;
-     const spare=at-Math.max(eta,now)-reliable17.reserve(same,t,next);
-     warning=!change&&spare<=5;
-     label=change?'同车分票 · 下一段请核对座位':(same?'同站换乘':'跨站至 '+displayStation(next.from))+' · '+(at<=Math.max(now,eta)?'预计无法赶上':spare<0?'预留不足 '+(-spare)+' 分钟':'余量 '+spare+' 分钟');
+     const gap=transferSummary(t,next),m=change?null:travel18.live(t,next,gap);
+     warning=!change&&!m?.done&&(!Number.isFinite(m?.slack)||m.slack<=5);
+     label=change?'同车分票 · 下一段请核对座位':(same?'同站换乘':'跨站至 '+displayStation(next.from))+' · '+travel18.summary(m,gap);
      label+='\n'+(next.day===offsetDate(0)?'':next.day.slice(5)+' ')+n.dep+' 计划发车'+(change&&late?' · 实际时间请听车内广播':'');
      html=change?btn('下一段座位','openHomeCard',next.id)+btn('查看提醒','openAlerts16',t.id):btn('换乘计时','openTransfer13',t.id)+btn(warning?'备用方案':'换乘指引',warning?'openRescue16':'reliable17.steps',t.id);
    }else if(eta!=null&&s.phase==='travel'&&eta-now<=15){

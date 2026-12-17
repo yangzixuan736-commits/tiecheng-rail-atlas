@@ -28,6 +28,7 @@ const reliable17=(()=>{
  function savedPair(a,b){return settings().find(x=>x.key===pairKey(a,b));}
  function setReserve(a,b,minutes,detail){
    if(minutes!==null&&(!Number.isInteger(minutes)||minutes<1||minutes>1440))return false;
+   if(minutes!==null&&detail&&travel18.split(info(b).depart,detail.gate,detail.walk)?.minutes!==minutes)return false;
    const key=pairKey(a,b),list=settings().filter(x=>x.key!==key);
    if(minutes!==null)list.unshift(detail?{key,minutes,gate:detail.gate,walk:detail.walk}:{key,minutes});
    try{localStorage.setItem(pairs,JSON.stringify(checkBackupPrivacy(list.slice(0,80))));}
@@ -183,6 +184,7 @@ const reliable17=(()=>{
    d.addEventListener('close',()=>clearInterval(timer),{once:true});
  }
  function steps(v,n){
+   closeRailDialog(document.getElementById('steps17'));
    const {d,q,root,note}=panel('steps17','换乘引导');
    const all=trips();let a=chosen(all,v);
    if(all.length<2&&typeof travel18==='object'){travel18.trial(d,a);return;}
@@ -212,9 +214,10 @@ const reliable17=(()=>{
      gap=transferSummary(a,b);
      const same=gap.kind==='同站换乘',base=copilot16.reserve(same),custom=reserve(same,a,b);
      calls=gap.sameSeatLeg?['核对两段确属同一列车','查看后段车厢与座位','按车票换座或留在原座']:same?
-       ['下车并带齐行李','确认便捷换乘通道开放','抵达候车区','核实检票口与停检时间','通过检票，核对站台']:
-       ['在 '+displayStation(a.to)+' 下车','出站并确认接驳方向','抵达 '+displayStation(b.from),'完成进站和安检','核实检票口与停检时间','通过检票，核对站台'];
-     try{step=+sessionStorage.getItem('r17.'+pairKey(a,b));}catch{step=0;}
+       ['已下车并带齐行李','已进入换乘通道','已抵达候车区','已到检票口并核实停检','已通过检票，核对站台']:
+       ['已在 '+displayStation(a.to)+' 下车','已出站进入接驳通道','已抵达 '+displayStation(b.from),'已完成进站和安检','已到检票口并核实停检','已通过检票，核对站台'];
+     if(!gap.sameSeatLeg)step=transfer14.progress(a,b).step;
+     else try{step=+sessionStorage.getItem('r17.'+pairKey(a,b));}catch{step=0;}
      if(!Number.isInteger(step)||step<0||step>calls.length)step=0;
      root.innerHTML=select(all,a)+select(all.filter(t=>t!==a),b,'next')+
        '<article class="r17head"><small>'+esc(gap.kind+' · 距 '+b.train+' 计划发车')+'</small><strong data-counter></strong><b data-room></b><small>'+esc(gap.stations+' · '+gap.interval)+'</small></article>'+
@@ -237,16 +240,36 @@ const reliable17=(()=>{
        else note('请填写 1 至 1440 的整数并检查本机存储。');
      }
      if(k==='back'||Number(btn.dataset.step)===step){
-       step+=k==='back'?-1:1;
-       try{sessionStorage.setItem('r17.'+pairKey(a,b),String(step));}
-       catch{return note('无法记录本次进度。');}
+       const target=step+(k==='back'?-1:1);
+       if(gap.sameSeatLeg){
+         try{sessionStorage.setItem('r17.'+pairKey(a,b),String(target));}
+         catch{return note('无法记录本次进度。');}
+       }else if(!transfer14.advance(a,b,target,d))return note('请核对本机时间和存储后重新确认进度。');
        draw();q('[aria-current="step"]')?.focus({preventScroll:true});
      }
      if(k==='hub')openInside08(b.from);
      if(k==='backup')openRescue12(b.id);
    };
-   draw();const timer=setInterval(()=>{if(!d.open||!d.isConnected)clearInterval(timer);else if(!document.hidden)tick();},1000);
-   d.addEventListener('close',()=>clearInterval(timer),{once:true});
+   function refresh(){
+     if(!d.isConnected||!d.open){dispose();return;}
+     if(!document.hidden)tick();
+   }
+   function changed(e){
+     if(e.detail.source!==d&&e.detail.pair===pairKey(a,b))draw();
+   }
+   function dispose(){
+     clearInterval(timer);
+     document.removeEventListener('visibilitychange',refresh);
+     window.removeEventListener('pageshow',refresh);
+     window.removeEventListener('delay16',refresh);
+     window.removeEventListener('progress14',changed);
+   }
+   draw();const timer=setInterval(refresh,1000);
+   document.addEventListener('visibilitychange',refresh);
+   window.addEventListener('pageshow',refresh);
+   window.addEventListener('delay16',refresh);
+   window.addEventListener('progress14',changed);
+   d.addEventListener('close',dispose,{once:true});
  }
  const weather=new Map();
  function cacheWeather(t,warnings,count,total){
@@ -262,12 +285,11 @@ const reliable17=(()=>{
    if(stale||late||eta<depart||!Number.isFinite(eta)||!Number.isFinite(depart))
      add('正晚点',stale?'核对记录已满 3 小时，恢复按计划估算。':late?'晚点 '+late+' 分钟 · 预计 '+stamp(eta).slice(5)+' 到达':'请补齐到发时刻，核对跨日日期。',late||stale?'delay':'card',late||stale?'重新核对':'乘车卡',true);
    if(next){
-     const gap=transferSummary(t,next),same=gap.kind==='同站换乘',wait=reserve(same,t,next);
-     const target=epoch(next.day,daybookDefaults(next).dep);
-     const extra=Math.floor((target-Math.max(eta,Date.now()))/minute)-wait;
-     add(gap.kind+' · '+gap.stations,gap.sameSeatLeg?'核对车次、车厢与座位。':!Number.isFinite(extra)?'缺少到发时间。':
-       '下一段 '+next.train+' · 预留 '+wait+' 分钟，'+(extra<0?'差 '+(-extra)+' 分钟':'余 '+extra+' 分钟')+(same?'。':'。跨站请核实交通。'),
-       'steps',gap.sameSeatLeg?'换座指引':'换乘引导',!gap.sameSeatLeg&&(!same||!Number.isFinite(extra)||extra<5));
+     const gap=transferSummary(t,next),same=gap.kind==='同站换乘';
+     const m=gap.sameSeatLeg?null:travel18.live(t,next,gap);
+     add(gap.kind+' · '+gap.stations,gap.sameSeatLeg?'核对车次、车厢与座位。':
+       '下一段 '+next.train+' · '+travel18.summary(m,gap),
+       'steps',gap.sameSeatLeg?'换座指引':'换乘引导',!gap.sameSeatLeg&&!m?.done&&(!same||!Number.isFinite(m?.slack)||m.slack<5));
    }
    const check=checkTrip12(t);
    add('时刻核对',check,'verify','核对时刻',!/与乘车卡一致/.test(check)||/变化|差异/.test(check));
@@ -285,23 +307,8 @@ const reliable17=(()=>{
    add('沿途天气',fresh?'已核对 '+w.count+' / '+w.total+' 站。'+(w.warnings.join('、')||'查询到的预报未触发风险提示。'):'点击后按需查询各站预报。','weather','查看天气',fresh&&(w.warnings.length||w.count<w.total));
    return items.sort((a,b)=>Number(!!b.warning)-Number(!!a.warning));
  }
- function pickup(t){
-   const {eta,plan,late}=info(t);
-   if(!Number.isFinite(eta))return msg('请先填写到达时间。');
-   const text=['接站 · '+displayStation(t.to),t.train,late?'计划 '+stamp(plan)+' 到达，手动核对晚点 '+late+' 分钟，预计 '+stamp(eta)+' 到达。':'计划 '+stamp(plan)+' 到达。','按北京时间，请以车站公告为准。'].join('\n');
-   const {root,note}=panel('pickup17','接站说明');
-   root.innerHTML='<article class="tile12"><p style="white-space:pre-line">'+esc(text)+'</p></article>'+command('share','分享给接站人',true);
-   root.querySelector('button').onclick=async()=>{
-     if(info(t).eta!==eta||!trips().some(x=>identity(x)===identity(t)))return note('记录有变化，请重新生成。');
-     try{
-       checkBackupPrivacy(text);
-       if(window.RailAndroid?.shareCard)RailAndroid.shareCard(text);
-       else if(navigator.share)await navigator.share({text});
-       else{await navigator.clipboard.writeText(text);note('已复制接站说明。');}
-     }catch(e){if(e.name!=='AbortError')note('分享失败，请检查信息并手动复制。');}
-   };
- }
- function open(v){
+ function pickup(t){return travel18.meet(t.id);}
+  function open(v){
    const {d,q,root}=panel('risk17','行程异常监测');
    let t=chosen(trips(),v);
    function draw(){
@@ -324,5 +331,5 @@ const reliable17=(()=>{
    function clean(){clearInterval(timer);events.forEach(k=>window.removeEventListener(k,draw));}
    events.forEach(k=>window.addEventListener(k,draw));d.addEventListener('close',clean,{once:true});
  }
- return {open,steps,live,info,lateRow,adjust,reminderPreview,reserve,setReserve,savedPair,syncLive,cacheWeather,pickup};
+ return {open,steps,live,info,lateRow,adjust,reminderPreview,reserve,setReserve,savedPair,pairKey,syncLive,cacheWeather,pickup};
 })();

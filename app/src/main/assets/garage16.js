@@ -19,7 +19,7 @@ const garage16=(()=>{
    if(j===2&&day&&(!row.first||day<row.first||day===row.first&&!row.train&&train)){row.first=day;row.train=train;}
   }
   for(const n of collection08())set(n,0);
-  for(const t of trips)if(t.footprint?.model&&trips13.status(t)!=='已取消')set(t.footprint.model,2,t.day,t.train);
+for(const t of confirmedRides09(trips))if(confirmedModel09(t.footprint.model))set(t.footprint.model,2,t.day,t.train);
   for(const r of photos)if(!r.spot&&r.thumb){
    const u=reunion14.albumUnit(r);set(r.model||u.slice(0,-5),1,String(r.taken||'').slice(0,10),'',u);
   }

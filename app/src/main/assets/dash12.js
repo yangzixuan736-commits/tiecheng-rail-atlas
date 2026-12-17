@@ -1,17 +1,20 @@
 const dash12=(()=>{
  let mode=pref09('tc-explore12',false)===true;
- const exploring=()=>mode&&!busy&&!confirmed&&!question;
+ let querying=false;
+ const exploring=()=>mode&&!querying&&!busy&&!confirmed&&!question;
+ const daily=()=>{querying=true;};
+ const leave=()=>{querying=false;};
  function flip(){
-   mode=!exploring();
+   mode=!exploring();querying=false;
    if(mode&&(question||busy||confirmed)){
      if(busy){msg('请等当前建议完成');mode=false;return;}
      mode=false;
      return toolDialog08('铁路探索',hub(),'explore12');
    }
    try{localStorage.setItem('tc-explore12',JSON.stringify(mode));}catch{}
-   render();window.scrollTo(0,0);
+   render();window.scrollTo(0,0);document.querySelector('.switch12')?.focus({preventScroll:true});
  }
- const switcher=on=>`<button class="switch12" onclick="dash12.flip()">${railIcon(on?'home':'compass')}${on?'日常出行':'铁路探索'} ${railIcon('angle')}</button>`;
+ const switcher=on=>`<button class="switch12" onclick="dash12.flip()">${railIcon(on?'home':'compass')}${on?'日常出行':'探索首页'} ${railIcon('angle')}</button>`;
  const mic=()=>`<button class="mic12" aria-label="语音输入出行需求" onclick="event.preventDefault();event.stopPropagation();dictateStart12()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M9 22h6"/></svg></button>`;
  const act=(s,k)=>'<button onclick="'+esc(k)+'">'+s+'</button>';
  const row=items=>'<div class="grid08 deck12">'+items.map(t=>act(...t)).join('')+'</div>';
@@ -34,7 +37,7 @@ const dash12=(()=>{
    <div class="panelGrid11">${[['date','一日往返','openDay13(question)'],['swap','换乘计时','openTransfer13()'],['ticket','核对车票','openAudit13()'],['bag','出行资料','openKit13()']].map(v=>quick08(...v)).join('')}</div>
    <details><summary>更多工具</summary><div class="panelGrid11">${[26,35,34].map(i=>quick08(...shortcuts09[i])).join('')}${quick08('swap','误车应急','openRescue12()')}</div>${row([['查车站','hubShortcut08(false)'],['提前到站','openLeave11()'],['行李寄存','openStorage12()'],['通勤助手','openCommute12()'],['摄影助手','openPhoto12()'],['安卓检测','journey12.health()'],['专题地图','openAtlas12()'],['全程规划','openDoor08()']])}</details></section>`;}
  function my(){return row([['候补管理',"openBuy14(null,null,'wait')"],['我的换乘','openSamples14()'],['年度回放','openReplay14()'],['车组重逢','openReunion14()'],['全部服务','center13()'],['收藏备份','openArchive13()'],['桌面组件','openPanels13()'],['软件更新','openRelease13()'],['车型收藏册','collect12.open()'],['探索勋章','collect12.badges()'],['安卓运行检测','journey12.health()'],['铁路数据中心','openData12()']]);}
- return {explore,exploring,flip,mic,depart,my,switcher};
+ return {explore,exploring,flip,mic,depart,my,switcher,daily,leave};
 })();
 function openStorage12(id){
  const t=record.find(r=>r.id===id)||trip;

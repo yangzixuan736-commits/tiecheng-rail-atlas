@@ -1,6 +1,7 @@
 // Local ticket planning only. Never infer fulfilment from a timetable or from the clock.
 const purchase14=(()=>{
  const store='tc-buy14',names=['候补中','已兑现','已取消','未兑现'];
+ const decisions=['待决定','保留备用票','另查可用车次','调整出行日期','暂不另购'];
  const validDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
  const clock=s=>typeof s==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
  const abs=(d,t)=>Date.parse(d+'T'+t+':00+08:00');
@@ -19,7 +20,13 @@ const purchase14=(()=>{
   if(r.arr&&(!clock(r.arr)||!validDay(r.arrDay)||abs(r.arrDay,r.arr)<=abs(r.day,r.dep)))return false;
   if(r.arrDay&&!validDay(r.arrDay)||r.arr!=null&&typeof r.arr!=='string')return false;
   for(const k of ['backup','backupTimes'])if(r[k]!=null&&(typeof r[k]!=='string'||r[k].length>500))return false;
-  return Object.keys(r).every(k=>['id','day','dep','from','to','train','arr','arrDay','end','time','backup','backupTimes','lead','state'].includes(k));
+  if(r.decision!=null&&!decisions.includes(r.decision))return false;
+  if(r.owner!=null||r.ownerKey!=null||r.paused!=null){
+   if(!Number.isSafeInteger(r.owner)||r.owner<=0||typeof r.ownerKey!=='string'||!r.ownerKey.length||r.ownerKey.length>800)return false;
+   if(r.paused!=null&&(r.paused!==true||r.lead))return false;
+  }
+  if(Object.hasOwn(r,'check')&&!trips13.validCheck(r.check))return false;
+  return Object.keys(r).every(k=>['id','day','dep','from','to','train','arr','arrDay','end','time','backup','backupTimes','lead','state','owner','ownerKey','paused','decision','check'].includes(k));
  }
  const read=()=>{const a=pref09(store,[]);return Array.isArray(a)?a.filter(valid):[];};
  const live=r=>r.state===0&&abs(r.end,r.time)>Date.now();
@@ -28,15 +35,15 @@ const purchase14=(()=>{
  const cardTimes=t=>{const c=daybookDefaults(t);return JSON.stringify([c.dep,c.arr,c.arrDay]);};
  let timer;
  function alerts(){
-  return read().filter(r=>live(r)&&[5,15,30,60].includes(r.lead)).map(r=>({id:'w'+r.id,day:r.end,dep:r.time,train:r.train,from:r.from,lead:r.lead}));
+  return read().filter(r=>live(r)&&!stale(r)&&[5,15,30,60].includes(r.lead)).map(r=>({id:'w'+r.id,day:r.end,dep:r.time,train:r.train,from:r.from,lead:r.lead}));
  }
- function write(rows){
+ function write(rows,sync=true){
   try{
    const previous=JSON.parse(localStorage.getItem(store)||'[]');
    if(!Array.isArray(previous)||!previous.every(valid)||!rows.every(valid))return false;
    localStorage.setItem(store,JSON.stringify(checkBackupPrivacy(rows)));
   }catch{return false;}
-  try{reconcileReminders(record);}catch{}
+  if(sync)try{reconcileReminders(record);}catch{}
   return true;
  }
  function conflict(r,t){
@@ -49,36 +56,74 @@ const purchase14=(()=>{
  const routes=()=>record.filter(r=>!trips13.closed(r));
  const rideKey14=t=>JSON.stringify([t.id,t.day,t.from,t.to,t.train||'']);
  function linked(r){return routes().find(t=>trips13.status(t)==='已购票'&&r.backup===rideKey14(t)&&(!r.backupTimes||r.backupTimes===cardTimes(t)));}
+ // A waitlist request and an already purchased fallback have distinct identities.
+ const ownerKey=t=>JSON.stringify([rideKey14(t),cardTimes(t)]);
+ function stale(r,t){
+  if(!r.owner)return false;
+  t=t||record.find(v=>v.id===r.owner);
+  return !!r.paused||!t||trips13.closed(t)||r.ownerKey!==ownerKey(t);
+ }
+ function prune(previous,restoring){
+  const rows=read(),prior=previous&&new Map(previous.map(t=>[t.id,t]));let changed=false;
+  for(const r of rows){
+   if(!r.owner||r.paused||r.state||restoring&&restoring!==r.owner)continue;
+   const before=prior?.get(r.owner);
+   if(!stale(r)&&(!prior||before&&ownerKey(before)===r.ownerKey))continue;
+   r.paused=true;r.lead=0;delete r.check;changed=true;
+  }
+  if(!changed||write(rows,false))return true;
+  msg('候补关联无法更新，请检查本机存储并核对提醒');return false;
+ }
+ function forTrip(t){
+  const waits=read().filter(r=>r.owner===t.id).sort(sort).map(r=>({...r,decision:r.decision||decisions[0],stale:stale(r,t)}));
+  return {sale:trips13.saleInfo(t),waits};
+ }
  function form14(r={},asTrip=false){
   const t=asTrip?r:null,c=t?daybookDefaults(t):r,b=reminderBridge(),back=linked(r),today=offsetDate(0);
+  const cards=routes(),keys=new Map(cards.map(x=>[x.id,ownerKey(x)])),owner=t?.id||r.owner;
+  const needsReview=!t&&stale(r);
   let rideDay=validDay(r.day)&&r.day>=today?r.day:today;
   const f=toolDialog08(t?'记录候补方案':r.id?'编辑候补':'添加候补',`<form class="mod12 buyForm14"><small>仅保存在本机。请对照 12306 已提交的候补订单填写。</small>
   <div class="grid08"><label>出发站<input name="from" value="${esc(r.from||trip.from)}" required maxlength="40"></label><label>到达站<input name="to" required maxlength="40" value="${esc(r.to||trip.to)}"></label>
    <label>乘车日期<input name="day" required type="date" min="${today}" value="${rideDay}"></label><label>候补车次<input name="train" required maxlength="8" placeholder="例如 G1" value="${esc(r.train||'')}"></label>
    <label>发车时间<input name="dep" type="time" required value="${esc(c.dep||'')}"></label><label>到达时间 · 选填<input type="time" name="arr" value="${esc(c.arr||'')}"></label></div>
    <label>到达日期 · 跨夜请修改<input type="date" name="arrDay" value="${esc(c.arrDay||rideDay)}"></label>
-   <div class="grid08"><label>兑现截止日期<input type="date" name="end" required min="${today}" value="${esc(r.end||rideDay)}"></label><label>截止时间<input type="time" required name="time" value="${esc(r.time||'')}"></label></div>
-   <label>关联已购备用票<select name="backup"><option value="">暂不关联</option>${routes().filter(x=>trips13.status(x)==='已购票').map(v=>`<option value="${v.id}" ${v.id===back?.id?'selected':''}>${esc(label(v))}</option>`).join('')}</select></label>
-   <label>截止提醒<select name="lead" ${b?'':'disabled'}><option value="0">关闭${b?'':' · 安卓安装版可用'}</option>${[5,15,30,60].map(n=>`<option value="${n}" ${r.lead===n?'selected':''}>提前 ${n} 分钟</option>`).join('')}</select></label>
-   <small>北京时间 · 仅提醒查看结果。不会提交、撤销或自动退订任何订单。</small>
-   <p role="alert"></p><button class="primary">保存本机记录</button></form>`,'waitForm14');
+   <div class="grid08"><label>兑现截止日期<input type="date" name="end" required min="${today}" value="${esc(r.end||'')}"></label><label>截止时间<input type="time" required name="time" value="${esc(r.time||'')}"></label></div>
+   <label>对应的本机行程<select name="owner" required>${needsReview?'<option value="" selected>原行程已变更，请重新选择</option>':''}<option value="0">独立登记</option>${cards.map(x=>`<option value="${x.id}" ${!needsReview&&x.id===owner?'selected':''}>${esc(x.day+' '+short(x))}</option>`).join('')}</select></label>
+   <label>关联已购备用票<select name="backup"><option value="">暂不关联</option>${cards.filter(x=>trips13.status(x)==='已购票').map(v=>`<option value="${v.id}" ${v.id===back?.id?'selected':''}>${esc(label(v))}</option>`).join('')}</select></label>
+   <label>未兑现时的备选决定<select name="decision">${decisions.map(x=>`<option ${r.decision===x?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label>截止提醒<select name="lead" ${b?'':'disabled'}><option value="0">关闭${b?'':' · 安卓安装版可用'}</option>${[5,15,30,60].map(n=>`<option value="${n}" ${!needsReview&&r.lead===n?'selected':''}>提前 ${n} 分钟</option>`).join('')}</select></label>
+   <small>北京时间 · 关联行程改签或取消后需重新核对本机提醒。备选决定仅作记录。不会提交、撤销或自动退订任何订单。</small>
+   <button type="button" onclick="booking()">去 12306 核对候补 ↗</button>
+   ${trips13.checkFields(t||needsReview?null:r)}
+   <small data-alarm-preview aria-live="polite"></small><p role="alert"></p><button class="primary">保存本机记录</button></form>`,'waitForm14');
   const el=f.querySelector('form'),err=f.querySelector('[role=alert]');
-  el.elements.day.onchange=()=>{const v=el.elements.day.value;el.elements.end.value=v;el.elements.arrDay.value=v;};
+  trips13.bindCheck(el);trips13.alarmPreview(f,t||needsReview?null:{day:r.end,dep:r.time,lead:r.lead},'end');
+  el.elements.day.onchange=()=>{el.elements.end.value='';el.elements.time.value='';el.elements.arrDay.value=el.elements.day.value;};
   el.onsubmit=e=>{
    e.preventDefault();
    const v=Object.fromEntries([...new FormData(el)].map(([k,s])=>[k,s.trim()]));
+   delete v.checkSource;delete v.checkConfirmed;
    v.train=v.train.toUpperCase();v.lead=+v.lead||0;
    const dep=abs(v.day,v.dep),cutoff=abs(v.end,v.time),arr=abs(v.arrDay,v.arr);
    if(!v.from||!v.to||stationName(v.from)===stationName(v.to)||!/^([A-Z]{1,2})?\d{1,6}$/.test(v.train)||[v.from,v.to].some(s=>/[<>]/.test(s)))return err.textContent='请核对上下车站全名和车次号';
    if(!(dep>cutoff&&cutoff>Date.now()+v.lead*60000))return err.textContent='截止时间须早于发车，提醒时刻须在未来';
    if(v.arr&&!(arr>dep))return err.textContent='到达应晚于发车，跨夜请修改到达日期';
+   const source=record.find(x=>x.id===Number(v.owner));
+   if(v.owner==='0')delete v.owner;
+   else{
+    if(!source||trips13.closed(source)||keys.get(source.id)!==ownerKey(source))return err.textContent='对应行程已变化，请重新选择';
+    v.owner=source.id;v.ownerKey=ownerKey(source);
+   }
    const tr=routes().find(a=>a.id===+v.backup&&trips13.status(a)==='已购票');
-   if(v.backup&&!tr)return err.textContent='备用票状态已变化，请重新选择';
+   if(v.backup&&(!tr||keys.get(tr.id)!==ownerKey(tr)))return err.textContent='备用票状态已变化，请重新选择';
    if(tr&&matching(v,tr))return err.textContent='候补与备用票为同一段行程，请核对关联';
    v.backup=tr?rideKey14(tr):'';v.backupTimes=tr?cardTimes(tr):'';
    const id=t?null:r.id,all=read(),rows=all.filter(item=>item.id!==id);
    if(rows.some(o=>!o.state&&matching(v,o)))return err.textContent='该候补已保存，请编辑原记录';
    if(!t&&id&&!all.some(o=>o.id===id&&o.state===0&&JSON.stringify(o)===JSON.stringify(r)))return err.textContent='原记录已变化，请重试';
+   const same=!t&&!needsReview&&['day','dep','from','to','train','arr','arrDay','end','time','owner','ownerKey'].every(k=>r[k]===v[k]);
+   if(!trips13.applyCheck(el,v,r,same))return err.textContent='请确认已在所选渠道核对候补信息，或选择仅手填';
    const key=id||nextBackupID(new Set(rows.map(x=>x.id)),Date.now());
    if(!write([...rows,{...v,id:key,state:0}]))return err.textContent='无法保存，请检查存储及填写内容';
    if(b&&v.lead&&!b.remindersAllowed())b.requestReminderPermission();
@@ -123,23 +168,45 @@ const purchase14=(()=>{
    return trips13.status(t)==='正在乘车'||trips13.status(t)==='已购票'&&r.dep===c.dep&&(!r.arr||r.arr===c.arr&&r.arrDay===c.arrDay);
   });
   return `<article class="wait14 tile12" tabindex="-1" data-wait-row="${r.id}"><div class="between14"><small>${r.day}</small><b>${due?'已截止 · 待核对':names[r.state]}</b></div><h3>${esc(r.train)}　${r.dep} 发</h3><b>${esc(r.from)} → ${esc(r.to)}</b>
-   <p>${r.end.slice(5)}　${r.time} 截止${r.state?'':' · '+note}</p>
+   <p>${r.end}　${r.time} 截止${r.state?'':stale(r)?' · 行程变更，提醒已暂停':' · '+note}</p>
+   <small>手填 · 未兑现时${r.decision==='待决定'||!r.decision?'待决定':'选择'+esc(r.decision)}。实际结果请查 12306。</small>
+   <small>${r.state?'结果':'候补登记'} · ${trips13.checkText(r)}</small>
+   ${r.owner&&!r.state?(stale(r)?'<p class="caution14">原行程已变更或关闭。请核对候补订单，编辑后再启用提醒。</p>':'<p>对应行程 · '+esc(label(record.find(t=>t.id===r.owner)))+'</p>'):''}
    ${r.state<=1?warnings(r):''}
-   ${!r.state?`<div class="grid08">${btn('query',r.id,'核对 12306 ↗','primary') }${btn('result',r.id,'记录结果')}</div>${due?'':btn('edit',r.id,'编辑候补')}`:r.state===1?`<p>请核实原票及退改规则，检查相关接驳与提醒。</p>${saved?btn('card',saved.id,'查看已购乘车卡'):btn('save',r.id,'生成已购乘车卡')}`:''}
+   <div class="grid08">${btn('query',r.id,'核对 12306 ↗','primary') }${btn('result',r.id,r.state?'更新核实与结果':'记录结果')}</div>
+   ${!r.state&&!due?btn('edit',r.id,'编辑候补'):r.state===1?`<p>请核实原票及退改规则，检查相关接驳与提醒。</p>${saved?btn('card',saved.id,'查看已购乘车卡'):btn('save',r.id,'生成已购乘车卡')}`:''}
    ${r.state<=1&&typeof openWait15==='function'?btn('compare',r.id,'比较备用票与退改费用'):''}
    ${btn('remove',r.id,'移除本机记录','quiet14')}</article>`;
  }
  function confirm(r,kind,after){
-  const remove=kind==='remove',d=toolDialog08(remove?'移除本机记录':'核对候补结果',`<section class="mod12"><h3>${esc(label(r))}</h3>
-   <p>${remove?'将同步取消此条本机提醒。':'请以 12306 实际订单为准，标记后将停用本机截止提醒。'}不会对 12306 订单进行任何操作。</p>
-   ${remove?btn('accept',r.id,'确认移除','primary'):names.slice(1).map((s,i)=>btn(i+1,r.id,s)).join('')}</section>`,'result14');
-  d.querySelector('section').onclick=e=>{
-   const k=e.target.closest('button')?.dataset.what;if(!k)return;
-   const all=read(),old=all.find(t=>t.id===r.id);if(!old||JSON.stringify(old)!==JSON.stringify(r))return msg('记录已变化，请刷新');
-   if(!remove){old.state=+k;old.lead=0;}
-   if(!write(remove?all.filter(t=>t!==old):all))return msg('未保存');
+  const remove=kind==='remove',d=toolDialog08(remove?'移除本机记录':'核对候补结果',remove?
+   `<section class="mod12"><h3>${esc(label(r))}</h3><p>将同步取消此条本机提醒。不会对 12306 订单进行任何操作。</p>
+    ${btn('accept',r.id,'确认移除','primary')}</section>`:
+   `<form class="mod12"><h3>${esc(label(r))}</h3><p>${r.end} ${r.time} 截止（北京时间）</p>
+    <button type="button" onclick="booking()">去 12306 核对结果 ↗</button>
+    <label>本人记录的状态<select name="state">${names.map((s,i)=>`<option value="${i}" ${i===r.state?'selected':''}>${s}</option>`).join('')}</select></label>
+    ${trips13.checkFields(r)}
+    <small>记录最终结果会停止本机截止提醒。改回候补中不会自动开启提醒。请另行核对已生成的乘车卡，12306 订单不会变更。</small>
+    <p role="alert"></p><button class="primary">保存本机结果</button></form>`,'result14');
+  const form=d.querySelector('form');
+  function submit(e){
+   e.preventDefault();
+   const fail=text=>{if(remove)msg(text);else d.querySelector('[role=alert]').textContent=text;};
+   const all=read(),old=all.find(t=>t.id===r.id);
+   if(!old||JSON.stringify(old)!==JSON.stringify(r))return fail('记录已变化，请刷新');
+   if(!remove){
+    const state=Number(form.elements.state.value);
+    if(!names[state])return fail('请选择候补结果');
+    if(!state&&all.some(o=>o!==old&&!o.state&&matching(r,o)))return fail('该候补已有进行中的记录，请先核对');
+    if(!trips13.applyCheck(form,old,r,state===r.state))return fail('请确认已在所选渠道核对结果，或选择仅手填');
+    old.state=state;
+    if(state)old.lead=0;
+   }
+   if(!write(remove?all.filter(t=>t!==old):all))return fail('未保存');
    closeRailDialog(d);after();refresh();
-  };
+  }
+  if(remove)d.querySelector('[data-what=accept]').onclick=submit;
+  else{trips13.bindCheck(form);form.onsubmit=submit;}
  }
  function saveTicket(r,after){
   const matches=record.filter(t=>matching(r,t)),open=matches.filter(t=>!trips13.closed(t));
@@ -176,7 +243,7 @@ const purchase14=(()=>{
   const current=document.querySelector('#purchase14[open]');
   if(target&&current?.showWait14){current.showWait14(target);return;}
   const focus=record.find(v=>v.id===Number(id));
-  let day=initial?.day||focus?.day||trip.day||offsetDate(0),span=15,month=day.slice(0,7)+'-01';
+  let day=initial?.day||focus?.day||trip.day||offsetDate(0),month=day.slice(0,7)+'-01';
   const d=toolDialog08('购票日历',`<section class="mod12 purchase14"><div class="grid08"><button data-cal14>开售日历</button><button data-wait14>候补管理</button></div><div class="mod12" data-page14></div></section>`,'purchase14');
   const $=s=>d.querySelector(s),out=$('[data-page14]');
   function draw(){
@@ -184,24 +251,24 @@ const purchase14=(()=>{
    $('[data-wait14]').setAttribute('aria-pressed',wait);$('[data-cal14]').setAttribute('aria-pressed',!wait);
    d.querySelector('h2').textContent=wait?'候补管理':'购票日历';
    if(wait){
-    out.innerHTML=`<button data-what="new" class="wide primary">＋ 添加候补</button><small>只管理本机记录。请在铁路 12306 核对兑现结果、退改签费用与余票。</small>
+    if(focus)queue.sort((a,b)=>Number(b.owner===focus.id)-Number(a.owner===focus.id));
+    out.innerHTML=`<button data-what="new" class="wide primary">＋ 添加候补</button><small>${focus?esc(label(focus))+' · 关联记录优先。':''}只管理本机记录。请在铁路 12306 核对兑现结果、退改签费用与余票。</small>
       ${queue.map(waitCard).join('')||'<article class="tile12"><h3>还没有记录候补</h3><p>在 12306 提交后，登记截止时间和备用票。临近截止时可收到安卓提醒。</p></article>'}`;return;
    }
    const start=new Date(month),num=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
-   const today=offsetDate(0),list=routes(),sale=shift(day,1-span),tickets=list.filter(t=>t.day===day),ends=queue.filter(t=>!t.state&&t.end===day);
-   const sales=list.map(t=>[t,trips13.saleRow(t)]).filter(([,s])=>s);
+   const today=offsetDate(0),list=routes(),tickets=list.filter(t=>t.day===day),ends=queue.filter(t=>!t.state&&t.end===day);
+   const sales=list.map(t=>[t,trips13.saleInfo(t)]).filter(([,s])=>s);
    out.innerHTML=`<article class="tile12 calendar14"><div class="between14">${btn('prev',0,'‹')}<strong>${month.slice(0,4)} 年 ${+month.slice(5,7)} 月</strong>${btn('next',0,'›')}</div>
      <div class="month14">${[...'一二三四五六日'].map(s=>'<small>'+s+'</small>').join('')}${'<i></i>'.repeat((start.getUTCDay()+6)%7)}
      ${Array.from({length:num},(_,i)=>{const val=shift(month,i),count=list.some(t=>t.day===val),marked=sales.some(([,s])=>s.day===val)||queue.some(t=>!t.state&&t.end===val);return `<button data-day="${val}" class="${val===today?'now14':''}" aria-pressed="${day===val}">${i+1}<i>${count?'●':''}<b>${marked?'●':''}</b></i></button>`;}).join('')}</div>
-     <small>● 乘车日　<span>● 已核实开售或候补截止</span></small></article>
-     <article class="tile12"><small>选择乘车日 · ${dayText(day)}</small><div class="between14"><h3>${sale.slice(5)} 起售参考</h3><select aria-label="含当天预售天数" data-span>${Array.from({length:60},(_,i)=>`<option ${i+1===span?'selected':''} value="${i+1}">预售 ${i+1} 天</option>`).join('')}</select></div>
-     <p>含乘车日倒推，默认 15 天。节假日及临时调整以 12306 公告为准。核实后再设闹钟。</p>
+     <small>● 乘车日　<span>● 手填起售或候补截止</span></small></article>
+     <article class="tile12"><small>选择乘车日 · ${dayText(day)}</small>
+     <p>起售日期和时间由你手填。请按具体出发站向铁路 12306 核对。</p>
      <div class="grid08">${btn('book',0,'去 12306 核实 ↗') }${btn('plan',0,'按此日查车','primary')}</div></article>
-     ${sales.filter(([,s])=>s.day===day).map(([t,s])=>btn('alarm',t.id,'起售 '+s.dep+' · '+short(t))).join('')}
+     ${sales.filter(([,s])=>s.day===day).map(([t,s])=>btn('alarm',t.id,'起售 '+s.dep+' · '+short(t)+' · '+trips13.checkText(s))).join('')}
      ${ends.map(t=>btn('queue',t.id,'候补截止 '+t.time+' · '+t.train)).join('')}
-     ${tickets.map(t=>`<article class="tile12"><small>${esc(trips13.status(t))}</small><h3>${esc(short(t))}</h3><div class="grid08">${trips13.status(t)==='计划行程'?btn('alarm',t.id,trips13.saleRow(t)?'管理开售提醒':'开售提醒'):btn('card',t.id,'查看乘车卡')}${btn('link',t.id,'登记候补')}</div></article>`).join('')}
-     <small>保存计划后可设置本站起售提醒。点击日历中的标记查看已记录事项。</small>`;
-   $('[data-span]').onchange=e=>{span=+e.target.value;draw();};
+     ${tickets.map(t=>`<article class="tile12"><small>${esc(trips13.status(t))}</small><h3>${esc(short(t))}</h3><div class="grid08">${trips13.status(t)==='计划行程'?btn('alarm',t.id,trips13.saleInfo(t)?'手填起售 '+trips13.saleInfo(t).day+' '+trips13.saleInfo(t).dep:'记录起售时间'):btn('card',t.id,'查看乘车卡')}${btn('link',t.id,'登记候补')}</div></article>`).join('')}
+     <small>保存计划后可登记本站起售时间。点击日历中的标记查看已记录事项。</small>`;
   }
   d.showWait14=key=>{
    mode='wait';draw();
@@ -245,7 +312,7 @@ const purchase14=(()=>{
   window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  }
- return {open,alerts,summary,conflict,read,refresh,valid,linked};
+ return {open,alerts,summary,conflict,read,refresh,valid,linked,forTrip,prune,matching,cardTimes,ownerKey};
 })();
 function dismiss14(){for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse())closeRailDialog(dialog);}
 function openBuy14(id,initial,mode){purchase14.open(id,initial,mode);}

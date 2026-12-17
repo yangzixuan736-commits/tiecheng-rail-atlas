@@ -13,8 +13,7 @@ const collect12=(()=>{
  function awards(){
    const y=stats(),r=y.stats,coverage=typeof atlas12==='object'?atlas12.coverage():[];
    const points=id=>coverage.find(s=>s.id===id)||{count:0,total:1};
-   const nights=record.filter(t=>{
-     if(!t.footprint||t.day>offsetDate(0))return false;
+const nights=confirmedRides09().filter(t=>{
      const c=daybookDefaults(t);return c.arrDay>t.day&&c.arrDay<=offsetDate(0)&&c.dep&&c.arr&&stationName(t.footprint.from)===stationName(t.from)&&stationName(t.footprint.to)===stationName(t.to);
    }).length;
    const items=[['初次启程',r.rides,1,'次'],['千里铁道',r.km,1000,'km'],['铁路旅行家',r.km,10000,'km'],

@@ -93,6 +93,7 @@ function refreshJourneyClocks() {
     const ticket=block.querySelector('[data-today-id]');
     const listed=block.querySelector('select')?.options.length || (ticket?1:0);
     const changed=!!ticket&&(ticket.dataset.phase!==data.selected?.phase || ticket.dataset.minute!==String(data.now)) || (ticket?Number(ticket.dataset.todayId):undefined)!==id || listed!==data.items.length;
+    if(!changed&&document.querySelector('#next07 [data-work07]'))light18.refreshNext();
     if(changed && !block.querySelector('select:focus')){
       block.innerHTML=nextDepartureCard(data);
       if(typeof desk14==='object')desk14.tick();

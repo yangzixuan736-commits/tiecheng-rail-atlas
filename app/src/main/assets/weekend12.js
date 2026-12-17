@@ -111,7 +111,7 @@ const weekend12=(()=>{
    }
    const money=n=>n==null?'待查价格':'¥'+n;
    const leg=l=>`<div class="wkLeg"><b>${esc(l.code)}　${esc(l.from)} → ${esc(l.to)}</b>
-    <strong>${l.day.slice(5)}　${l.dep} – ${l.arr}</strong>
+    <strong>${l.originDay&&l.originDay!==l.day?l.originDay.slice(5)+' 始发 · ':''}${l.day.slice(5)} 上车　${l.dep} – ${l.arr}</strong>
     <small>${l.asOf?planner11.sourceInfo(l):l.verified?sourceLink(l.url,'12306 时刻 · '+l.day):sourceLink(national10.info.url,'GTFS 计划 · '+national10.info.version)+' 待核对'} · ${money(rail10.fare(l))}</small></div>`;
    function detail(r,i){
      const via=(r.a.via||[]).slice(0,6);
@@ -131,11 +131,14 @@ const weekend12=(()=>{
    }
    function render(note=''){
      const list=rows.slice(0,limit);
+     const scope=railCoverage.explore(range09.city(p.city.trim()).replace(/市$/,''),p.day,p.back);
+     const hint=scope.map((s,i)=>(i?'返程':'去程')+'上车日 '+s.day+' · '+s.title).join('。');
      out.innerHTML=`<section class="head12"><div class="split12"><b>${rows.length} 个往返目的地</b><strong>${esc(p.city)}出发</strong></div>
-       <small>${p.day} 至 ${p.back} · 二等座成人参考价</small>
+       <small>${esc(railCoverage.version())} · 二等座成人参考价</small>
+       <p>${esc(hint)}。按出发城市探索，候选另限单程 5 小时内、同日抵达的同站往返。</p>
        <p>游玩时间按 08:00 至 19:00 估算，到发前后各预留 60 分钟。每天需另扣景点接驳，风景为城市取景建议。</p>
        <p>预算含食宿接驳。仅按两程 15 分钟内有效报价核算，过期或缺价不判断预算，余票以 12306 为准。</p></section>
-       ${!list.length?'<p>未找到往返或游玩至少两小时的方案。可调早发车时刻，或核对两日时刻覆盖。</p><button class="wide" data-centre>查看全国时刻</button>':
+       ${!list.length?'<p>当前条件下未匹配到可游玩至少两小时的往返。可调整上车日、出发地或时限。</p><button class="wide" data-centre>查看全国时刻</button><div class="grid12"><button onclick="openSchedule11()">更新时刻</button><button data-book>铁路 12306 ↗</button></div>':
        `<button class="wide" data-weather>联网对比前 ${Math.min(5,list.length)} 个目的地天气</button>
        <small>仅向 ${sourceLink('https://open-meteo.com/','Open-Meteo')} 发送目的站坐标 · CC BY 4.0</small>
        <details class="kimiW12"><summary>✦ 请 Kimi 帮我选</summary>

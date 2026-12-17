@@ -1,0 +1,15 @@
+.profile15 .cloudEntryB01{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;min-height:48px;margin:14px 0;padding:12px 16px;border-radius:14px}
+.cloudEntryB01 small{color:var(--muted);font-weight:500}
+.cloudPanelB01{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.cloudPanelB01 p{font-size:14px;margin:12px 0;color:var(--muted)}
+.cloudSummaryB01{border:1px solid var(--line);padding:14px;border-radius:16px;background:var(--surface2)}
+.cloudSummaryB01 small{letter-spacing:.08em;color:var(--muted)}
+.cloudSummaryB01 label,.cloudPanelB01 li{display:flex;align-items:center;justify-content:space-between;min-height:46px;gap:12px}
+.cloudSummaryB01 label{font-size:17px;font-weight:700}
+.cloudSummaryB01 input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;accent-color:var(--accent)}
+.cloudSummaryB01 p[role=status]{color:var(--ink);margin:3px 0 0}
+.cloudPanelB01 ul{list-style:none;padding:0;margin:12px 0}
+.cloudPanelB01 li{border-bottom:1px solid var(--line);padding:6px}
+.cloudPanelB01 li span{font-size:13px;color:var(--muted)}
+.cloudPanelB01 [hidden]{display:none}
+.cloudPanelB01 [data-retry]{min-height:46px}

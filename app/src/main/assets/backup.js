@@ -1,5 +1,5 @@
 /* Load before any trip readers. Journal writes include associated ride states. */
-const backupKeys={trips:'tc-trips',favorites:'tc-favorites-v1',states:'tc-state13',journal:'tc-import-journal-v1'};
+const backupKeys={trips:'tc-trips',favorites:'tc-favorites-v1',states:'tc-state13',waits:'tc-buy14',journal:'tc-import-journal-v1'};
 const rideKey14=t=>JSON.stringify([t.id,t.day,t.from,t.to,t.train||'']);
 function stateMap14(raw){
  const rows=raw==null?{}:JSON.parse(raw);
@@ -15,7 +15,9 @@ function recoverBackupStorage(){
  if(!j||j.version!==1||!['trips','favorites'].every(k=>j[k]===null||typeof j[k]==='string'))throw Error('导入恢复数据异常');
  // Check both snapshots before touching either live value.
  for(const kind of ['trips','favorites'])readLocalRailRows(kind,j[kind]);
+ if(Object.hasOwn(j,'waits')&&j.waits!==null&&(typeof j.waits!=='string'||!Array.isArray(JSON.parse(j.waits))))throw Error('候补恢复数据异常');
  if(Object.hasOwn(j,'states')){stateMap14(j.states);restoreBackupValue(backupKeys.states,j.states);}
+ if(Object.hasOwn(j,'waits'))restoreBackupValue(backupKeys.waits,j.waits);
  for(const k of ['trips','favorites'])restoreBackupValue(backupKeys[k],j[k]);
  localStorage.removeItem(backupKeys.journal);
 }
@@ -32,6 +34,10 @@ function normalizeLocalRailList(kind,rows){
   try{
    if(kind==='favorites'){valid.push(backupRoute(source));continue;}
    const t=backupTrip(source);
+   if(source.go11!=null&&typeof stewardA11==='object'){
+    const config=stewardA11.local(t,source.go11);
+    if(config)t.go11=config;
+   }
    if(['15','two'].includes(source.arrivalLead))t.arrivalLead=source.arrivalLead;
    if(source.reminderLead!=null){
     const lead=source.reminderLead;
@@ -151,6 +157,7 @@ function readBackupDocument(text){
  let data;try{data=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw Error('文件不是有效的 JSON');}
  // Older plain trip arrays contain the original saved-card shape.
  if(Array.isArray(data))data={version:1,format:'tiecheng-backup',trips:data,favorites:[]};
+ if(data?.format==='tiecheng-backup'&&data.version===2)return backupA11.parse(data);
  if(!data||data.format!=='tiecheng-backup'||data.version!==1)throw Error('无法识别的备份格式或版本');
  if(!Array.isArray(data.trips)||!Array.isArray(data.favorites))throw Error('缺少行程或收藏列表');
  const trips=data.trips.map(s=>{
@@ -193,7 +200,34 @@ function mergedBackupCard(t,source,conflicts,index){
 function planBackupMerge(local,incoming){
  const trips=local.trips.map(t=>({...t})), favorites=[...local.favorites];
  const routeKeys=new Set(favorites.map(backupRouteKey)), indices=new Map(),ids=new Set();
- trips.forEach((t,i)=>{ids.add(Number(t.id));const key=backupTripKey(t);if(!indices.has(key))indices.set(key,i);});
+// Reserve exact source identities first. Multiple old cards may share the
+// same route key, especially when no train number was available.
+const route=t=>JSON.stringify([backupRouteKey(t),t.day||'',(t.train||'').toUpperCase()]);
+const identity=t=>t.id?JSON.stringify([t.id,route(t)]):'';
+const byId=new Map(),targets=[],reserved=new Set(),resolved=new Map();
+function index(t,i){
+if(t.id)byId.set(identity(t),i);
+const key=route(t);
+if(!indices.has(key))indices.set(key,[]);
+indices.get(key).push(i);
+}
+trips.forEach((t,i)=>{ids.add(Number(t.id));index(t,i);});
+for(const source of incoming.trips){
+const i=byId.get(identity(source));
+if(i!=null)reserved.add(i);
+}
+function match(source){
+const id=identity(source),exact=resolved.get(id)??byId.get(id);
+if(exact!=null)return exact;
+const dep=source.card?.dep;
+const candidates=(indices.get(route(source))||[]).filter(i=>{
+const t=trips[i];
+if(id&&reserved.has(i))return false;
+if(backupTripKey(t)!==backupTripKey(source)&&(!dep||dep!==t.card?.dep))return false;
+return !dep||!t.card?.dep||dep===t.card.dep;
+});
+return candidates.find(i=>dep&&trips[i].card?.dep===dep)??candidates[0];
+}
  const stats=()=>({added:0,updated:0,duplicate:0});
  const counts={trips:stats(),favorites:stats(),footprints:stats()}, conflicts=new Set();
  for(const r of incoming.favorites){
@@ -202,6 +236,19 @@ function planBackupMerge(local,incoming){
  }
  const grouped=new Map(),seen=new Map(),newRows=new Set(),changes=new Set(),footStates=new Map();
  const stateRows=stateMap14(local.raw?.states),restored=[0,0,0,0,0];
+ const protectedCards=new Set(),nextKeys=new Set();
+ for(const row of local.trips){
+  const state=stateRows[row.id];
+  if(row.reminderLead||row.arrivalLead||row.go11?.leave||row.go11?.link||
+     state?.key===rideKey14(row)&&state.sale)protectedCards.add(row.id);
+  if(row.go11?.link)nextKeys.add(row.go11.link);
+ }
+ if(typeof stewardA11==='object')for(const row of local.trips){
+  if(nextKeys.has(stewardA11.identity(row)))protectedCards.add(row.id);
+ }
+ if(typeof purchase14==='object'&&typeof purchase14.read==='function'){
+  for(const w of purchase14.read())if(w.owner&&w.lead&&!w.paused&&!w.state)protectedCards.add(w.owner);
+ }
  function rememberChange(i){changes.add(i);}
  function fill(target,source,i){
   let changed=false;
@@ -212,15 +259,17 @@ function planBackupMerge(local,incoming){
   return changed;
  }
  for(const source of incoming.trips){
-  const key=backupTripKey(source),exists=indices.has(key),i=exists?indices.get(key):trips.length;
+const found=match(source),exists=found!=null,i=found??trips.length;
+targets.push(i);
+if(source.id){resolved.set(identity(source),i);reserved.add(i);}
   seen.set(i,(seen.get(i)||0)+1);
   if(!exists){
-   const {connection,rideState,...t}=source;trips.push({...t,id:nextBackupID(ids,source.id)});indices.set(key,i);newRows.add(i);
+   const {connection,rideState,...t}=source;trips.push({...t,id:nextBackupID(ids,source.id)});index(trips[i],i);newRows.add(i);
   }
   const t=trips[i];
   const oldState=stateRows[t.id],bound=oldState?.key===rideKey14(t);
   if(source.rideState!=null){
-   if(bound&&oldState.state!=null&&oldState.state!==source.rideState||exists&&(t.footprint&&source.rideState!==3||!bound&&(t.reminderLead||t.arrivalLead)&&source.rideState>=3||oldState?.sale&&source.rideState!==0)){
+   if(bound&&oldState.state!=null&&oldState.state!==source.rideState||exists&&(t.footprint&&source.rideState!==3||(!bound&&(t.reminderLead||t.arrivalLead)||protectedCards.has(t.id))&&source.rideState>=3||oldState?.sale&&source.rideState!==0)){
     conflicts.add(i);
    }else if(!bound||oldState.state==null){
     stateRows[t.id]={...(bound?oldState:{}),key:rideKey14(t),state:source.rideState};
@@ -228,13 +277,22 @@ function planBackupMerge(local,incoming){
    }
   }
   if(exists){
-   if(source.serviceDate){if(!t.serviceDate){t.serviceDate=source.serviceDate;rememberChange(i);}else if(t.serviceDate!==source.serviceDate)conflicts.add(i);}
+   const protectedTime=protectedCards.has(t.id);
+   if(source.serviceDate){if(!t.serviceDate&&!protectedTime){t.serviceDate=source.serviceDate;rememberChange(i);}else if(t.serviceDate!==source.serviceDate)conflicts.add(i);}
    if(source.card){
     const card=mergedBackupCard(t,source.card,conflicts,i);
-    if(card){t.card=card;rememberChange(i);}
+    if(card){
+     // Filling a previously derived clock must not reschedule an existing alarm.
+     if(protectedTime&&['dep','arr','arrDay'].some(k=>card[k]!==t.card?.[k])){
+      conflicts.add(i);
+      for(const k of ['dep','arr','arrDay'])if(!Object.hasOwn(t.card||{},k))delete card[k];
+     }
+     if(Object.keys(card).some(k=>card[k]!==t.card?.[k])){t.card=card;rememberChange(i);}
+    }
    }
   }
-  if(source.footprint&&stateRows[t.id]?.key===rideKey14(t)&&stateRows[t.id].state===4)conflicts.add(i);
+  if(source.footprint&&(stateRows[t.id]?.key===rideKey14(t)&&stateRows[t.id].state===4||
+     exists&&!t.footprint&&protectedCards.has(t.id)))conflicts.add(i);
   else if(source.footprint){
    const sf=source.footprint;let action='duplicate';
    if(!exists||!t.footprint){t.footprint={...sf};action='added';rememberChange(i);}
@@ -258,7 +316,8 @@ function planBackupMerge(local,incoming){
   const old=used.length===1?[...members.get(used[0])].sort((a,b)=>trips[a].connection.order-trips[b].connection.order):[];
   // Only extend an existing group if all its local members retain their order.
   const positions=new Map(indexes.map((i,j)=>[i,j]));
-  if(indexes.length<2||used.length>1||old.some((i,j)=>!positions.has(i)||(j&&positions.get(i)<positions.get(old[j-1])))){
+  const splitTransfer=old.some((i,j)=>trips[i].go11?.link&&positions.get(old[j+1])!==positions.get(i)+1);
+  if(indexes.length<2||used.length>1||splitTransfer||old.some((i,j)=>!positions.has(i)||(j&&positions.get(i)<positions.get(old[j-1])))){
    indexes.forEach(i=>conflicts.add(i));continue;
   }
   const id=used[0]??nextBackupID(groupIds,sourceId),oldTitle=old.length?trips[old[0]].connection.title:'',title=oldTitle||legs[0].title;
@@ -268,17 +327,21 @@ function planBackupMerge(local,incoming){
  }
  for(const [i,n] of seen){const action=newRows.has(i)?'added':changes.has(i)?'updated':'duplicate';counts.trips[action]++;counts.trips.duplicate+=n-1;}
  for(const action of footStates.values())counts.footprints[action]++;
- return {trips,favorites,counts,conflicts:conflicts.size,raw:local.raw,restored,stateRows};
+ const plan={trips,favorites,counts,conflicts:conflicts.size,raw:local.raw,restored,stateRows,targets};
+ return incoming.settings?backupA11.merge(plan,incoming):plan;
 }
 function commitBackupMerge(plan){
  const before=plan.raw,after={trips:JSON.stringify(plan.trips),favorites:JSON.stringify(plan.favorites)};
  if(backupRecoveryFailed||localStorage.getItem(backupKeys.journal)!==null)throw Error('本机尚有未完成的导入');
- if(plan.restored?.some(Boolean))after.states=JSON.stringify(checkBackupPrivacy(plan.stateRows));
+ const dirty=plan.extra?.dirty;
+ if(dirty?.has('waits'))after.waits=JSON.stringify(checkBackupPrivacy(plan.extra.waits));
+ if(dirty?.has('trips'))checkBackupPrivacy(plan.trips);
+ if(dirty?.has('states')||plan.restored?.some(Boolean))after.states=JSON.stringify(checkBackupPrivacy(plan.stateRows));
  for(const k of Object.keys(before))if(localStorage.getItem(backupKeys[k])!==before[k])throw Error('本机记录已变动，请重新预览');
  // A duplicate-only import must not rewrite legacy JSON or consume journal space.
  const keys=Object.keys(after).filter(k=>{
   const counts=plan.counts[k];
-  return (k==='states'||counts.added||counts.updated)&&after[k]!==before[k];
+  return (k==='states'||dirty?.has(k)||counts.added||counts.updated)&&after[k]!==before[k];
  });
  if(!keys.length)return;
  if(keys.length===1){const k=keys[0];localStorage.setItem(backupKeys[k],after[k]);return;}
@@ -292,7 +355,7 @@ function commitBackupMerge(plan){
  }
 }
 function backupControls(){
- return '<section class="backupBlock"><div><h2>本地备份</h2><p>收藏路线、行程卡和乘车足迹</p></div><div class="backupActions"><button onclick="shield16.lockTrips()">加密导出</button><button onclick="exportRailBackup()">明文导出</button><button onclick="pickRailBackup()">导入备份</button></div><button class="wide" onclick="backup18.open()">日记、语音与旅行计划备份 ›</button><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><button class="wide" onclick="openVault15()">候补、换乘、车组与 GPS 备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
+ return '<section class="backupBlock"><div><h2>本地备份</h2><p>含收藏、足迹与车厢座位，请勿公开。新版加密备份还包含提醒、候补关联、备选决定和手动核实记录。</p></div><div class="backupActions"><button data-a11-export class="primary" onclick="backupA11.save()">新版加密导出</button><button onclick="pickRailBackup()">导入备份</button><button onclick="shield16.lockTrips()">旧版加密</button><button onclick="exportRailBackup()">旧版明文</button></div><button class="wide" onclick="backup18.open()">日记、语音与旅行计划备份 ›</button><button class="wide" onclick="openArchive13()">摄影、勋章与足迹备份 ›</button><button class="wide" onclick="openVault15()">候补、换乘、车组与 GPS 备份 ›</button><input id="railBackupFile" type="file" accept=".json,application/json,text/plain" hidden onchange="readRailBackupFile(this)"></section>';
 }
 function exportRailBackup(){
  try{
@@ -330,15 +393,17 @@ function showBackupPreview(incoming){
  d.setAttribute('aria-label','导入备份预览');
  d.innerHTML='<h2>导入备份预览</h2><table class="backupTable"><thead><tr><th>项目</th><th>新增</th><th>补全</th><th>重复</th></tr></thead><tbody>'+Object.entries(names).map(([k,name])=>{const c=plan.counts[k];return '<tr><th>'+name+'</th><td>'+c.added+'</td><td>'+c.updated+'</td><td>'+c.duplicate+'</td></tr>';}).join('')+'</tbody></table><p class="help">相同行程会补全缺失的卡片、足迹和联程资料。系统提醒沿用本机设置。</p>'+(plan.conflicts?'<p class="backupConflict">'+plan.conflicts+' 张卡片含有不同资料或联程关系，冲突项保留本机记录。</p>':'')+'<div class="backupActions"><button data-cancel>取消</button><button data-confirm class="primary">确认合并</button></div>';
  const details=document.createElement('p');details.className='help';
- details.textContent=(plan.restored.some(Boolean)?'将恢复 '+plan.restored.map((n,i)=>n?['计划','已购票','乘车中','已完成','已取消'][i]+' '+n+' 段':'').filter(Boolean).join('、')+'。':'')+'状态冲突时保留本机记录。新导入的乘车卡不会自动开启通知，请核对车票后重新设置提醒。';
+ details.textContent=(plan.restored.some(Boolean)?'将恢复 '+plan.restored.map((n,i)=>n?['计划','已购票','乘车中','已完成','已取消'][i]+' '+n+' 段':'').filter(Boolean).join('、')+'。':'')+'状态冲突时保留本机记录。'+(plan.extra?'导入不会自动开启通知。':'新导入的乘车卡不会自动开启通知，请核对车票后重新设置提醒。');
  d.querySelector('table').after(details);
+ if(plan.extra)backupA11.preview(d,plan);
  d.querySelector('[data-cancel]').onclick=()=>closeRailDialog(d);
  d.querySelector('[data-confirm]').onclick=async()=>{
   const confirm=d.querySelector('[data-confirm]');confirm.disabled=true;
   const apply=()=>{
    if(!d.isConnected||!d.hasAttribute('open'))return;
    const current=backupLocalState();
-   if(Object.keys(current.raw).some(k=>current.raw[k]!==plan.raw[k])){
+   if(plan.extra)current.raw.waits=localStorage.getItem(backupKeys.waits);
+   if(Object.keys(current.raw).some(k=>current.raw[k]!==plan.raw[k])||plan.extra&&!backupA11.choose(d,plan)){
     closeRailDialog(d);showBackupPreview(incoming);msg('本机记录已变动，请核对更新后的预览');return;
    }
    commitBackupMerge(plan);record=plan.trips;favoriteRoutes=plan.favorites;
@@ -346,10 +411,20 @@ function showBackupPreview(incoming){
     rememberRailWrite('trips',record);
     rememberRailWrite('favorites',favoriteRoutes);
    }
-   closeRailDialog(d);render();try{reconcileReminders(record);}catch{}msg('本地备份已合并');
+   const enabled=!!d.querySelector('[data-resume]:checked');
+   closeRailDialog(d);ridesChanged09();render();
+   try{
+    reconcileReminders(record);
+    const bridge=reminderBridge();
+    if(enabled&&bridge&&!bridge.remindersAllowed())bridge.requestReminderPermission();
+   }catch{}
+   msg(enabled?'已合并，请在出发管家核对通知权限和提醒状态':'本地备份已合并');
   };
   try{if(navigator.locks?.request)await navigator.locks.request('tiecheng-backup-import',apply);else apply();}
-  catch{confirm.disabled=false;msg('未能保存导入，请检查本机存储后重试');}
+  catch{
+   if(plan.extra)closeRailDialog(d);else confirm.disabled=false;
+   msg('未能保存导入，请检查本机存储后重试');
+  }
  };
  showRailDialog(d);
 }

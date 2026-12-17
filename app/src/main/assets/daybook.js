@@ -48,10 +48,37 @@ function saveBoardingCard(id, form) {
   if (changeDaybook(id,{card:savedCard})) msg('乘车卡已保存到本机');
   return false;
 }
+// A visit is an explicit boarding entry. Trip status alone never grants a stamp.
+function confirmedRides09(rows=record,year='',today=offsetDate(0)){
+const seen=new Set(),states=typeof pref09==='function'?pref09('tc-state13',{}):{};
+return rows.filter(t=>{
+const f=t?.footprint,d=t?.day;
+if(!f||typeof d!=='string'||!d.startsWith(year)||d>today||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
+const utc=new Date(d+'T00:00:00Z');
+if(!Number.isFinite(+utc)||utc.toISOString().slice(0,10)!==d)return false;
+const a=stationName(f.from||''),b=stationName(f.to||'');
+if(!a||!b||a===b||t.rideState===4||typeof trips13==='object'&&trips13.status(t,states)==='已取消')return false;
+const key=t.id??t;
+if(seen.has(key))return false;
+seen.add(key);return true;
+});
+}
+function confirmedModel09(value){
+const name=String(value||'').trim().toUpperCase();
+return /^(车型)?(未知|未填写|未记录|未确认|待确认|待定|不详|无|UNKNOWN|N\/A|[-—]+)$/.test(name)?'':name;
+}
+function ridesChanged09(){
+for(const id of ['journal08','passport11','rl18Sign','rl18Memoir','preview09','ticket15','shareCard']){
+const d=document.getElementById(id);
+if(d?.open)closeRailDialog(d);
+}
+window.dispatchEvent(new Event('rideschanged09'));
+}
 function saveFootprint(id, form) {
   const t=record.find(t=>t.id===id);
   if (!t) return false;
-  if (!t.day || t.day>offsetDate(0)) {msg('出行当日或之后可登记实际行程');return false;}
+  if (trips13.status(t)==='已取消'){msg('已取消的行程不能登记足迹');return false;}
+if (!t.day || t.day>offsetDate(0)) {msg('出行当日或之后可登记实际行程');return false;}
   const f={};
   for (const key of ['from','to','model','line']) f[key]=fieldValue(form,key);
   if (!stationName(f.from)||!stationName(f.to)||stationName(f.from)===stationName(f.to)) {
@@ -82,7 +109,7 @@ const footprintPaths=new Map();
 function drawFootprints(ctx,layer) {
   if (typeof record==='undefined') return;
   const drawn=new Set();
-  for (const t of record) {
+for (const t of confirmedRides09()) {
     const f=t.footprint;
     if (!f||!['jinghu','jingguang'].includes(f.line)) continue;
     const key=f.line+'|'+[f.from,f.to].sort().join('|');
@@ -102,7 +129,7 @@ function drawFootprints(ctx,layer) {
   }
 }
 function focusFootprint(id) {
-  const t=record.find(t=>t.id===id),points=storedTrack(t);
+  const t=confirmedRides09().find(t=>t.id===id),points=storedTrack(t);
   if (!points.length) return;
   const box=[Infinity,Infinity,-Infinity,-Infinity];
   for (const [x,y] of points) {
@@ -116,11 +143,30 @@ function focusFootprint(id) {
   mapUI.draw();
   msg('紫色足迹 · '+t.footprint.from+' → '+t.footprint.to);
 }
+function anotherRide09(id){
+const t=record.find(v=>v.id===id);
+if(!t||!confirmedRides09([t]).length)return;
+const {from,to}=t.footprint;
+const d=toolDialog08('同日另一次乘车','<section class="mod12"><b>'+esc(from+' → '+to)+'</b><p>'+esc(t.day)+' · 仅新建一张同日同站的乘车卡。请另填时刻和实际乘坐信息，确认后才计入足迹。</p><label>另一次车次（选填）<input name="train" maxlength="16" autocomplete="off" placeholder="不清楚可留空"></label><button class="primary" data-create>新建独立乘车卡</button></section>','again09');
+d.querySelector('[data-create]').onclick=()=>{
+if(!d.open||!record.includes(t))return;
+const train=d.querySelector('input').value.trim().toUpperCase();
+if(train&&!/^[A-Z]?\d{1,5}(?:\/[A-Z]?\d{1,5})?$/.test(train))return msg('请核对车次，或留空');
+const next=nextBackupID(new Set(record.map(v=>v.id)),Date.now());
+if(!persist([...record,{day:t.day,from,to,train,deadline:'',id:next}]))return;
+closeRailDialog(d);render();
+const card=document.getElementById('trip-card-'+next);
+card?.scrollIntoView({block:'start'});
+msg('已新建乘车卡，尚未计入足迹');
+};
+}
 function footprintEditor(t) {
   const f=t.footprint||{}, id=Number(t.id), eligible=t.day && t.day<=offsetDate(0);
-  const saved=t.footprint ? `<div class="diaryEntry"><strong>${esc(f.from)} → ${esc(f.to)}</strong>
-    <span>${esc(f.model||'车型未记录')} · ${f.line==='jinghu'?'京沪高铁':f.line==='jingguang'?'京广高铁':'仅记录'}${f.km?' · 手填 '+esc(f.km)+' km':''}</span>
-    ${storedTrack(t).length?'<button onclick="focusFootprint('+id+')">在地图查看足迹 ↗</button>':f.line==='jingguang'?'<small>本段轨迹不完整，仅计车站和成就。</small>':''}</div>`:'';
+  const saved=eligible&&t.footprint ? `<div class="diaryEntry"><strong>${esc(f.from)} → ${esc(f.to)}</strong>
+    <span>${esc(confirmedModel09(f.model)||'车型未知')} · ${f.line==='jinghu'?'京沪高铁':f.line==='jingguang'?'京广高铁':'仅记录'}${f.km?' · 手填 '+esc(f.km)+' km':storedTrack(t).length?' · 里程按轨迹估算':' · 里程未知'}</span>
+    <div class="actions"><button onclick="openJournal08()">足迹地图</button><button onclick="openReplay16(${id})">旅行回放</button><button onclick="explore18.sign()">站名明信片</button></div>
+<button data-again onclick="anotherRide09(${id})">同日另一次乘车</button>
+${storedTrack(t).length?'<button onclick="focusFootprint('+id+')">在地图查看足迹 ↗</button>':f.line==='jingguang'?'<small>本段轨迹不完整，仅计车站和成就。</small>':''}</div>`:'';
   return saved+(eligible?`<details class="diaryDetails"><summary>${t.footprint?'编辑乘车足迹':'我已乘坐 · 登记足迹'}</summary>
     <form class="stack" onsubmit="return saveFootprint(${id},this)"><div class="diaryGrid">
     <label>实际上车站<input name="from" list="footprintStops" maxlength="40" value="${esc(f.from??t.from)}" required></label>
@@ -129,7 +175,7 @@ function footprintEditor(t) {
     <label>实际乘坐线路<select name="line"><option value="other">其他或待确认 · 仅记录</option><option value="jinghu" ${f.line==='jinghu'?'selected':''}>京沪高铁</option><option value="jingguang" ${f.line==='jingguang'?'selected':''}>京广高铁</option></select></label>
     <label>乘坐里程（公里，选填）<input name="km" inputmode="decimal" maxlength="7" placeholder="例如 305.5" value="${esc(f.km||'')}"></label>
     <p class="footnote">手填里程优先。京沪高铁及京广高铁部分区段可按线路轨迹估算，轨迹缺失时不会用直线代替。</p>
-    <div class="actions"><button class="primary" type="submit">保存乘车足迹</button>${t.footprint?'<button type="button" onclick="removeFootprint('+id+')">移除足迹</button>':''}</div></form></details>`
+    <div class="actions"><button class="primary" type="submit">${t.footprint?'更新乘车足迹':'确认本次乘车，点亮足迹'}</button>${t.footprint?'<button type="button" onclick="removeFootprint('+id+')">撤销乘车确认</button>':''}</div></form></details>`
     :t.footprint?'<button type="button" onclick="removeFootprint('+id+')">移除足迹</button>':'<p class="footnote">出行当日可登记实际乘坐区段与车型。</p>');
 }
 function boardingCard(t) {
@@ -170,7 +216,7 @@ function boardingCard(t) {
 function daybookTrips() {
   const today=offsetDate(0), rank=t=>t.day===today?0:t.day>today?1:2;
   const ordered=[...record].sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?-1:1)*String(a.day||'').localeCompare(String(b.day||'')));
-  const count=ordered.filter(t=>t.footprint).length;
+  const count=confirmedRides09(ordered).length;
   return (typeof connectionsPanel==='function'?connectionsPanel():'')+(count?`<div class="diarySummary"><strong>我的铁路足迹</strong><span>${count} 段已乘行程</span></div>`:'')+
     ordered.map(boardingCard).join('')+
     '<datalist id="footprintStops">'+[...footprintTrack.names,...jingguangTrack08.names].map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'+

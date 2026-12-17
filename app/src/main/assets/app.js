@@ -48,12 +48,12 @@ function navDraw(){
     `<button class="${page===id?'active':''}" aria-current="${page===id?'page':'false'}" onclick="selectTab('${id}')">${railIcon(id==='plan'?'home':id)}${title}</button>`
   ).join('');
 }
-function selectTab(id){if(id==='transit'&&page!=='transit')hubPage=null;savedMapOrigin=null;returnToRun=false;go(id);}
-function go(p){modelIndex=-1;mapBig=false;document.body.style.overflow='';page=p;detail=-1;render();window.scrollTo(0,0);}
+function selectTab(id){if(id==='transit'&&page!=='transit')hubPage=null;savedMapOrigin=null;returnToRun=false;go(id);if(page==='ai'||page==='plan')light18.focus('#view h1',false);}
+function go(p){if(p!=='plan'&&typeof dash12==='object')dash12.leave();modelIndex=-1;mapBig=false;document.body.style.overflow='';page=p;detail=-1;render();window.scrollTo(0,0);}
 function inspectLine(i,t=0){if(i===0&&runs().length){showJinghuOnMap();applyRun(lines[0].trains[t%2]);return;}detail=i;chosen=t;page='atlas';render();window.scrollTo(0,0);}
 window.backToHome=()=>{const dialog=Array.from(document.querySelectorAll('dialog[open]')).at(-1);
 if((dialog?.id==='hubDialog'||(!dialog&&page==='transit'))&&transitBack())return true;
-if(dialog){dialog.close();return true;}if(typeof map15==='object'&&map15.exitFocus())return true;if(page==='plan'&&savedMapOrigin!==null){const origin=savedMapOrigin;savedMapOrigin=null;if(typeof origin==='number')inspectLine(origin,chosen);else go('atlas');return true;}if(page==='fleet'&&returnToRun){returnToRun=false;go('atlas');return true;}if(mapBig){toggleMap();return true;}if(page==='fleet'&&modelIndex>=0){modelBack();return true;}if(page==='atlas'&&detail<0&&typeof sheetDetent!=='undefined'&&sheetDetent>0){setRailSheet(sheetDetent-1);return true;}if(detail>=0){go('atlas');return true;}if(page!=='plan'){go('plan');return true;}return false;};
+if(dialog){closeRailDialog(dialog);return true;}if(page==='plan'&&document.querySelector('#cityPicker button')){dismissCityPicker();document.activeElement?.blur();return true;}if(typeof map15==='object'&&map15.exitFocus())return true;if(page==='plan'&&savedMapOrigin!==null){const origin=savedMapOrigin;savedMapOrigin=null;if(typeof origin==='number')inspectLine(origin,chosen);else go('atlas');return true;}if(page==='fleet'&&returnToRun){returnToRun=false;go('atlas');return true;}if(mapBig){toggleMap();return true;}if(page==='fleet'&&modelIndex>=0){modelBack();return true;}if(page==='atlas'&&detail<0&&typeof sheetDetent!=='undefined'&&sheetDetent>0){setRailSheet(sheetDetent-1);return true;}if(detail>=0){go('atlas');return true;}if(page!=='plan'){go('plan');return true;}return false;};
 let toastTimer;function msg(s){const t=document.querySelector('#toast');t.textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',2400);}
 function plate(i,full){const l=lines[i];return '<div class="plate '+(full?'modelview':'')+'"><div class="plateTitle"><div class="k">ROLLING STOCK　/　'+String(i+1).padStart(2,'0')+'</div><h2>'+l.family+' · '+l.model+'</h2></div><canvas id="train" aria-label="'+l.model+' 三维外形示意"></canvas><div class="plateFoot">'+(full?'<span>拖动旋转 · 外形示意</span><div class="controls"><button aria-label="缩小" onclick="renderer.zoom(-.15)">−</button><button aria-label="放大" onclick="renderer.zoom(.15)">＋</button><button onclick="renderer.reset()">复位</button></div>':'<span>动力分散式高速动车组</span><button onclick="inspectLine(0);document.querySelector(\'.modelview\').scrollIntoView()">探索 3D 车型 ↗</button>')+'</div></div>';}
 function lists(){
@@ -87,18 +87,27 @@ function invalidateDraft() {
   reply = '';
 }
 function refreshPlanActions() {
+  const present=document.getElementById('review07');
+  if(present){if(question.trim()&&!needsParse)present.outerHTML=light18.review();else present.remove();}
   const actions = document.getElementById('planActions');
   if (actions) actions.innerHTML = planActions();
   const result = document.getElementById('aiReply');
   if (result) result.remove();
 }
+window.addEventListener('schedule11change',()=>{
+  draftRevision++;reply='';compareSelection={};
+  document.getElementById('aiProgress11')?.remove();
+  const cover=document.getElementById('dateCoverage');
+  if(cover)cover.innerHTML=dateEvidenceStatus();
+  if(page==='plan'){refreshPlanActions();light18.refreshNext();}
+});
 function editTrip(field, value) {
   if(field==='train' && value.trim().toUpperCase()!==trip.train)delete trip.serviceDate;
   if(['from','to','day'].includes(field) && trip[field]!==value && trip.serviceDate){trip.train='';delete trip.serviceDate;const el=document.querySelector('#intentTrain');if(el)el.value='';}
   trip[field] = field === 'train' ? value.trim().toUpperCase() : value;
   if(field==='from'&&typeof sky16==='object')sky16.sync();
   const cover=document.getElementById('dateCoverage');if(cover)cover.innerHTML=dateEvidenceStatus();
-  if (confirmed || reply) {
+  if (confirmed || reply || document.getElementById('review07')) {
     invalidateDraft();
     refreshPlanActions();
   }
@@ -142,6 +151,7 @@ function changeKimiKey(value) {
     document.getElementById('clearKey').hidden=!key;
   }
   if(!key && busy)draftRevision++;
+  if(page==='ai')light18.mode();
 }
 function stationName(s) { return s.trim().replace(/站$/,''); }
 function plannerStations(line) {
@@ -159,10 +169,12 @@ function conditions(t) {
     '当日最晚到达：'+(t.deadline||'不限'), t.train && '意向车次：'+t.train].filter(Boolean).join('\n');
 }
 function planActions() {
-  if(!confirmed)return (needsParse?'<p class="footnote">请先整理出行需求，再核对车站与时间。</p>':'')+
-    `<button class="primary searchTrains" ${needsParse?'disabled':''} onclick="confirmTrip()">${railIcon('search')}智能查询车次</button>`;
+  if(!confirmed){
+    if(needsParse)return '<p class="footnote">有一条待整理的出行需求。</p><div class="grid08"><button class="primary" onclick="localPlan()">整理需求</button><button onclick="light18.direct()">只查当前条件</button></div>';
+    return `<button class="primary searchTrains" onclick="confirmTrip()">${railIcon('search')}${question?'确认条件并查车':'查询车次'}</button>`;
+  }
   const found = matchingLines();
-  return compareBlock(trip)+favoriteCardButton(trip)+'<h3>已确认 · 相关线路</h3>' + (found.length ? found.map(l => {
+  return compareBlock(trip)+(trip.train?'<button class="wide" onclick="if(currentConfirmation())explore18.diagram(trip)">运行图与沿途探索 · '+esc(trip.train)+'</button>':'')+favoriteCardButton(trip)+'<h3>已确认 · 相关线路</h3>' + (found.length ? found.map(l => {
     const i=lines.indexOf(l);
     const reverse=Number(l.cities.indexOf(stationName(trip.from))>l.cities.indexOf(stationName(trip.to)));
     return '<button onclick="'+(i===0?'showJinghuOnMap()':'inspectLine('+i+','+reverse+')')+'">'+esc(l.name)+(i===0?' · 在地图查看 ↗':' · 查看线路 ↗')+'</button>';
@@ -170,7 +182,7 @@ function planActions() {
     '<p class="footnote">在 12306 按出发日期和车站查询，再核对到达时间、经停站和余票。</p>'+
     '<div class="actions"><button onclick="copyConditions()">复制查询条件</button><button class="primary" onclick="booking()">去 12306 ↗</button></div>'+
     '<div class="actions"><button onclick="openWeather08(trip)">沿途天气</button><button onclick="openDoor08()">全程规划</button></div>'+
-    '<div class="actions"><button onclick="saveTrip()">保存行程</button><button '+(busy?'disabled':'')+' onclick="askAI()">'+(busy?'正在获取建议…':hasComparisonCandidates(trip)?'问 AI ✦':'核对查询条件')+'</button></div>';
+    '<div class="actions"><button onclick="saveTrip()">保存行程</button><button '+(busy?'disabled':'')+' onclick="askAI()">'+(busy?(pendingRevision===draftRevision?'正在获取建议…':'等待上次请求结束'):hasComparisonCandidates(trip)?'问 AI ✦':'核对查询条件')+'</button></div>';
 }
 function tripIsValid(t) {
   try {
@@ -200,7 +212,7 @@ function confirmTrip() {
   render();
   if(typeof autoFare11==='function')autoFare11();
   document.querySelector('.departForm')?.classList.add('checking16');
-  document.getElementById('serviceCompare')?.scrollIntoView({block:'nearest'});
+  light18.focus('#serviceCompare');
 }
 function swap() {
   [trip.from,trip.to]=[trip.to,trip.from];
@@ -208,6 +220,7 @@ function swap() {
   delete trip.serviceDate;
   invalidateDraft();
   render();
+  document.querySelector('.swapStations')?.focus({preventScroll:true});
   if(document.body&&typeof matchMedia==='function'&&!document.body.classList.contains('still09')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     for(const id of ['from','to'])document.getElementById(id)?.animate?.([{transform:'translateX('+(id==='from'?64:-64)+'%)',opacity:.2},{transform:'none',opacity:1}],{duration:290,easing:'ease-out'});
   }
@@ -265,7 +278,7 @@ function localPlan() {
   needsParse=false;
   invalidateDraft();
   render();
-  document.querySelector('#from')?.scrollIntoView({block:'center'});
+  light18.focus('#review07');
   msg('已整理，请核对具体车站和日期');
 }
 async function askAI() {
@@ -293,7 +306,13 @@ async function askAI() {
 }
 window.receiveAI=s=>{
   busy=false;
-  if (confirmed && pendingRevision===draftRevision) reply=groundedReply(s,trip);
+  if (pendingRevision!==draftRevision){
+    document.getElementById('aiProgress11')?.remove();
+    const button=document.querySelector('#planActions button[onclick="askAI()"]');
+    if(button){button.disabled=false;button.textContent=hasComparisonCandidates(trip)?'问 AI ✦':'核对查询条件';}
+    return;
+  }
+  if (confirmed) reply=groundedReply(s,trip);
   if (page==='plan') {
     if (confirmed) {render();document.getElementById('aiReply')?.scrollIntoView({block:'nearest'});}
     else refreshPlanActions();
@@ -324,18 +343,24 @@ async function copyConditions(id) {
 }
 
 function booking(){if(window.RailAndroid)RailAndroid.book();else window.open('https://www.12306.cn/','_blank','noopener');}
-function persist(rows) {
+function persist(rows,options={}) {
+  const previous=record;
   if(!canWriteRailList('trips'))return false;
   let next;
   try {
     next=normalizeConnectionRecords(normalizeLocalRailList('trips',rows));
+    if(typeof stewardA11==='object'){
+      stewardA11.clean(next);
+      if(!options.reviewed&&!stewardA11.confirmChanges(next))return false;
+    }
   } catch {msg('行程内容有误，请核对站名、日期和乘车卡');return false;}
   try {checkBackupPrivacy(next);}
   catch {msg('行程内容中可能含有密钥，请移除后再保存');return false;}
   try {localStorage.setItem(backupKeys.trips,JSON.stringify(next));}
   catch {msg('本机存储不可用，未保存更改');return false;}
   record=next;
-  if(typeof trips13==='object')trips13.prune();
+ridesChanged09();
+  if(typeof trips13==='object')trips13.prune(previous);
   if(typeof data12==='object')data12.prune();
   if(typeof carePrune09==='function')carePrune09(record);
   if(typeof passport11==='object')passport11.prune(record);

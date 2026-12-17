@@ -87,9 +87,9 @@ const explorer17=(()=>{
      }
      const start=calls[0].dep,end=calls.at(-1).arr;
      const models=new Set();
-     for(const v of record){
-       const f=v.footprint;
-       if(v.train!==code||!f?.model||v.day>today())continue;
+for(const v of confirmedRides09()){
+const f=v.footprint;
+if(v.train!==code||!confirmedModel09(f.model))continue;
        const a=calls.findIndex(c=>c.n===stationName(f.from)&&v.day===replay11.addDay(day,Math.floor(c.dep/1440)));
        if(a>=0&&calls.slice(a+1).some(c=>c.n===stationName(f.to)))models.add(f.model);
      }
@@ -499,7 +499,7 @@ const explorer17=(()=>{
    finally{btn.disabled=false;}
  }
  function milestones(rows=record){
-   const done=rows.filter(r=>r.footprint&&r.day<=today()&&trips13.status(r)!=='已取消');
+   const done=confirmedRides09(rows);
    const routes=atlas12.coverage(done);
    const stats=journalFacts08('',done),farthest=Math.max(0,...done.map(r=>{
      const a=atlas12.point(stationName(r.footprint.from)),b=atlas12.point(stationName(r.footprint.to));

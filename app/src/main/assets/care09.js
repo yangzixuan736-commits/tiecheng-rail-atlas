@@ -142,7 +142,7 @@ const Care09=(()=>{
         ${input('station','下一段出发站',t.to,'text','maxlength="60"')}
         <div class="grid08">${input('day','发车日期',session.arrDay,'date')+input('dep','发车时间','','time')}</div>
         ${lag('换乘预留（分钟）',copilot16.reserve(true))}
-        <p class="careHint">同站默认预留 ${copilot16.reserve(true)} 分钟，同城跨站 ${copilot16.reserve(false)} 分钟。已保存的单次预留优先。跨城或城市未知请自填全程耗时，包含出站、交通、安检和停检余量。试算不修改原票。</p>
+        <p class="careHint">按计划和手填累计晚点试算。同站按个人偏好预留，跨站需填写含出站、交通、安检、步行和停检的总用时。单次保存优先，请另核实实际停检。</p>
         <button class="wide" data-book>去 12306 核对 ↗</button>`;
       const kind=()=>transferSummary(t,{from:value('station'),day:value('day'),card:{dep:value('dep')}}).kind;
       const linked=()=>{
@@ -155,13 +155,22 @@ const Care09=(()=>{
         follow();
         const name=e?.target.name;
         if(name==='next'){linked();prev=null;}
-        if(['day','dep','station'].includes(name))field('next').value='-1';
+        if(['day','dep','station'].includes(name)){
+          if(name==='station'||field('next').value!=='-1')prev=null;
+          field('next').value='-1';
+        }
         const k=kind();
         if(legs[value('next')]&&transferSummary(t,legs[value('next')]).sameSeatLeg){status().textContent='同车分段，请按后段车票核座并听广播。';return;}
-        if(k!==prev){field('buffer').value=['同站换乘','同城跨站换乘'].includes(k)?reliable17.reserve(k==='同站换乘',t,legs[value('next')]):'';prev=k;}
-        if(!stationName(value('station'))||value('buffer')===''){
+        if(k!==prev){
+          const linked=legs[value('next')];
+          field('buffer').value=k==='同站换乘'?reliable17.reserve(true,t,linked):linked?reliable17.savedPair(t,linked)?.minutes??'':'';
+          prev=k;
+        }
+        if(!stationName(value('station'))||!field('buffer').checkValidity()||!(field('buffer').valueAsNumber>0)){
           status().innerHTML='<p class="careHint">请核对下一站，并填写两站之间需要预留的分钟数。</p>';return;
         }
+        const a=connectionMinute(session.arrDay,session.arr),b=connectionMinute(value('day'),value('dep'));
+        if(a!==null&&b!==null&&b<=a){status().textContent='后车发车必须晚于前车计划到达，请核对日期。';return;}
         const v=gap(session.arrDay,session.arr,session.late,value('day'),value('dep'),value('buffer'));
         result(status(),v,'delay',k);
       }
